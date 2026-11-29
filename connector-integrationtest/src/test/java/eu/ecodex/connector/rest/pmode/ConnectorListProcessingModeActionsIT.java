@@ -45,6 +45,7 @@ public class ConnectorListProcessingModeActionsIT extends AbstractIntegrationTes
     void should_list_connector_pmode_actions() {
         var response = apiClient.get()
                                 .uri("/api/v1/processing-modes/default_business_domain/actions")
+                                .header(API_KEY_HEADER, API_KEY)
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorProcessingModeActionDto[].class);

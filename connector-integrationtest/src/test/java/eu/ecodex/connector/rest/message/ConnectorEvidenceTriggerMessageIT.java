@@ -97,6 +97,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         void should_return_201_when_the_trigger_is_submitted() {
             apiClient.post()
                      .uri(URL)
+                     .header(API_KEY_HEADER, API_KEY)
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest())
                      .exchange()
@@ -113,6 +114,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         void should_return_404_when_the_related_business_message_is_not_found() {
             apiClient.post()
                      .uri(URL)
+                     .header(API_KEY_HEADER, API_KEY)
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest())
                      .exchange()
@@ -128,6 +130,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         void should_return_400_when_the_payload_is_invalid() {
             apiClient.post()
                      .uri(URL)
+                     .header(API_KEY_HEADER, API_KEY)
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest().toBuilder().evidenceType(null).build())
                      .exchange()

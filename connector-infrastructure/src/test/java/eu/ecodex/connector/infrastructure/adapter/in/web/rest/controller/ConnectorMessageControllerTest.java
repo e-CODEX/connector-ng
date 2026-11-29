@@ -115,7 +115,7 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
      * backend client lookup, the four public parser methods, and the receiver itself.
      */
     private void stubOutboundSubmissionSuccess() throws IOException {
-        when(backendClientVerifier.getBackendClient(any())).thenReturn(BACKEND_NAME);
+        when(backendClientVerifier.getAuthenticatedBackendClient()).thenReturn(BACKEND_NAME);
 
         when(restOutboundMessageParser.resolveBusinessDomainIdentifier(any()))
             .thenReturn(businessDomainIdentifier);
@@ -321,7 +321,7 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
         void should_return_201_when_the_trigger_is_submitted() throws Exception {
             when(outboundEvidenceMessageReceiver.execute(any()))
                 .thenReturn(TriggeredEvidenceMessageTestFixtures.createDeliveryTriggeredEvidenceMessage());
-            when(backendClientVerifier.getBackendClient(any())).thenReturn(BACKEND_NAME);
+            when(backendClientVerifier.getAuthenticatedBackendClient()).thenReturn(BACKEND_NAME);
 
             mockMvc.perform(
                        post(EVIDENCE_TRIGGER_URL)

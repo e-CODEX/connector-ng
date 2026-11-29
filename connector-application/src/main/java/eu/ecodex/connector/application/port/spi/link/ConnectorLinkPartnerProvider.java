@@ -45,6 +45,16 @@ public interface ConnectorLinkPartnerProvider {
     ConnectorLinkPartner findByCertificateDn(@Nonnull String certificateDn);
 
     /**
+     * Finds a link partner by the SHA-256 hash of one of its API keys.
+     *
+     * @param apiKeySha256 the SHA-256 hash of the API key, as 64 hexadecimal characters (must not
+     *                     be null)
+     *
+     * @return the matching {@link ConnectorLinkPartner}, or {@code null} if none exists
+     */
+    ConnectorLinkPartner findByApiKeySha256(@Nonnull String apiKeySha256);
+
+    /**
      * Retrieves all known link partners.
      *
      * @return all {@link ConnectorLinkPartner} objects; never {@code null}, and empty if none are

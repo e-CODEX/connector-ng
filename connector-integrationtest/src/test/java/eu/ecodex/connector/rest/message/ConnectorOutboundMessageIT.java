@@ -157,6 +157,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
     private ConnectorOutboundMessageDto postSuccessfulMessage(LinkedMultiValueMap<String, Object> body) {
         var response = apiClient.post()
                                 .uri("/api/v1/messages/outbound")
+                                .header(API_KEY_HEADER, API_KEY)
                                 .contentType(MediaType.MULTIPART_FORM_DATA)
                                 .body(body)
                                 .exchange()
@@ -170,6 +171,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
         var parts = produceAttachmentPart(10);
         var identifiers = apiClient.post()
                                    .uri("/api/v1/attachments/upload")
+                                   .header(API_KEY_HEADER, API_KEY)
                                    .contentType(
                                        MediaType.MULTIPART_FORM_DATA)
                                    .body(parts)

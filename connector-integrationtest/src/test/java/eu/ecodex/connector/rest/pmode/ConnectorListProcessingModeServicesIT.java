@@ -44,6 +44,7 @@ public class ConnectorListProcessingModeServicesIT extends AbstractIntegrationTe
     void should_list_connector_pmode_services() {
         var response = apiClient.get()
                                 .uri("/api/v1/processing-modes/default_business_domain/services")
+                                .header(API_KEY_HEADER, API_KEY)
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorProcessingModeServiceDto[].class);

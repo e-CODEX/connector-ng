@@ -147,6 +147,12 @@ Must be unique across all backend links. It is also stored in the database as th
 not used with `pull`. Must be an absolute `http` or `https` URL including the host.
 | Yes (No if `sender-mode=push`)
 | `http://localhost:port/services/domibusConnectorDeliveryWebservice`
+
+| `connector.link.backend[0].link-partners[0].properties.api-key-sha256[0]`
+| SHA-256 hash (64 hexadecimal characters) of an API key this partner uses to call the REST API (see <<backend-rest-api-key>>).
+Several hashes can be listed so a key can be rotated. A hash can belong to one partner only.
+| Yes (the partner cannot use the REST API without it)
+| `<sha256-of-the-api-key>`
 |===
 
 NOTE: The 6.x property `receiver-mode` (and `rcv-link-mode`) is not read in 7.x. Remove it from your
@@ -196,3 +202,48 @@ connector.link.backend[0].link-partners[1].enabled=true
 connector.link.backend[0].link-partners[1].sender-mode=pull
 connector.link.backend[0].link-partners[1].properties.certificate-dn=cn=bob
 ----
+
+[[backend-rest-api-key]]
+=== REST API key of a backend
+
+A backend that submits messages through the REST API authenticates with the API key of its link partner. The SOAP interface is not
+concerned: it keeps using the certificates and the truststore of the link.
+
+The key protects:
+
+* `POST /api/v1/messages/outbound`
+* `POST /api/v1/messages/evidence-trigger`
+* `POST /api/v1/attachments/upload`
+
+Their answers are `401` without a valid key. `POST /api/v1/attachments/upload` can also be called by a user holding the `ADMIN` role with a JWT (for instance to send a test message). The reference data a backend needs (`GET
+`/api/v1/processing-modes/\{identifier}/services`, `/actions` and `/parties`, and `/api/v1/link-partners`) accept the key too,
+and are also open to a user authenticated with a JWT. The backend of a message is the link partner owning the key: a request can no longer
+choose it, and a backend can only trigger an evidence for its own messages.
+
+.Create a key
+[source,shell]
+----
+# generate a random key of 256 bits: give it to the backend and keep it secret
+KEY=$(openssl rand -hex 32)
+
+# the hash is the only thing the connector needs: put it in the configuration
+printf '%s' "$KEY" | sha256sum | cut -d' ' -f1
+----
+
+[source,properties]
+----
+connector.link.backend[0].link-partners[0].properties.api-key-sha256[0]=<sha256-of-the-api-key>
+----
+
+The backend sends the key in the `X-Api-Key` header:
+
+[source,shell]
+----
+curl -H "X-Api-Key: $KEY" https://connector.example.org/api/v1/link-partners
+----
+
+To rotate a key, add the hash of the new key (`api-key-sha256[1]`), update the backend, then remove the old hash.
+A disabled link partner, or a key that is not configured, is refused with `401`.
+
+IMPORTANT: The key is a secret that is sent with every request: only call the API over HTTPS, and make sure the
+proxy terminating the TLS does not write the `X-Api-Key` header in its logs. Only the hash is stored by the connector.

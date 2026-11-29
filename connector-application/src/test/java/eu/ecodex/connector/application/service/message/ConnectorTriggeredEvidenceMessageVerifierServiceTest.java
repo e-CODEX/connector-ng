@@ -56,7 +56,7 @@ public class ConnectorTriggeredEvidenceMessageVerifierServiceTest {
         return ConnectorTriggeredEvidenceMessage
             .builder()
             .identifier("2df7c881-5548-4edd-8bcd-868af750b859@connector.ecodex.eu")
-            .backendName("backend_alice")
+            .backendName("default_backend")
             .direction(TRIGGER_DIRECTION)
             .evidenceType(ConnectorEvidenceType.DELIVERY)
             .referenceToIdentifier(referenceToIdentifier)
@@ -98,6 +98,27 @@ public class ConnectorTriggeredEvidenceMessageVerifierServiceTest {
 
             assertThatNoException()
                 .isThrownBy(() -> service.verify(triggeredEvidenceMessage(BACKEND_ID)));
+        }
+
+        @Test
+        void should_fail_when_the_message_belongs_to_another_backend() {
+            when(messageRepository.findReferencedBusinessMessage(BACKEND_ID, TRIGGER_DIRECTION))
+                .thenReturn(inboundBusinessMessage().toBuilder()
+                                                    .backendName("backend_bob")
+                                                    .build());
+
+            assertThatThrownBy(() -> service.verify(triggeredEvidenceMessage(BACKEND_ID)))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining(BACKEND_ID);
+        }
+
+        @Test
+        void should_fail_when_the_message_has_no_backend() {
+            when(messageRepository.findReferencedBusinessMessage(BACKEND_ID, TRIGGER_DIRECTION))
+                .thenReturn(inboundBusinessMessage().toBuilder().backendName(null).build());
+
+            assertThatThrownBy(() -> service.verify(triggeredEvidenceMessage(BACKEND_ID)))
+                .isInstanceOf(ConnectorMessageNotFoundException.class);
         }
 
         @Test

@@ -18,6 +18,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import jakarta.annotation.Nonnull;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -48,7 +49,24 @@ public class ConnectorTriggeredEvidenceMessageVerifierService
         var businessMessage = findReferencedBusinessMessage(
             referenceToMessageIdentifier, direction
         );
+        checkRelatedBusinessMessageBelongsToBackend(businessMessage, triggeredEvidenceMessage);
         checkRelatedBusinessMessageDirection(businessMessage);
+    }
+
+    /**
+     * A backend can only trigger an evidence for its own messages. A message of another backend is
+     * reported as not found, so the answer does not reveal that it exists.
+     */
+    private void checkRelatedBusinessMessageBelongsToBackend(
+        ConnectorBusinessMessage businessMessage,
+        ConnectorTriggeredEvidenceMessage triggeredEvidenceMessage) {
+        if (!Objects.equals(
+            businessMessage.backendName(), triggeredEvidenceMessage.backendName())) {
+            throw new ConnectorMessageNotFoundException(
+                "Referenced business message not found for evidence trigger message with reference"
+                    + " identifier [%s]".formatted(triggeredEvidenceMessage.referenceToIdentifier())
+            );
+        }
     }
 
     private void validateTriggerMessage(

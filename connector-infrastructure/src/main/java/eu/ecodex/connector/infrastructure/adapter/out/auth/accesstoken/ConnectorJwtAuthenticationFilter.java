@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -54,6 +55,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Slf4j
 @Component
 public class ConnectorJwtAuthenticationFilter extends OncePerRequestFilter {
+    private static final String CHANGE_PASSWORD_PATH = "/api/v1/auth/change-password";
+    private static final String SELF_CHANGE_PASSWORD_PATH = "/api/v1/auth/me/change-password";
+    private static final String LOGOUT_PATH = "/api/v1/auth/logout";
+    private static final String ME_PATH = "/api/v1/auth/me";
+
     private final ConnectorJwtParser jwtParser;
     private final UserDetailsService userDetailsService;
 
@@ -98,6 +104,17 @@ public class ConnectorJwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
 
+                    if (connectorUser.mustChangePassword() && !isAllowedBeforePasswordChange(
+                        request)) {
+                        // a user who has to change its password can do nothing else, whatever
+                        // its roles
+                        SecurityContextHolder.clearContext();
+                        log.warn("Request refused: user {} must change its password first",
+                            connectorUser.uuid());
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                        return;
+                    }
+
                     log.debug(
                         "JWT authentication set: principal={}, authenticated={}, authorities={}",
                         authentication.getName(), authentication.isAuthenticated(),
@@ -111,5 +128,17 @@ public class ConnectorJwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private static boolean isAllowedBeforePasswordChange(HttpServletRequest request) {
+        var path = request.getRequestURI().substring(request.getContextPath().length());
+        if (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+
+        return (HttpMethod.POST.matches(request.getMethod())
+            && (CHANGE_PASSWORD_PATH.equals(path) || SELF_CHANGE_PASSWORD_PATH.equals(path)
+            || LOGOUT_PATH.equals(path)))
+            || (HttpMethod.GET.matches(request.getMethod()) && ME_PATH.equals(path));
     }
 }

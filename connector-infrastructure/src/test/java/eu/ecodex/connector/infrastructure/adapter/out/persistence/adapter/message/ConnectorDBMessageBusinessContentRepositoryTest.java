@@ -250,4 +250,47 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
             );
         }
     }
+
+    @Nested
+    @DisplayName("assign business document")
+    class AssignBusinessDocument {
+        @Test
+        @Sql({
+            "classpath:sql/business-domain.sql",
+            "classpath:sql/processing-mode.sql",
+            "classpath:sql/message.sql",
+            "classpath:sql/attachment2.sql",
+        })
+        void should_assign_the_document_to_the_content() {
+            var content = repository.save(
+                MessageContentTestFixtures.createContent().toBuilder().businessDocument(null).build(),
+                MESSAGE_ID
+            );
+
+            var assigned = repository.assignBusinessDocument(
+                content.uuid(),
+                ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()
+            );
+
+            assertNotNull(assigned.businessDocument());
+            assertNotNull(assigned.businessDocument().uuid());
+            assertNotNull(assigned.businessDocument().content());
+            assertThat(assigned.uuid()).isEqualTo(content.uuid());
+        }
+
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.assignBusinessDocument(
+                    null,
+                    ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()
+                )
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.assignBusinessDocument("uuid", null)
+            );
+        }
+    }
 }

@@ -142,6 +142,16 @@ The DLQ of the gateway queues can be listed but its messages can be neither repl
 the connector does not manage how the gateway dead-letters its messages, so such a request on a
 gateway queue is refused with `400`.
 
+=== Rejection of an outbound message
+
+When an outbound message cannot be processed or submitted to the gateway, the connector tells the backend at once with a `SUBMISSION_REJECTION` evidence, sent in a transaction of its own so that it is not lost with the failed processing.
+The message is then redelivered up to `connector.activemq.address-settings.max-delivery-attempts` times and moved to its DLQ, where it stays for diagnosis.
+
+A message which has been rejected is never processed again: its redeliveries and any replay from the DLQ are refused at once, so the backend cannot receive an acceptance after the rejection.
+Such a message can only be deleted from the DLQ.
+
+If the evidence itself cannot be sent, the error is written to the connector log (`Rejection evidence of message ... could not be sent`) and the message is retried as usual, a retry which succeeds sending no rejection at all.
+
 === Broker configuration
 
 By default, ActiveMQ does *not* create one DLQ per queue: every failed message goes to the single

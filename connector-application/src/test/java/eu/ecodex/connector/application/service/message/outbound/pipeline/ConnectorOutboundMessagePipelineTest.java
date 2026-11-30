@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.outbound.pipeline;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -54,7 +55,9 @@ public class ConnectorOutboundMessagePipelineTest {
     @Mock
     private ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> confirmationStep;
     @Mock
-    private ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> rejectionStep;
+    private ConnectorOutboundMessageRejectionService rejectionService;
+    @Mock
+    private ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> rejectionGuardStep;
     @Mock
     private ConnectorMessageStep<ConnectorMessage, ConnectorMessage> linkSubmissionStep;
 
@@ -63,13 +66,14 @@ public class ConnectorOutboundMessagePipelineTest {
     @BeforeEach
     void setUp() {
         outboundMessagePipeline = new ConnectorOutboundMessagePipeline(
+            rejectionGuardStep,
             validationStep,
             securityStep,
             gatewayNameStep,
             ebmsIdStep,
             acceptanceStep,
             confirmationStep,
-            rejectionStep,
+            rejectionService,
             linkSubmissionStep
         );
     }
@@ -108,12 +112,9 @@ public class ConnectorOutboundMessagePipelineTest {
         @Test
         void should_send_a_rejection_evidence_and_fail_when_a_security_error_occurs() {
             var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
-            var rejectionMessage = EvidenceMessageTestFixtures.createRejectedMessage();
 
             when(validationStep.execute(any())).thenReturn(outboundMessage);
             doThrow(RuntimeException.class).when(securityStep).execute(any());
-            when(rejectionStep.execute(any())).thenReturn(rejectionMessage);
-            when(linkSubmissionStep.execute(any())).thenReturn(outboundMessage);
 
             assertThrows(
                 ConnectorGatewaySubmissionException.class,
@@ -125,8 +126,63 @@ public class ConnectorOutboundMessagePipelineTest {
             verify(gatewayNameStep, never()).execute(outboundMessage);
             verify(acceptanceStep, never()).execute(outboundMessage);
             verify(confirmationStep, never()).execute(outboundMessage);
-            verify(rejectionStep).execute(outboundMessage);
-            verify(linkSubmissionStep).execute(rejectionMessage);
+            verify(rejectionService).reject(outboundMessage);
+            verify(linkSubmissionStep, never()).execute(any());
+        }
+
+        @Test
+        void should_send_the_rejection_when_the_gateway_submission_fails() {
+            var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
+
+            when(validationStep.execute(any())).thenReturn(outboundMessage);
+            when(securityStep.execute(any())).thenReturn(outboundMessage);
+            when(gatewayNameStep.execute(any())).thenReturn(outboundMessage);
+            when(ebmsIdStep.execute(any())).thenReturn(outboundMessage);
+            when(acceptanceStep.execute(any())).thenReturn(outboundMessage);
+            doThrow(RuntimeException.class).when(linkSubmissionStep).execute(any());
+
+            assertThrows(
+                ConnectorGatewaySubmissionException.class,
+                () -> outboundMessagePipeline.process(outboundMessage)
+            );
+
+            verify(rejectionService).reject(outboundMessage);
+        }
+
+        @Test
+        void should_fail_with_the_original_error_when_the_rejection_cannot_be_sent() {
+            var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
+
+            when(validationStep.execute(any())).thenReturn(outboundMessage);
+            doThrow(new IllegalStateException("security failed"))
+                .when(securityStep).execute(any());
+            doThrow(new IllegalArgumentException("rejection failed"))
+                .when(rejectionService).reject(any());
+
+            var thrown = assertThrows(
+                ConnectorGatewaySubmissionException.class,
+                () -> outboundMessagePipeline.process(outboundMessage)
+            );
+
+            assertThat(thrown.getCause()).isInstanceOf(IllegalStateException.class);
+            verify(rejectionService).reject(outboundMessage);
+        }
+
+        @Test
+        void should_not_process_nor_reject_again_a_message_which_was_already_rejected() {
+            var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
+
+            doThrow(new ConnectorGatewaySubmissionException("already rejected", null))
+                .when(rejectionGuardStep).execute(outboundMessage);
+
+            assertThrows(
+                ConnectorGatewaySubmissionException.class,
+                () -> outboundMessagePipeline.process(outboundMessage)
+            );
+
+            verify(validationStep, never()).execute(any());
+            verify(rejectionService, never()).reject(any());
+            verify(linkSubmissionStep, never()).execute(any());
         }
 
         @Test

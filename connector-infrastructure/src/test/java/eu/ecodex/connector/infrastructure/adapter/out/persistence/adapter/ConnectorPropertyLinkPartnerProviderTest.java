@@ -26,19 +26,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings("DataFlowIssue")
 @DisplayName("ConnectorPropertyLinkPartnerProvider")
 class ConnectorPropertyLinkPartnerProviderTest {
-    private static final String HASH_A = "a".repeat(64);
-    private static final String HASH_B = "b".repeat(64);
-
     private LinkPartnerProperties partner(
-        String name, boolean enabled, String dn, String... apiKeyHashes) {
+        String name, boolean enabled, String dn) {
         var details = new LinkPartnerDetailProperties();
         details.setEncryptionAlias(name);
         details.setCertificateDn(dn);
         details.setPushAddress(URI.create("http://localhost/" + name));
-        details.setApiKeySha256(List.of(apiKeyHashes));
 
         var partner = new LinkPartnerProperties();
         partner.setName(name);
@@ -157,83 +152,6 @@ class ConnectorPropertyLinkPartnerProviderTest {
         @Test
         void should_not_match_the_default_partners_which_have_no_certificate() {
             assertThat(provider().findByCertificateDn("cn=anyone")).isNull();
-        }
-    }
-
-    @Nested
-    @DisplayName("find by API key SHA-256")
-    class FindByApiKeySha256 {
-        @Test
-        void should_find_the_partner_owning_the_hash() {
-            var provider = provider(
-                partner("backend_alice", true, "cn=alice", HASH_A),
-                partner("backend_bob", true, "cn=bob", HASH_B)
-            );
-
-            assertThat(provider.findByApiKeySha256(HASH_B).name().name())
-                .isEqualTo("backend_bob");
-        }
-
-        @Test
-        void should_find_the_partner_with_any_of_its_hashes() {
-            var provider = provider(
-                partner("backend_alice", true, "cn=alice", HASH_A, HASH_B)
-            );
-
-            assertThat(provider.findByApiKeySha256(HASH_A).name().name())
-                .isEqualTo("backend_alice");
-            assertThat(provider.findByApiKeySha256(HASH_B).name().name())
-                .isEqualTo("backend_alice");
-        }
-
-        @Test
-        void should_ignore_the_case_of_the_hash() {
-            var provider = provider(
-                partner("backend_alice", true, "cn=alice", HASH_A.toUpperCase())
-            );
-
-            assertThat(provider.findByApiKeySha256(HASH_A)).isNotNull();
-            assertThat(provider.findByApiKeySha256(HASH_A.toUpperCase())).isNotNull();
-        }
-
-        @Test
-        void should_return_null_when_the_hash_is_unknown() {
-            var provider = provider(partner("backend_alice", true, "cn=alice", HASH_A));
-
-            assertThat(provider.findByApiKeySha256(HASH_B)).isNull();
-        }
-
-        @Test
-        void should_return_null_when_no_partner_has_an_api_key() {
-            var provider = provider(partner("backend_alice", true, "cn=alice"));
-
-            assertThat(provider.findByApiKeySha256(HASH_A)).isNull();
-        }
-
-        @Test
-        void should_return_the_disabled_partners_too() {
-            var provider = provider(partner("backend_alice", false, "cn=alice", HASH_A));
-
-            assertThat(provider.findByApiKeySha256(HASH_A).enabled()).isFalse();
-        }
-
-        @Test
-        void should_fail_when_the_same_hash_belongs_to_two_partners() {
-            assertThrows(
-                IllegalStateException.class,
-                () -> provider(
-                    partner("backend_alice", true, "cn=alice", HASH_A),
-                    partner("backend_bob", true, "cn=bob", HASH_A.toUpperCase())
-                )
-            );
-        }
-
-        @Test
-        void should_throw_when_the_hash_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> provider().findByApiKeySha256(null)
-            );
         }
     }
 }

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.security.model.token;
 
+import eu.ecodex.connector.infrastructure.helper.SecureXmlParserUtil;
 import eu.europa.esig.dss.validation.reports.Reports;
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
@@ -18,14 +19,11 @@ import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlTransient;
 import jakarta.xml.bind.annotation.XmlType;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.util.StringUtils;
-import org.xml.sax.InputSource;
 
 /**
  * Represents the original validation report container of a connector token.
@@ -35,8 +33,6 @@ import org.xml.sax.InputSource;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "ConnectorTokenOriginalValidationReportContainerType", propOrder = {"any"})
 public class ConnectorTokenOriginalValidationReportContainer {
-    private static final DocumentBuilderFactory DOCUMENT_BUILDER_FACTORY
-        = DocumentBuilderFactory.newInstance();
     @XmlAnyElement(lax = true)
     private List<Object> any;
     @XmlTransient
@@ -76,9 +72,7 @@ public class ConnectorTokenOriginalValidationReportContainer {
         }
 
         try {
-            DOCUMENT_BUILDER_FACTORY.setNamespaceAware(true);
-            var doc = DOCUMENT_BUILDER_FACTORY.newDocumentBuilder()
-                                              .parse(new InputSource(new StringReader(xmlContent)));
+            var doc = SecureXmlParserUtil.parseSecurely(xmlContent);
             this.getAny().add(doc.getDocumentElement());
         } catch (Exception e) {
             throw new IllegalArgumentException(

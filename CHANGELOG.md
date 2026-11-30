@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - **Transport steps** — Retryable transport steps can be resent to the link partner with `POST /api/admin/transport-steps/{identifier}/retry`.
 
 #### Fixes
+- **Test message** — The Connector-to-Connector test message was never stored: it was created without a status, so its insertion failed and the message was redelivered from the staging queue. It is now created with the status `CREATED`.
 - **JMS queues** — Fix how dead-letter messages are counted in the connector's JMS queue statistics.
 - **Authentication** — A disabled user can no longer use its access token or refresh it, and its refresh tokens are revoked when it is disabled.
 - **Authentication** — Changing a password revokes all the refresh tokens of the user, so a refresh token which leaked before the change can no longer be used.

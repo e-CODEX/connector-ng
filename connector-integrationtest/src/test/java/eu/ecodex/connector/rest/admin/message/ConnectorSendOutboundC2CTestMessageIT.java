@@ -181,6 +181,7 @@ public class ConnectorSendOutboundC2CTestMessageIT extends AbstractIntegrationTe
         var parts = produceAttachmentPart(10);
         var identifiers = apiClient.post()
                                    .uri("/api/v1/attachments/upload")
+                                   .header(API_KEY_HEADER, API_KEY)
                                    .contentType(
                                        MediaType.MULTIPART_FORM_DATA)
                                    .body(parts)

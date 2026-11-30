@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.link;
 
+import eu.ecodex.connector.application.exception.linkpartner.ConnectorLinkPartnerException;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import jakarta.annotation.Nonnull;
 
@@ -18,8 +19,8 @@ import jakarta.annotation.Nonnull;
  */
 public interface ConnectorFindLinkPartner {
     /**
-     * Finds the {@link ConnectorLinkPartner} whose certificate matches the given distinguished
-     * name (DN).
+     * Finds the {@link ConnectorLinkPartner} whose certificate matches the given distinguished name
+     * (DN).
      *
      * @param certificateDn distinguished name (DN) of the partner's certificate, for example
      *                      {@code CN=partner,O=Example,C=FR} (must not be null)
@@ -27,4 +28,16 @@ public interface ConnectorFindLinkPartner {
      * @return the {@link ConnectorLinkPartner} associated with the given certificate DN
      */
     ConnectorLinkPartner findByCertificateDn(@Nonnull String certificateDn);
+
+    /**
+     * Finds the enabled backend {@link ConnectorLinkPartner} owning the given API key.
+     *
+     * @param apiKey the API key presented by the caller (must not be null)
+     *
+     * @return the matching link partner
+     *
+     * @throws ConnectorLinkPartnerException if the key is unknown, or if its link partner is
+     *                                       disabled or is not a backend
+     */
+    ConnectorLinkPartner findByApiKey(@Nonnull String apiKey);
 }

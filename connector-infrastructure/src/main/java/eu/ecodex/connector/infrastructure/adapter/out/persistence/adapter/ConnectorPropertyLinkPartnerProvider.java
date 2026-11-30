@@ -19,9 +19,12 @@ import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
 import eu.ecodex.connector.infrastructure.config.property.link.ConnectorLinkProperties;
 import eu.ecodex.connector.infrastructure.config.property.link.LinkPartnerProperties;
 import jakarta.annotation.PostConstruct;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import lombok.NonNull;
@@ -35,6 +38,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartnerProvider {
     private final Map<ConnectorLinkPartnerName, ConnectorLinkPartner> partners;
+    private final Map<String, ConnectorLinkPartner> partnersByApiKeySha256;
 
     /**
      * Constructs an instance of {@code ConnectorLinkPartnerRepositoryImpl} by initializing a
@@ -51,6 +55,7 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
         log.info("Initializing link partner registry");
 
         var partnersMap = new HashMap<ConnectorLinkPartnerName, ConnectorLinkPartner>();
+        var apiKeysMap = new HashMap<String, ConnectorLinkPartner>();
 
         // backend partners
         var backendList = properties.getBackend();
@@ -61,7 +66,9 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
                                                        .name(partnerProperties.getName())
                                                        .build();
                     checkNoDuplicateName(partnersMap, name);
-                    partnersMap.put(name, toDomain(partnerProperties));
+                    var partner = toDomain(partnerProperties);
+                    partnersMap.put(name, partner);
+                    registerApiKeys(apiKeysMap, partnerProperties, partner);
                 }
             }
         }
@@ -73,6 +80,7 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
         partnersMap.put(gatewayPartner.name(), gatewayPartner);
 
         this.partners = Collections.unmodifiableMap(partnersMap);
+        this.partnersByApiKeySha256 = Collections.unmodifiableMap(apiKeysMap);
     }
 
     @Override
@@ -89,6 +97,43 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
                             ))
                             .findFirst()
                             .orElse(null);
+    }
+
+    @Override
+    public ConnectorLinkPartner findByApiKeySha256(@NonNull String apiKeySha256) {
+        var candidate = apiKeySha256.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8);
+        ConnectorLinkPartner found = null;
+
+        for (var entry : this.partnersByApiKeySha256.entrySet()) {
+            var expected = entry.getKey().getBytes(StandardCharsets.UTF_8);
+            if (MessageDigest.isEqual(expected, candidate)) {
+                found = entry.getValue();
+            }
+        }
+
+        return found;
+    }
+
+    private void registerApiKeys(
+        Map<String, ConnectorLinkPartner> apiKeysMap,
+        LinkPartnerProperties partnerProperties,
+        ConnectorLinkPartner partner) {
+        var hashes = partnerProperties.getProperties().getApiKeySha256();
+
+        if (hashes == null) {
+            return;
+        }
+
+        for (var hash : hashes) {
+            var normalized = hash.toLowerCase(Locale.ROOT);
+            var previous = apiKeysMap.put(normalized, partner);
+            if (previous != null) {
+                throw new IllegalStateException(
+                    "The same API key is configured for several link partners: '"
+                        + previous.name().name() + "' and '" + partner.name().name() + "'."
+                );
+            }
+        }
     }
 
     private void checkNoDuplicateName(

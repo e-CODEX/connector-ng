@@ -34,6 +34,7 @@ public class ConnectorUploadAttachmentIT extends AbstractIntegrationTest {
 
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
+                 .header(API_KEY_HEADER, API_KEY)
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()
@@ -47,6 +48,7 @@ public class ConnectorUploadAttachmentIT extends AbstractIntegrationTest {
 
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
+                 .header(API_KEY_HEADER, API_KEY)
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()

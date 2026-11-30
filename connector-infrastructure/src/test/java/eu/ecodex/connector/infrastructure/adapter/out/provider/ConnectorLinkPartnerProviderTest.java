@@ -88,4 +88,39 @@ public class ConnectorLinkPartnerProviderTest {
             );
         }
     }
+
+    @Nested
+    @DisplayName("find by API key SHA-256")
+    class FindByApiKeySha256 {
+        private static final String ALICE_HASH =
+            "96ef764a55caa385ceec29047ae46d010e1c08e7b85e266e6bd7b833eb0e6c27";
+
+        @Test
+        void should_find_the_link_partner() {
+            var partner = repository.findByApiKeySha256(ALICE_HASH);
+
+            assertThat(partner).isNotNull();
+            assertThat(partner.name().name()).isEqualTo("backend_alice");
+        }
+
+        @Test
+        void should_ignore_the_case_of_the_hash() {
+            var partner = repository.findByApiKeySha256(ALICE_HASH.toUpperCase());
+
+            assertThat(partner).isNotNull();
+        }
+
+        @Test
+        void should_return_null_when_the_hash_is_unknown() {
+            assertThat(repository.findByApiKeySha256("0".repeat(64))).isNull();
+        }
+
+        @Test
+        void should_throw_when_the_hash_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByApiKeySha256(null)
+            );
+        }
+    }
 }

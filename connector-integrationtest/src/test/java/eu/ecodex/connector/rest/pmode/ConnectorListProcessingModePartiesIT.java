@@ -44,6 +44,7 @@ public class ConnectorListProcessingModePartiesIT extends AbstractIntegrationTes
     void should_list_connector_pmode_parties() {
         var response = apiClient.get()
                                 .uri("/api/v1/processing-modes/default_business_domain/parties")
+                                .header(API_KEY_HEADER, API_KEY)
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorProcessingModeParty[].class);

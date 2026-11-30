@@ -52,6 +52,12 @@ import org.testcontainers.utility.DockerImageName;
 @AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractIntegrationTest {
+    /**
+     * Header and key of the backend {@code backend_alice} on the REST API. The configured value
+     * is the SHA-256 of the key.
+     */
+    protected static final String API_KEY_HEADER = "X-Api-Key";
+    protected static final String API_KEY = "test-api-key-backend-alice-0123456789";
     public static final MinIOContainer minio;
     public static final MySQLContainer mysql;
     private static final DockerImageName MINIO_IMAGE =

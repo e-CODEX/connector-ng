@@ -11,6 +11,8 @@
 package eu.ecodex.connector.infrastructure.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -19,9 +21,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import eu.ecodex.connector.application.exception.linkpartner.ConnectorLinkPartnerException;
+import eu.ecodex.connector.application.port.api.link.ConnectorFindLinkPartner;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtAuthenticationFilter;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtParser;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorBasicAuthProperties;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.cors.CorsConfigurationSource;
 
@@ -64,6 +70,8 @@ class WebSecurityConfigurationRulesTest {
     UserDetailsService userDetailsService;
     @MockitoBean
     CorsConfigurationSource corsConfigurationSource;
+    @MockitoBean
+    ConnectorFindLinkPartner findLinkPartner;
 
     @Nested
     class ApiChain {
@@ -117,6 +125,111 @@ class WebSecurityConfigurationRulesTest {
     }
 
     @Nested
+    class BackendChain {
+        @ParameterizedTest
+        @CsvSource({
+            "/api/v1/attachments/upload",
+            "/api/v1/messages/outbound",
+            "/api/v1/messages/evidence-trigger",
+            "/api/v1/processing-modes/ID-1/services",
+            "/api/v1/processing-modes/ID-1/actions",
+            "/api/v1/processing-modes/ID-1/parties",
+            "/api/v1/link-partners"
+        })
+        void should_answer_401_without_credentials(String path) throws Exception {
+            mockMvc.perform(post(path).with(anonymous()))
+                   .andExpect(status().isUnauthorized());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "/api/v1/attachments/upload",
+            "/api/v1/messages/outbound",
+            "/api/v1/messages/evidence-trigger"
+        })
+        void should_accept_a_backend_with_a_valid_api_key(String path) throws Exception {
+            when(findLinkPartner.findByApiKey("good-key"))
+                .thenReturn(LinkPartnerTestFixtures.createAliceBackendLinkPartner());
+
+            mockMvc.perform(post(path).header("X-Api-Key", "good-key"))
+                   .andExpect(status().isOk());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "/api/v1/messages/outbound",
+        })
+        void should_answer_401_with_an_unknown_api_key(String path) throws Exception {
+            when(findLinkPartner.findByApiKey(anyString()))
+                .thenThrow(new ConnectorLinkPartnerException("unknown"));
+
+            mockMvc.perform(post(path).header("X-Api-Key", "bad-key"))
+                   .andExpect(status().isUnauthorized());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "/api/v1/messages/outbound",
+            "/api/v1/messages/evidence-trigger"
+        })
+        void should_answer_403_to_a_user_that_is_not_a_backend(String path) throws Exception {
+            mockMvc.perform(post(path).with(user("admin").roles("ADMIN")))
+                   .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void should_let_an_administrator_upload_an_attachment() throws Exception {
+            mockMvc.perform(post("/api/v1/attachments/upload")
+                                .with(user("admin").roles("ADMIN")))
+                   .andExpect(status().isOk());
+        }
+
+        @Test
+        void should_answer_403_to_a_user_without_the_admin_role_uploading_an_attachment()
+            throws Exception {
+            mockMvc.perform(post("/api/v1/attachments/upload").with(user("test").roles("USER")))
+                   .andExpect(status().isForbidden());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "/api/v1/processing-modes/ID-1/services,         ADMIN",
+            "/api/v1/processing-modes/ID-1/services,         USER",
+            "/api/v1/processing-modes/ID-1/actions,          ADMIN",
+            "/api/v1/processing-modes/ID-1/actions,          USER",
+            "/api/v1/processing-modes/ID-1/parties,          ADMIN",
+            "/api/v1/processing-modes/ID-1/parties,          USER",
+            "/api/v1/link-partners,                          ADMIN",
+            "/api/v1/link-partners,                          USER"
+        })
+        void should_open_the_reference_data_to_a_user_whatever_the_role(
+            String path, String role) throws Exception {
+            mockMvc.perform(get(path).with(user("test").roles(role)))
+                   .andExpect(status().isOk());
+        }
+
+        @Test
+        void should_open_the_reference_data_to_a_backend() throws Exception {
+            when(findLinkPartner.findByApiKey("good-key"))
+                .thenReturn(LinkPartnerTestFixtures.createAliceBackendLinkPartner());
+
+            mockMvc.perform(get("/api/v1/link-partners").header("X-Api-Key", "good-key"))
+                   .andExpect(status().isOk());
+        }
+
+        @Test
+        void should_not_let_a_backend_reach_the_other_endpoints() throws Exception {
+            when(findLinkPartner.findByApiKey("good-key"))
+                .thenReturn(LinkPartnerTestFixtures.createAliceBackendLinkPartner());
+
+            mockMvc.perform(get("/api/v1/probe").header("X-Api-Key", "good-key"))
+                   .andExpect(status().isUnauthorized());
+            mockMvc.perform(get("/api/v1/admin/probe").header("X-Api-Key", "good-key"))
+                   .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
     class SwaggerChain {
         @Test
         void should_not_register_jwt_filter_in_swagger_chain() {
@@ -154,6 +267,19 @@ class WebSecurityConfigurationRulesTest {
 
     @RestController
     static class ProbeController {
+        @RequestMapping({
+            "/api/v1/attachments/upload",
+            "/api/v1/messages/outbound",
+            "/api/v1/messages/evidence-trigger",
+            "/api/v1/processing-modes/{identifier}/services",
+            "/api/v1/processing-modes/{identifier}/actions",
+            "/api/v1/processing-modes/{identifier}/parties",
+            "/api/v1/link-partners"
+        })
+        String backendEndpoints() {
+            return "ok";
+        }
+
         @GetMapping("/api/v1/probe")
         String authenticated() {
             return "ok";

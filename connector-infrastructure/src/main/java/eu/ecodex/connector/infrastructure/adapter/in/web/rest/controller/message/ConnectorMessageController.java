@@ -72,8 +72,7 @@ public class ConnectorMessageController implements ConnectorMessageApi {
     @Override
     public ConnectorEvidenceMessageDto submitEvidenceTriggerMessage(
         ConnectorEvidenceTriggerMessageRequest request) {
-        // TODO current cn is fake, retrieve the certificate dn from user principal
-        var backendClientName = this.backendClientVerifier.getBackendClient("cn=alice");
+        var backendClientName = this.backendClientVerifier.getAuthenticatedBackendClient();
 
         var message = ConnectorOutboundEvidenceMessageCommand
             .builder()
@@ -90,8 +89,7 @@ public class ConnectorMessageController implements ConnectorMessageApi {
     private ConnectorOutboundBusinessMessageCommand toOutboundMessageCommand(
         ConnectorOutboundMessageRequest request)
         throws IOException {
-        // TODO current cn is fake, retrieve the certificate dn from user principal
-        var backendClientName = this.backendClientVerifier.getBackendClient("cn=alice");
+        var backendClientName = this.backendClientVerifier.getAuthenticatedBackendClient();
         return ConnectorOutboundBusinessMessageCommand
             .builder()
             .businessDomainIdentifier(

@@ -42,6 +42,7 @@ public class ConnectorListLinkPartnersIT extends AbstractIntegrationTest {
     void should_list_the_connector_link_partners() {
         var response = apiClient.get()
                                 .uri(URL)
+                                .header(API_KEY_HEADER, API_KEY)
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorLinkPartnerDto[].class);
@@ -55,6 +56,7 @@ public class ConnectorListLinkPartnersIT extends AbstractIntegrationTest {
     void should_list_connector_link_partners_matching_filter() {
         var response = apiClient.get()
                                 .uri(URL.concat("?linkType=BACKEND"))
+                                .header(API_KEY_HEADER, API_KEY)
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorLinkPartnerDto[].class);

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web;
 
+import eu.ecodex.connector.application.port.api.link.ConnectorFindLinkPartner;
 import eu.ecodex.connector.domain.model.user.ConnectorRoleName;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtAuthenticationFilter;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorBasicAuthProperties;
@@ -107,6 +108,72 @@ public class WebSecurityConfiguration {
     }
 
     /**
+     * Protects the REST endpoints used by the backends.
+     *
+     * <p>A backend authenticates with the API key of its link partner, sent in the
+     * {@code X-Api-Key} header. Submitting a message, triggering an evidence and uploading an
+     * attachment require the {@code BACKEND_CLIENT} role, which only an API key grants; an
+     * administrator (JWT) can also upload an attachment. The reference data endpoints (processing
+     * mode services, actions and parties, and link partners) are open to a backend and to an
+     * authenticated user of the administration UI.
+     *
+     * @param http            the {@code HttpSecurity} object used to configure the security
+     *                        settings
+     * @param findLinkPartner use case resolving the link partner of an API key
+     *
+     * @return the {@code SecurityFilterChain} of the backend endpoints
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain backendFilterChain(
+        HttpSecurity http,
+        ConnectorFindLinkPartner findLinkPartner) {
+        return http
+            .securityMatcher(
+                "/api/v1/attachments/upload",
+                "/api/v1/messages/outbound",
+                "/api/v1/messages/evidence-trigger",
+                "/api/v1/processing-modes/{identifier}/services",
+                "/api/v1/processing-modes/{identifier}/actions",
+                "/api/v1/processing-modes/{identifier}/parties",
+                "/api/v1/link-partners"
+            )
+            .csrf(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable)
+            .cors(Customizer.withDefaults())
+            .authorizeHttpRequests(request -> request
+                // internal ERROR dispatch, see the main chain
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                // an administrator can upload an attachment, for instance to send a test message
+                .requestMatchers("/api/v1/attachments/upload")
+                .hasAnyRole(
+                    ConnectorBackendClientPrincipal.ROLE,
+                    ConnectorRoleName.ADMIN.name()
+                )
+                .requestMatchers(
+                    "/api/v1/messages/outbound",
+                    "/api/v1/messages/evidence-trigger"
+                )
+                .hasRole(ConnectorBackendClientPrincipal.ROLE)
+                .anyRequest()
+                .authenticated()
+            )
+            .addFilterBefore(
+                new ConnectorApiKeyAuthenticationFilter(findLinkPartner),
+                UsernamePasswordAuthenticationFilter.class
+            )
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .sessionManagement(session -> session.sessionCreationPolicy(
+                SessionCreationPolicy.STATELESS))
+            .exceptionHandling(exceptionHandling -> exceptionHandling
+                .authenticationEntryPoint((req, resp, ex) -> resp.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED))
+                .accessDeniedHandler((req, resp, ex) -> resp.sendError(
+                    HttpServletResponse.SC_FORBIDDEN)))
+            .build();
+    }
+
+    /**
      * Configures the security filter chain for the application by defining HTTP security rules.
      *
      * @param http the {@code HttpSecurity} object used to configure the security settings
@@ -115,7 +182,7 @@ public class WebSecurityConfiguration {
      *     chain
      */
     @Bean
-    @Order(2)
+    @Order(3)
     public SecurityFilterChain filterChain(HttpSecurity http) {
         return http.csrf(AbstractHttpConfigurer::disable)
                    .httpBasic(AbstractHttpConfigurer::disable)
@@ -143,14 +210,6 @@ public class WebSecurityConfiguration {
                        .requestMatchers("/api/v1/auth/me")
                        .authenticated()
                        .requestMatchers(
-                           "/api/v1/attachments/upload",
-                           "/api/v1/messages/outbound",
-                           "/api/v1/messages/evidence-trigger",
-                           "/api/v1/services",
-                           "/api/v1/processing-modes/{identifier}/services",
-                           "/api/v1/processing-modes/{identifier}/actions",
-                           "/api/v1/processing-modes/{identifier}/parties",
-                           "/api/v1/link-partners",
                            "/api/v1/auth/login",
                            "/api/v1/auth/refresh",
                            // SOAP

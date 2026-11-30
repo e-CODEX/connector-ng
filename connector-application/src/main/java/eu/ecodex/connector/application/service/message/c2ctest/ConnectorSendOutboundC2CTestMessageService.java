@@ -24,6 +24,7 @@ import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfig
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageAS4Properties;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeAction;
@@ -110,6 +111,7 @@ public class ConnectorSendOutboundC2CTestMessageService
             .backendName(ConnectorDefaults.DEFAULT_TEST_BACKEND_NAME)
             .as4Properties(toAS4Properties(command.as4PropertiesCommand()))
             .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
+            .status(ConnectorBusinessMessageStatus.CREATED)
             .businessContent(command.businessContent())
             .attachments(command.attachments())
             .build();

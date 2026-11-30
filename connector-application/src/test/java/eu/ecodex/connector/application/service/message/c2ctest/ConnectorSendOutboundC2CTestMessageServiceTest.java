@@ -37,6 +37,7 @@ import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfiguratio
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
@@ -221,6 +222,7 @@ class ConnectorSendOutboundC2CTestMessageServiceTest {
                 .isEqualTo(ConnectorDefaults.DEFAULT_TEST_BACKEND_NAME);
             assertThat(message.direction())
                 .isEqualTo(ConnectorMessageDirection.BACKEND_TO_GATEWAY);
+            assertThat(message.status()).isEqualTo(ConnectorBusinessMessageStatus.CREATED);
             assertThat(message.businessContent()).isEqualTo(businessContent);
             assertThat(message.attachments()).isEqualTo(attachments);
 

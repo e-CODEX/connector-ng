@@ -98,6 +98,7 @@ DB_DIALECT=org.hibernate.dialect.MySQLDialect
 
 # JWT authentication
 JWT_SECRET_KEY=<jwt_secret_key>
+# Optional: when empty, a password is generated and written once to the connector log
 ADMIN_PASSWORD=<admin_password>
 
 # Swagger UI basic authentication
@@ -199,7 +200,7 @@ Once running, the following endpoints are available:
 
 The Swagger UI, the `/v3/api-docs` endpoints and the `/actuator` endpoints are protected with HTTP Basic authentication. Sign in with the `connector.basic.username` and `connector.basic.password` credentials (`BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD`).
 
-Sign in to the administration UI with the account configured in `connector.admin.*`.
+Sign in to the administration UI with the account configured in `connector.admin.*`. If `ADMIN_PASSWORD` is empty, read the generated password from the log of the first start (see <<admin-password>>). The password must be changed at the first login.
 
 == Troubleshooting startup errors
 

@@ -26,6 +26,7 @@ import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserB
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import eu.ecodex.connector.infrastructure.config.property.auth.ConnectorAdminUserProperties;
+import java.security.SecureRandom;
 import java.util.Set;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -66,6 +67,11 @@ import org.springframework.util.StringUtils;
 @Slf4j
 @Component
 public class ConnectorAdminUserInitializer implements ApplicationRunner {
+    private static final int GENERATED_PASSWORD_LENGTH = 24;
+    private static final String PASSWORD_ALPHABET =
+        "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+    private final SecureRandom secureRandom = new SecureRandom();
     private final ConnectorRegisterUser registerUser;
     private final ConnectorRegisterRole registerRole;
     private final ConnectorEditUserRoles editUserRoles;
@@ -148,8 +154,12 @@ public class ConnectorAdminUserInitializer implements ApplicationRunner {
             "No default Administrator user found and none registered yet; creating "
                 + "default");
 
-        var defaultAdminUser = ConnectorUser.defaultAdminUser();
+        var password = generatePassword();
+        var defaultAdminUser = ConnectorUser.defaultAdminUser().toBuilder()
+            .password(password)
+            .build();
         registerUser.execute(defaultAdminUser);
+        logGeneratedPassword(defaultAdminUser.username(), password);
     }
 
     private void registerDefaultRole(ConnectorRole defaultRole) {
@@ -170,23 +180,50 @@ public class ConnectorAdminUserInitializer implements ApplicationRunner {
         try {
             log.info("Registering Administrator user - username [{}]", properties.getUsername());
             var adminRole = retrieveUserRoleByName.execute(DEFAULT_ADMIN_ROLE);
-            registerUser.execute(createAdminUser(properties, adminRole));
+            var generated = !StringUtils.hasText(properties.getPassword());
+            var password = generated ? generatePassword() : properties.getPassword();
+            registerUser.execute(createAdminUser(properties, password, adminRole));
             log.info("Administrator user [{}] successfully registered.", properties.getUsername());
+            if (generated) {
+                logGeneratedPassword(properties.getUsername(), password);
+            }
         } catch (ConnectorUserAlreadyExistsException e) {
             log.info("Administrator user [{}] already registered.", properties.getUsername());
         }
     }
 
     private ConnectorUser createAdminUser(ConnectorAdminUserProperties properties,
+                                          String password,
                                           ConnectorRole adminRole) {
         return ConnectorUser.builder()
             .username(properties.getUsername())
-            .password(properties.getPassword())
+            .password(password)
             .email(properties.getEmail())
             .enabled(Boolean.TRUE)
             // The default admin user will be required to change its password at first login.
             .mustChangePassword(Boolean.TRUE)
             .roles(Set.of(adminRole))
             .build();
+    }
+
+    /**
+     * Generates a random password with a cryptographically strong generator. Look-alike
+     * characters are left out so that the password can be typed from the log.
+     */
+    private String generatePassword() {
+        var password = new StringBuilder(GENERATED_PASSWORD_LENGTH);
+
+        for (var i = 0; i < GENERATED_PASSWORD_LENGTH; i++) {
+            password.append(
+                PASSWORD_ALPHABET.charAt(secureRandom.nextInt(PASSWORD_ALPHABET.length())));
+        }
+
+        return password.toString();
+    }
+
+    private void logGeneratedPassword(String username, String password) {
+        log.warn("No administrator password configured (connector.admin.password): the password "
+                + "of the administrator [{}] is [{}]. It is only shown once and must be changed "
+                + "at the first login.", username, password);
     }
 }

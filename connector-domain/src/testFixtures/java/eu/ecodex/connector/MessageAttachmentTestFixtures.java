@@ -44,7 +44,7 @@ public class MessageAttachmentTestFixtures {
                 .toBuilder()
                 .identifier("104ebc70-abd5-45da-8c74-940d687501b3_messageContent")
                 .type(ConnectorAttachmentType.BUSINESS_CONTENT)
-                .contentType("application/xml")
+                .contentType("text/xml")
                 .name("businessContent.xml")
                 .build();
     }
@@ -65,7 +65,7 @@ public class MessageAttachmentTestFixtures {
             .identifier("5ba2556d-a77f-4b30-a6b4-6e7920e6109d_pdf_trust_ok_token")
             .type(ConnectorAttachmentType.PDF_TOKEN)
             .contentType("application/pdf")
-            .name("PDFTrustOKToken.pdf")
+            .name("PDFToken.pdf")
             .build();
     }
 
@@ -74,8 +74,8 @@ public class MessageAttachmentTestFixtures {
             .toBuilder()
             .identifier("16e8bfe9-3763-4cb3-9587-10c813ec0938_xml_trust_ok_token")
             .type(ConnectorAttachmentType.XML_TOKEN)
-            .contentType("application/xml")
-            .name("XMLTrustOKToken.xml")
+            .contentType("text/xml")
+            .name("XMLToken.xml")
             .build();
     }
 

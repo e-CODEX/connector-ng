@@ -108,7 +108,7 @@ public class ConnectorPDFTrustOKTokenGenerator implements ConnectorTrustOKTokenG
         try {
             // ! It is important to respect the order of the parameters.
             var mergedPdfs = mergeSummariesPdfs(legalSummaryPdf, technicalSummaryPdf, appendixPdf);
-            var trustOkToken = new InMemoryDocument(mergedPdfs, "TrustOKToken", MimeTypeEnum.PDF);
+            var trustOkToken = new InMemoryDocument(mergedPdfs, "Token", MimeTypeEnum.PDF);
 
             return sign(trustOkToken);
         } catch (ConnectorTrustOKTokenException e) {

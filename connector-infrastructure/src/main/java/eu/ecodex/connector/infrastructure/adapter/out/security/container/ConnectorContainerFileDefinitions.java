@@ -22,12 +22,12 @@ public interface ConnectorContainerFileDefinitions {
     /**
      * The name of the PDF TrustOkToken, inside the inner ZIP.
      */
-    FileDef TOKEN_PDF = new FileDef(null, "TrustOkToken.pdf");
+    FileDef TOKEN_PDF = new FileDef(null, "Token.pdf");
     String TOKEN_PDF_REF = TOKEN_PDF.reference();
     /**
      * The name of the XML TrustOkToken.
      */
-    FileDef TOKEN_XML = new FileDef("META-INF", "trustOkToken.xml");
+    FileDef TOKEN_XML = new FileDef("META-INF", "Token.xml");
     String TOKEN_XML_REF = TOKEN_XML.reference();
     /**
      * The path of the XML signatures, inside the ZIP.

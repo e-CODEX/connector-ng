@@ -28,7 +28,8 @@ ON DUPLICATE KEY UPDATE uuid     = VALUES(uuid),
                         username = VALUES(username),
                         password = VALUES(password),
                         email    = VALUES(email),
-                        enabled  = VALUES(enabled);
+                        enabled  = VALUES(enabled),
+                        must_change_password = VALUES(must_change_password);
 
 INSERT IGNORE INTO connector_users_roles(user_id, role_id)
 VALUES (1, 1),

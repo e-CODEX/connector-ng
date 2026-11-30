@@ -17,8 +17,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
-import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtAuthenticationFilter;
-import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtParser;
+import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUserDetails;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -173,9 +172,95 @@ class ConnectorJwtAuthenticationFilterTest {
         assertThat(authentication.getPrincipal()).isEqualTo(userPrincipal);
         assertThat(authentication.isAuthenticated()).isTrue();
         assertThat(authentication.getAuthorities()).extracting("authority")
-            .containsExactly("ROLE_ADMIN");
+                                                   .containsExactly("ROLE_ADMIN");
         assertThat(filterChain.getRequest()).isEqualTo(request);
 
         verifyNoMoreInteractions(jwtTokenParser, userDetailsService);
+    }
+
+    private void givenUserMustChangePassword() {
+        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles().toBuilder()
+                                                     .mustChangePassword(true).build();
+        var userDetails = new ConnectorUserDetails(connectorUser);
+        request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + "t");
+
+        when(jwtTokenParser.extractUsername("t")).thenReturn("username");
+        when(userDetailsService.loadUserByUsername("username")).thenReturn(userDetails);
+        when(jwtTokenParser.isValidToken("t", userDetails)).thenReturn(true);
+    }
+
+    @Test
+    void should_refuse_any_request_while_the_user_must_change_its_password() throws Exception {
+        // Given
+        givenUserMustChangePassword();
+        request.setMethod("GET");
+        request.setRequestURI("/api/v1/admin/users");
+
+        // When
+        filter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(filterChain.getRequest()).isNull();
+    }
+
+    @Test
+    void should_refuse_a_get_on_change_password_while_the_password_is_pending() throws Exception {
+        // Given
+        givenUserMustChangePassword();
+        request.setMethod("GET");
+        request.setRequestURI("/api/v1/auth/change-password");
+
+        // When
+        filter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(filterChain.getRequest()).isNull();
+    }
+
+    @Test
+    void should_refuse_a_path_traversal_look_alike_while_the_password_is_pending()
+        throws Exception {
+        // Given
+        givenUserMustChangePassword();
+        request.setMethod("POST");
+        request.setRequestURI("/api/v1/auth/change-password/../../admin/users");
+
+        // When
+        filter.doFilterInternal(request, response, filterChain);
+
+        // Then
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(filterChain.getRequest()).isNull();
+    }
+
+    @Test
+    void should_allow_change_password_logout_and_me_while_the_password_is_pending()
+        throws Exception {
+        for (var call : new String[][]{
+            {"POST", "/api/v1/auth/change-password"},
+            {"POST", "/api/v1/auth/me/change-password"},
+            {"POST", "/api/v1/auth/logout"},
+            {"GET", "/api/v1/auth/me"},
+            {"GET", "/api/v1/auth/me/"}
+        }) {
+            // Given
+            SecurityContextHolder.clearContext();
+            request = new MockHttpServletRequest(call[0], call[1]);
+            response = new MockHttpServletResponse();
+            filterChain = new MockFilterChain();
+            org.mockito.Mockito.reset(jwtTokenParser, userDetailsService);
+            givenUserMustChangePassword();
+
+            // When
+            filter.doFilterInternal(request, response, filterChain);
+
+            // Then
+            assertThat(response.getStatus()).as(call[1]).isEqualTo(200);
+            assertThat(filterChain.getRequest()).as(call[1]).isEqualTo(request);
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+        }
     }
 }

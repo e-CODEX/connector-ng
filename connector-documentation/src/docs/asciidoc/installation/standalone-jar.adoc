@@ -159,7 +159,7 @@ Once running, the following endpoints are available:
 
 The Swagger UI, the `/v3/api-docs` endpoints and the `/actuator` endpoints are protected with HTTP Basic authentication. Sign in with the `connector.basic.username` and `connector.basic.password` credentials.
 
-Sign in to the administration UI with the account configured in `connector.admin.*`.
+Sign in to the administration UI with the account configured in `connector.admin.*`. If `connector.admin.password` is empty, read the generated password from the log of the first start (see <<admin-password>>). The password must be changed at the first login.
 
 [[jar-troubleshooting]]
 == Troubleshooting startup errors

@@ -4,9 +4,9 @@
 The connector ships with a built-in web administration interface secured by JWT-based session management.
 These properties configure the JWT token lifecycle and the default admin account used to log in to the admin UI.
 
-IMPORTANT: Change `connector.admin.password`, `connector.auth.security.jwt.secret` and `connector.basic.password`
-before deploying to any non-development environment.
+IMPORTANT: Set `connector.auth.security.jwt.secret` and `connector.basic.password` before deploying to any non-development environment.
 The defaults shown here are insecure placeholders.
+The connector no longer ships a default administrator password: set `connector.admin.password` through the `ADMIN_PASSWORD` environment variable, or leave it unset to get a generated password (see <<admin-password>>).
 
 .Admin Authentication Properties (7.x)
 |===
@@ -56,9 +56,9 @@ the database.
 | `admin`
 
 | `connector.admin.password`
-| Password for the built-in admin account.
-| No
-| `${ADMIN_PASSWORD}`
+| Password for the built-in admin account, used when the account is created. Inject it with the `ADMIN_PASSWORD` environment variable. When it is empty or not set, a random password is generated (see <<admin-password>>).
+| Yes
+| `${ADMIN_PASSWORD:}` (empty: a password is generated)
 
 | `connector.admin.enabled`
 | Set to `false` to disable the built-in admin account.
@@ -108,7 +108,7 @@ connector.auth.security.jwt.refresh-token.cleanup-cron=0 0 3 * * *
 
 # Built-in admin account
 connector.admin.username=admin
-connector.admin.password=${ADMIN_PASSWORD}
+connector.admin.password=${ADMIN_PASSWORD:}
 connector.admin.enabled=true
 connector.admin.email=admin@example.com
 
@@ -116,3 +116,21 @@ connector.admin.email=admin@example.com
 connector.basic.username=${BASIC_AUTH_USER}
 connector.basic.password=${BASIC_AUTH_PASSWORD}
 ----
+
+[[admin-password]]
+== Administrator password
+
+The built-in administrator account is created at the first start of the connector, when no account with this name exists yet.
+Its password is set in this order:
+
+. `connector.admin.password`, normally read from the `ADMIN_PASSWORD` environment variable.
+. When it is empty or not set, a random password of 24 characters, generated with a cryptographically strong random generator, which is written **once** to the connector log at `WARN` level:
++
+----
+No administrator password configured (connector.admin.password): the password of the administrator [admin] is [<generated-password>]. It is only shown once and must be changed at the first login.
+----
+
+In both cases the account must change its password at the first login: until it does, it can only change its password, log out and read its own profile, and any other request is refused with `403`.
+
+NOTE: The password is only used when the account is created. Changing `ADMIN_PASSWORD` later does not change the password of an existing account, and no password is generated or logged when the account already exists.
+Read the generated password from the log of the first start, change it right away, and remove it from the log storage if the logs are kept.

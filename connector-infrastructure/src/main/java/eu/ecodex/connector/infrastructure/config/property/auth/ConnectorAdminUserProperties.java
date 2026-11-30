@@ -31,7 +31,10 @@ public class ConnectorAdminUserProperties {
     @NotBlank
     private String username;
 
-    @NotBlank
+    /**
+     * The password of the administrator. When blank, a random password is generated at the
+     * creation of the account and written once to the log.
+     */
     private String password;
 
     @NotBlank

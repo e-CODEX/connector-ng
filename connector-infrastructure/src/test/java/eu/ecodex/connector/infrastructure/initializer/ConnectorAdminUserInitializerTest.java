@@ -11,11 +11,14 @@
 package eu.ecodex.connector.infrastructure.initializer;
 
 import static eu.ecodex.connector.domain.model.user.ConnectorRole.DEFAULT_ADMIN_ROLE;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserAlreadyExistsException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.role.ConnectorRegisterRole;
 import eu.ecodex.connector.application.port.api.auth.role.ConnectorRetrieveRoleByName;
@@ -29,6 +32,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.ApplicationArguments;
@@ -113,14 +117,12 @@ class ConnectorAdminUserInitializerTest {
         // Given
         var defaultAdmin = "admin";
         var roleAdmin = "ROLE_ADMIN";
-        var defaultPwd = "123456";
 
         adminUserProperties = new ConnectorAdminUserProperties();
 
         var role = ConnectorRole.builder().name(roleAdmin).build();
         var user = ConnectorUser.builder()
             .username(defaultAdmin)
-            .password(defaultPwd)
             .roles(Set.of(role))
             .enabled(Boolean.TRUE)
             .mustChangePassword(Boolean.TRUE)
@@ -140,7 +142,13 @@ class ConnectorAdminUserInitializerTest {
 
         // Then
         verify(registerRole).execute(role);
-        verify(registerUser).execute(user);
+        var captor = ArgumentCaptor.forClass(ConnectorUser.class);
+        verify(registerUser).execute(captor.capture());
+        assertThat(captor.getValue().username()).isEqualTo(defaultAdmin);
+        assertThat(captor.getValue().password())
+            .hasSize(24)
+            .isNotEqualTo(ConnectorUser.DEFAULT_ADMIN_PASSWORD);
+        assertThat(captor.getValue().mustChangePassword()).isTrue();
         verify(retrieveUserByUsername).execute(defaultAdmin);
 
         verifyNoMoreInteractions(registerRole, registerUser, retrieveUserByUsername,
@@ -222,5 +230,96 @@ class ConnectorAdminUserInitializerTest {
 
         verifyNoMoreInteractions(registerRole, registerUser, retrieveUserByUsername,
             retrieveRoleByName, applicationArguments);
+    }
+
+    @Test
+    void run_should_generate_a_random_password_when_none_is_configured() {
+        // Given
+        adminUserProperties = properties("admin", null, "testadmin@email.com");
+        var role = ConnectorRole.builder().name("ROLE_ADMIN").build();
+        when(registerRole.execute(any())).thenReturn(role);
+        when(retrieveRoleByName.execute(any())).thenReturn(role);
+
+        initializer = new ConnectorAdminUserInitializer(
+            registerUser, registerRole, editUserRoles, retrieveUserByUsername,
+            retrieveRoleByName, adminUserProperties
+        );
+
+        // When
+        initializer.run(applicationArguments);
+
+        // Then
+        var captor = ArgumentCaptor.forClass(ConnectorUser.class);
+        verify(registerUser).execute(captor.capture());
+        assertThat(captor.getValue().username()).isEqualTo("admin");
+        assertThat(captor.getValue().password()).matches("[A-Za-z0-9]{24}");
+        assertThat(captor.getValue().mustChangePassword()).isTrue();
+    }
+
+    @Test
+    void run_should_generate_a_random_password_when_the_configured_one_is_blank() {
+        // Given
+        adminUserProperties = properties("admin", "  ", "testadmin@email.com");
+        var role = ConnectorRole.builder().name("ROLE_ADMIN").build();
+        when(registerRole.execute(any())).thenReturn(role);
+        when(retrieveRoleByName.execute(any())).thenReturn(role);
+
+        initializer = new ConnectorAdminUserInitializer(
+            registerUser, registerRole, editUserRoles, retrieveUserByUsername,
+            retrieveRoleByName, adminUserProperties
+        );
+
+        // When
+        initializer.run(applicationArguments);
+
+        // Then
+        var captor = ArgumentCaptor.forClass(ConnectorUser.class);
+        verify(registerUser).execute(captor.capture());
+        assertThat(captor.getValue().password()).matches("[A-Za-z0-9]{24}");
+    }
+
+    @Test
+    void run_should_generate_a_different_password_each_time() {
+        // Given
+        adminUserProperties = properties("admin", null, "testadmin@email.com");
+        var role = ConnectorRole.builder().name("ROLE_ADMIN").build();
+        when(registerRole.execute(any())).thenReturn(role);
+        when(retrieveRoleByName.execute(any())).thenReturn(role);
+
+        // When
+        for (var i = 0; i < 2; i++) {
+            new ConnectorAdminUserInitializer(
+                registerUser, registerRole, editUserRoles, retrieveUserByUsername,
+                retrieveRoleByName, adminUserProperties
+            ).run(applicationArguments);
+        }
+
+        // Then
+        var captor = ArgumentCaptor.forClass(ConnectorUser.class);
+        verify(registerUser, times(2)).execute(captor.capture());
+        assertThat(captor.getAllValues().get(0).password())
+            .isNotEqualTo(captor.getAllValues().get(1).password());
+    }
+
+    @Test
+    void run_should_not_fail_when_the_admin_already_exists_and_no_password_is_configured() {
+        // Given
+        adminUserProperties = properties("admin", null, "testadmin@email.com");
+        var role = ConnectorRole.builder().name("ROLE_ADMIN").build();
+        when(registerRole.execute(any())).thenReturn(role);
+        when(retrieveRoleByName.execute(any())).thenReturn(role);
+        when(registerUser.execute(any()))
+            .thenThrow(new ConnectorUserAlreadyExistsException("exists"));
+
+        initializer = new ConnectorAdminUserInitializer(
+            registerUser, registerRole, editUserRoles, retrieveUserByUsername,
+            retrieveRoleByName, adminUserProperties
+        );
+
+        // When
+        initializer.run(applicationArguments);
+
+        // Then
+        verify(registerUser).execute(any());
     }
 }

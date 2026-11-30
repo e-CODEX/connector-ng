@@ -16,9 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
+import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message.ConnectorMessageJpaRepository;
 import java.lang.annotation.ElementType;
@@ -736,6 +738,148 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             assertThrows(
                 NullPointerException.class,
                 () -> repository.deleteByIdentifier(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("update status")
+    class UpdateStatus {
+        @Test
+        @WithMessageData
+        void should_update_the_status_of_the_message() {
+            var updated = repository.updateStatus(
+                "fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu",
+                ConnectorBusinessMessageStatus.CONFIRMED
+            );
+
+            assertThat(updated.status()).isEqualTo(ConnectorBusinessMessageStatus.CONFIRMED);
+            assertThat(
+                repository.findByIdentifier(updated.identifier()).status()
+            ).isEqualTo(ConnectorBusinessMessageStatus.CONFIRMED);
+        }
+
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateStatus(null, ConnectorBusinessMessageStatus.CONFIRMED)
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateStatus("identifier", null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("find all")
+    class FindAll {
+        private ConnectorPageRequest page() {
+            return ConnectorPageRequest.builder().page(0).size(20).build();
+        }
+
+        @Test
+        @WithMessageData
+        void should_return_all_the_messages_with_the_paging_metadata() {
+            var result = repository.findAll(ConnectorMessagesListFilter.of(page()));
+
+            assertThat(result.content()).isNotEmpty();
+            assertThat(result.totalElements()).isEqualTo(result.content().size());
+            assertThat(result.totalPages()).isEqualTo(1);
+        }
+
+        @Test
+        @WithMessageData
+        void should_filter_by_direction() {
+            var result = repository.findAll(ConnectorMessagesListFilter.builder()
+                .pageRequest(page())
+                .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
+                .build());
+
+            assertThat(result.content())
+                .isNotEmpty()
+                .allSatisfy(message -> assertThat(message.direction())
+                    .isEqualTo(ConnectorMessageDirection.BACKEND_TO_GATEWAY));
+        }
+
+        @Test
+        @WithMessageData
+        void should_filter_by_identifier() {
+            var identifier = "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
+
+            var result = repository.findAll(ConnectorMessagesListFilter.builder()
+                .pageRequest(page())
+                .identifier(identifier)
+                .build());
+
+            assertThat(result.content())
+                .extracting(ConnectorBusinessMessage::identifier)
+                .containsExactly(identifier);
+        }
+
+        @Test
+        @WithMessageData
+        void should_return_an_empty_page_when_nothing_matches() {
+            var result = repository.findAll(ConnectorMessagesListFilter.builder()
+                .pageRequest(page())
+                .backendName("unknown_backend")
+                .build());
+
+            assertThat(result.content()).isEmpty();
+            assertThat(result.totalElements()).isZero();
+        }
+
+        @Test
+        void should_throw_when_the_filter_is_null() {
+            assertThrows(NullPointerException.class, () -> repository.findAll(null));
+        }
+    }
+
+    @Nested
+    @DisplayName("find by EBMS message identifier and direction")
+    class FindByEbmsMessageIdentifierAndDirection {
+        @Test
+        @WithMessageData
+        void should_find_the_message() {
+            var found = repository.findByEbmsMessageIdentifierAndDirection(
+                "25873d6d-cfa8-4983-b39a-ffe38860872e@connector.ecodex.eu",
+                ConnectorMessageDirection.GATEWAY_TO_BACKEND
+            );
+
+            assertThat(found).isNotNull();
+            assertThat(found.direction()).isEqualTo(ConnectorMessageDirection.GATEWAY_TO_BACKEND);
+        }
+
+        @Test
+        @WithMessageData
+        void should_return_null_when_the_direction_does_not_match() {
+            var found = repository.findByEbmsMessageIdentifierAndDirection(
+                "25873d6d-cfa8-4983-b39a-ffe38860872e@connector.ecodex.eu",
+                ConnectorMessageDirection.BACKEND_TO_GATEWAY
+            );
+
+            assertThat(found).isNull();
+        }
+
+        @Test
+        @WithMessageData
+        void should_return_null_when_the_identifier_is_unknown() {
+            assertThat(repository.findByEbmsMessageIdentifierAndDirection(
+                "unknown@connector.ecodex.eu", ConnectorMessageDirection.GATEWAY_TO_BACKEND
+            )).isNull();
+        }
+
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByEbmsMessageIdentifierAndDirection(
+                    null, ConnectorMessageDirection.GATEWAY_TO_BACKEND)
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByEbmsMessageIdentifierAndDirection("id", null)
             );
         }
     }

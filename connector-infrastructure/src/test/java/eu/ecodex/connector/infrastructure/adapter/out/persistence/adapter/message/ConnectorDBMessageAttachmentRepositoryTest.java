@@ -18,6 +18,7 @@ import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
@@ -530,6 +531,129 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             assertThrows(
                 NullPointerException.class,
                 () -> repository.deleteAllByIdentifiers(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("exists by identifier")
+    class ExistsByIdentifier {
+        @Test
+        @WithMessageAndAttachmentData
+        void should_return_true_when_the_attachment_exists() {
+            assertThat(
+                repository.existsByIdentifier("d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file")
+            ).isTrue();
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_return_false_when_the_attachment_is_unknown() {
+            assertThat(repository.existsByIdentifier("unknown_attachment")).isFalse();
+        }
+
+        @Test
+        void should_throw_when_the_identifier_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.existsByIdentifier(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("find by message identifier and types")
+    class FindByMessageIdentifierAndTypes {
+        @Test
+        @WithMessageAndAttachmentData
+        void should_return_the_attachments_of_the_requested_types() {
+            var attachments = repository.findByMessageIdentifierAndTypes(
+                MESSAGE_ID, List.of(ConnectorAttachmentType.ATTACHMENT)
+            );
+
+            assertThat(attachments)
+                .isNotEmpty()
+                .allSatisfy(attachment -> assertThat(attachment.type())
+                    .isEqualTo(ConnectorAttachmentType.ATTACHMENT));
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_return_the_attachments_of_all_the_requested_types() {
+            var types = List.of(
+                ConnectorAttachmentType.ATTACHMENT,
+                ConnectorAttachmentType.BUSINESS_CONTENT
+            );
+
+            var attachments = repository.findByMessageIdentifierAndTypes(MESSAGE_ID, types);
+
+            assertThat(attachments)
+                .extracting(ConnectorMessageAttachment::type)
+                .isSubsetOf(types)
+                .contains(ConnectorAttachmentType.ATTACHMENT);
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_not_return_the_attachments_of_other_types() {
+            var attachments = repository.findByMessageIdentifierAndTypes(
+                MESSAGE_ID, List.of(ConnectorAttachmentType.PDF_TOKEN)
+            );
+
+            assertThat(attachments).isEmpty();
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_return_an_empty_list_when_the_message_is_unknown() {
+            var attachments = repository.findByMessageIdentifierAndTypes(
+                "unknown@connector.ecodex.eu", List.of(ConnectorAttachmentType.ATTACHMENT)
+            );
+
+            assertThat(attachments).isEmpty();
+        }
+
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByMessageIdentifierAndTypes(
+                    null, List.of(ConnectorAttachmentType.ATTACHMENT))
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByMessageIdentifierAndTypes(MESSAGE_ID, null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("update type")
+    class UpdateType {
+        private static final String IDENTIFIER =
+            "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file";
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_update_the_type_of_the_attachment() {
+            repository.updateType(IDENTIFIER, ConnectorAttachmentType.PDF_TOKEN);
+            entityManager.flush();
+            entityManager.clear();
+
+            var attachment = repository.findByIdentifier(IDENTIFIER);
+
+            assertThat(attachment.type()).isEqualTo(ConnectorAttachmentType.PDF_TOKEN);
+        }
+
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateType(null, ConnectorAttachmentType.PDF_TOKEN)
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateType(IDENTIFIER, null)
             );
         }
     }

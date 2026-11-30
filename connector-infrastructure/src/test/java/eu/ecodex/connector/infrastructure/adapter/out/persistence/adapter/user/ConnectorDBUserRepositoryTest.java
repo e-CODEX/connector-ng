@@ -501,4 +501,37 @@ class ConnectorDBUserRepositoryTest {
             assertNoMoreInteractions();
         }
     }
+
+    @Nested
+    class FindEnabledByRoleNameForUpdate {
+        @Test
+        void should_return_the_enabled_users_of_the_role() {
+            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+            when(jpaRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN"))
+                .thenReturn(List.of(userEntity));
+
+            var users = userRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN");
+
+            assertThat(users).hasSize(1);
+            assertThat(users.getFirst().uuid()).isEqualTo(userEntity.getUuid());
+            verify(jpaRepository).findEnabledByRoleNameForUpdate("ROLE_ADMIN");
+            assertNoMoreInteractions();
+        }
+
+        @Test
+        void should_return_an_empty_list_when_no_user_has_the_role() {
+            when(jpaRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN"))
+                .thenReturn(List.of());
+
+            assertThat(userRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN")).isEmpty();
+        }
+
+        @Test
+        void should_throw_when_the_role_name_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> userRepository.findEnabledByRoleNameForUpdate(null)
+            );
+        }
+    }
 }

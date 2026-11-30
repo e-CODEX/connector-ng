@@ -16,10 +16,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
+import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStepStatus;
+import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -498,6 +500,174 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 NullPointerException.class,
                 () -> repository.deleteByTransportedMessageIdentifier(null)
             );
+        }
+    }
+
+    @Nested
+    @DisplayName("find by identifier for update")
+    class FindByIdentifierForUpdate {
+        @Test
+        @WithTransportStepData
+        void should_find_the_transport_step() {
+            var found = repository.findByIdentifierForUpdate(STEP_IDENTIFIER);
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+
+        @Test
+        void should_return_null_when_the_identifier_is_unknown() {
+            assertThat(repository.findByIdentifierForUpdate("unknown-identifier")).isNull();
+        }
+
+        @Test
+        void should_throw_when_the_identifier_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByIdentifierForUpdate(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("find by transported message identifier for update")
+    class FindByTransportedMessageIdentifierForUpdate {
+        @Test
+        @WithTransportStepData
+        void should_find_the_transport_step() {
+            var found = repository.findByTransportedMessageIdentifierForUpdate(MESSAGE_IDENTIFIER);
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+
+        @Test
+        void should_return_null_when_the_identifier_is_unknown() {
+            assertThat(repository.findByTransportedMessageIdentifierForUpdate("unknown")).isNull();
+        }
+
+        @Test
+        void should_throw_when_the_identifier_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByTransportedMessageIdentifierForUpdate(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("find by step, message or remote system identifier for update")
+    class FindByStepOrMessageOrRemoteSystemIdentifierForUpdate {
+        @Test
+        @WithTransportStepData
+        void should_find_the_transport_step_by_its_own_identifier() {
+            var found = repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(
+                STEP_IDENTIFIER
+            );
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_find_the_transport_step_by_the_transported_message_identifier() {
+            var found = repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(
+                MESSAGE_IDENTIFIER
+            );
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_find_the_transport_step_by_the_remote_system_identifier() {
+            var found = repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(
+                "6e3320bb-6724-4387-822c-a2914dba559a"
+            );
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+
+        @Test
+        void should_return_null_when_the_identifier_is_unknown() {
+            assertThat(
+                repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate("unknown")
+            ).isNull();
+        }
+
+        @Test
+        void should_throw_when_the_identifier_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(null)
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("find all")
+    class FindAll {
+        private ConnectorTransportStepsListFilter.ConnectorTransportStepsListFilterBuilder filter() {
+            return ConnectorTransportStepsListFilter
+                .builder()
+                .pageRequest(ConnectorPageRequest.builder().page(0).size(20).build());
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_return_the_transport_steps_with_the_paging_metadata() {
+            var result = repository.findAll(filter().build());
+
+            assertThat(result.content()).isNotEmpty();
+            assertThat(result.totalElements()).isEqualTo(result.content().size());
+            assertThat(result.totalPages()).isEqualTo(1);
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_filter_by_link_partner_name() {
+            var result = repository.findAll(filter().linkPartnerName(BACKEND_NAME).build());
+
+            assertThat(result.content())
+                .isNotEmpty()
+                .allSatisfy(step -> assertThat(step.linkPartnerName()).isEqualTo(BACKEND_NAME));
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_filter_by_step_identifier() {
+            var result = repository.findAll(
+                filter().stepOrMessageOrRemoteSystemIdentifier(STEP_IDENTIFIER).build()
+            );
+
+            assertThat(result.content())
+                .extracting(ConnectorMessageTransportStep::identifier)
+                .containsExactly(STEP_IDENTIFIER);
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_filter_by_status() {
+            var result = repository.findAll(
+                filter().statuses(List.of(ConnectorMessageTransportStatus.READY_FOR_PULL)).build()
+            );
+
+            assertThat(result.content())
+                .isNotEmpty()
+                .allSatisfy(step -> assertThat(step.status())
+                    .isEqualTo(ConnectorMessageTransportStatus.READY_FOR_PULL));
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_return_an_empty_page_when_nothing_matches() {
+            var result = repository.findAll(filter().linkPartnerName("unknown_backend").build());
+
+            assertThat(result.content()).isEmpty();
+            assertThat(result.totalElements()).isZero();
         }
     }
 }

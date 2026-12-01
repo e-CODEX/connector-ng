@@ -16,6 +16,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -46,6 +47,7 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttac
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeAction;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
@@ -58,6 +60,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliv
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -99,6 +102,17 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
     @InjectMocks
     private ConnectorJmsBackendMessageDeliveryListener listener;
+
+    private ConnectorMessageTransportStep deliveredStep;
+
+    @BeforeEach
+    void registerDeliveredStep() {
+        deliveredStep = mock(ConnectorMessageTransportStep.class);
+        lenient().when(deliveredStep.identifier()).thenReturn("step-1");
+        lenient().when(registerMessageTransportStep.execute(
+            any(), eq(ConnectorMessageTransportStatus.DELIVERED)
+        )).thenReturn(deliveredStep);
+    }
 
     private ConnectorMessageAS4Properties as4Properties() {
         return ConnectorMessageAS4Properties
@@ -293,6 +307,8 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 ConnectorBusinessMessageStatus.DELIVERED
             );
             verify(messageRepository).updateBackendIdentifier(MESSAGE_ID, BACKEND_MESSAGE_ID);
+            verify(transportStepRepository)
+                .updateRemoteSystemIdentifier("step-1", BACKEND_MESSAGE_ID);
             verify(messageRepository, never()).setAsRejected(any());
             verify(evidenceRepository).setDeliveredToLinkPartnerAt(
                 message.transportedEvidences().getFirst().uuid()
@@ -347,6 +363,30 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 ConnectorBusinessMessageStatus.DELIVERED
             );
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
+            verify(transportStepRepository, never()).updateRemoteSystemIdentifier(any(), any());
+        }
+
+        @Test
+        void should_keep_the_remote_identifier_the_transport_step_already_has() {
+            ReflectionTestUtils.setField(listener, "autoTriggerDeliveryEvidences", false);
+            stubDelivery(true, BACKEND_MESSAGE_ID);
+            when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
+            when(deliveredStep.remoteSystemIdentifier()).thenReturn("already-set");
+
+            listener.handle(triggerBusinessMessage());
+
+            verify(transportStepRepository, never()).updateRemoteSystemIdentifier(any(), any());
+        }
+
+        @Test
+        void should_record_the_backend_identifier_on_the_step_of_a_delivered_evidence() {
+            stubDelivery(true, BACKEND_MESSAGE_ID);
+            when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
+
+            listener.handle(triggerEvidenceMessage());
+
+            verify(transportStepRepository)
+                .updateRemoteSystemIdentifier("step-1", BACKEND_MESSAGE_ID);
         }
 
         @Test

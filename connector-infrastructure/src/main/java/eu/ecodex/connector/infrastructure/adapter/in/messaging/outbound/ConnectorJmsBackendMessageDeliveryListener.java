@@ -38,6 +38,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * JMS listener responsible for handling message submission to the backend.
@@ -222,7 +223,17 @@ public class ConnectorJmsBackendMessageDeliveryListener
             default -> throw unsupportedMessageType(message);
         }
 
-        registerMessageTransportStep.execute(message, ConnectorMessageTransportStatus.DELIVERED);
+        var transportStep = registerMessageTransportStep.execute(
+            message, ConnectorMessageTransportStatus.DELIVERED
+        );
+
+        // the identifier the backend gave to the message is the remote identifier of the step
+        if (StringUtils.hasText(backendIdentifier)
+            && !StringUtils.hasText(transportStep.remoteSystemIdentifier())) {
+            transportStepRepository.updateRemoteSystemIdentifier(
+                transportStep.identifier(), backendIdentifier
+            );
+        }
     }
 
     private void markBusinessMessageAsDelivered(

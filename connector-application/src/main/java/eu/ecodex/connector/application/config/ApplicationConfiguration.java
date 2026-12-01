@@ -14,6 +14,7 @@ import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessag
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.application.service.message.inbound.pipeline.ConnectorInboundMessagePipeline;
 import eu.ecodex.connector.application.service.message.outbound.pipeline.ConnectorOutboundMessagePipeline;
+import eu.ecodex.connector.application.service.message.outbound.pipeline.ConnectorOutboundMessageRejectionService;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
@@ -51,6 +52,8 @@ public class ApplicationConfiguration {
 
     @Bean
     public ConnectorMessagePipeline connectorOutboundMessagePipeline(
+        @Qualifier("connectorOutboundMessageRejectionGuardStep")
+        ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> rejectionGuardStep,
         @Qualifier("connectorOutboundMessageValidationStep")
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> validationStep,
         @Qualifier("connectorOutboundMessageSecurityStep")
@@ -63,19 +66,19 @@ public class ApplicationConfiguration {
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> acceptanceStep,
         @Qualifier("connectorOutboundMessageConfirmationStep")
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> confirmationStep,
-        @Qualifier("connectorOutboundMessageRejectionStep")
-        ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> rejectionStep,
+        ConnectorOutboundMessageRejectionService rejectionService,
         @Qualifier("connectorMessageLinkSubmissionStep")
         ConnectorMessageStep<ConnectorMessage, ConnectorMessage> linkSubmissionStep
     ) {
         return new ConnectorOutboundMessagePipeline(
+            rejectionGuardStep,
             validationStep,
             securityStep,
             gatewayNameStep,
             ebmsIdStep,
             acceptanceStep,
             confirmationStep,
-            rejectionStep,
+            rejectionService,
             linkSubmissionStep
         );
     }

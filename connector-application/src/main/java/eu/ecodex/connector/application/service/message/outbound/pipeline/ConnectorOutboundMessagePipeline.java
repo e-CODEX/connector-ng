@@ -35,6 +35,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipeline {
     private final ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage>
+        rejectionGuardStep;
+    private final ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage>
         validationStep;
     private final ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage>
         securityStep;
@@ -46,13 +48,14 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
         acceptanceStep;
     private final ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage>
         confirmationStep;
-    private final ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage>
-        rejectionStep;
+    private final ConnectorOutboundMessageRejectionService rejectionService;
     private final ConnectorMessageStep<ConnectorMessage, ConnectorMessage> linkSubmissionStep;
 
     /**
      * Constructor for the ConnectorOutboundMessagePipeline class.
      *
+     * @param rejectionGuardStep    the step refusing a message which was already rejected, so that
+     *                              it is not processed again, must not be null.
      * @param validationStep        the validation step for outbound messages ensuring compliance
      *                              with required standards and formats must not be null.
      * @param securityStep          the security step for outbound messages handling tasks such as
@@ -65,12 +68,14 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
      *                              null.
      * @param confirmationStep      the confirmation step for outbound messages handling the process
      *                              of confirming successful message delivery; must not be null.
-     * @param rejectionStep         the rejection step for outbound messages, addressing cases where
-     *                              the message is not accepted; must not be null.
+     * @param rejectionService      the service creating and sending, in a transaction of its own,
+     *                              the rejection evidence of a message which could not be
+     *                              submitted; must not be null.
      * @param linkSubmissionStep    the service responsible for submitting the processed message to
      *                              the appropriate endpoint or next stage; must not be null.
      */
     public ConnectorOutboundMessagePipeline(
+        ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> rejectionGuardStep,
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> validationStep,
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> securityStep,
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage>
@@ -78,15 +83,16 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> ebmsIdStep,
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorBusinessMessage> acceptanceStep,
         ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> confirmationStep,
-        ConnectorMessageStep<ConnectorBusinessMessage, ConnectorEvidenceMessage> rejectionStep,
+        ConnectorOutboundMessageRejectionService rejectionService,
         ConnectorMessageStep<ConnectorMessage, ConnectorMessage> linkSubmissionStep) {
+        this.rejectionGuardStep = rejectionGuardStep;
         this.validationStep = validationStep;
         this.securityStep = securityStep;
         this.gatewayValidationStep = gatewayValidationStep;
         this.ebmsIdStep = ebmsIdStep;
         this.acceptanceStep = acceptanceStep;
         this.confirmationStep = confirmationStep;
-        this.rejectionStep = rejectionStep;
+        this.rejectionService = rejectionService;
         this.linkSubmissionStep = linkSubmissionStep;
     }
 
@@ -95,6 +101,9 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
         log.info(
             "Start processing outbound connector business message: [{}]", message.identifier()
         );
+
+        // a message which was already rejected is not processed again, and gets no new rejection
+        this.rejectionGuardStep.execute(message);
 
         try {
             ConnectorBusinessDomainUtil.setCurrentBusinessDomain(
@@ -119,18 +128,34 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
             log.info("End processing outbound connector message: [{}]", message.identifier());
         } catch (Exception e) {
             log.error(
-                "Evidence [{}] generation for message [{}] failed",
-                ConnectorEvidenceType.SUBMISSION_REJECTION, message.identifier(), e
+                "Processing of message [{}] failed, sending the [{}] evidence to the backend",
+                message.identifier(), ConnectorEvidenceType.SUBMISSION_REJECTION, e
             );
+            sendRejection(message, e);
 
-            var rejectionMessage = this.rejectionStep.execute(message);
-            this.linkSubmissionStep.execute(rejectionMessage);
-
+            // the message is dead-lettered once redelivered: it stays in the DLQ for diagnosis
+            // and cannot be processed again, as the backend has already been told
             throw new ConnectorGatewaySubmissionException(
                 "Message submission to gateway failed", e
             );
         } finally {
             ConnectorBusinessDomainUtil.setCurrentBusinessDomain(null);
+        }
+    }
+
+    /**
+     * Sends the rejection evidence in a transaction of its own. A failure to send it is only
+     * logged: the original failure is thrown by the caller anyway, and the message is retried.
+     */
+    private void sendRejection(ConnectorBusinessMessage message, Exception cause) {
+        try {
+            this.rejectionService.reject(message);
+        } catch (Exception rejectionFailure) {
+            rejectionFailure.addSuppressed(cause);
+            log.error(
+                "Rejection evidence of message [{}] could not be sent", message.identifier(),
+                rejectionFailure
+            );
         }
     }
 }

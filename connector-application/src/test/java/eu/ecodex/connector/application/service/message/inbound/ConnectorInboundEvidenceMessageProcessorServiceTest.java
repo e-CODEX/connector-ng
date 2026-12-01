@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.inbound;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -37,6 +38,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -87,6 +91,43 @@ public class ConnectorInboundEvidenceMessageProcessorServiceTest {
                 any(ConnectorBusinessMessage.class)
             );
             verify(evidenceRepository).save(deliveryEvidence, REFERENCED_MESSAGE_ID);
+        }
+
+        @ParameterizedTest
+        @EnumSource(
+            value = ConnectorEvidenceType.class,
+            names = {"RELAY_REMMD_ACCEPTANCE", "DELIVERY"}
+        )
+        void should_give_the_backend_the_identifiers_of_the_referenced_message(
+            ConnectorEvidenceType type) {
+            var evidence = type == ConnectorEvidenceType.DELIVERY
+                ? EvidenceTestFixtures.createDeliveryEvidence()
+                : EvidenceTestFixtures.createRelayREMMDAcceptanceEvidence();
+            var confirmationMessage = gatewayConfirmationMessage(List.of(evidence));
+            var referencedMessage = referencedBusinessMessage();
+
+            when(messageRepository.findByEbmsMessageIdentifierAndDirection(
+                REFERENCED_EBMS_ID,
+                ConnectorMessageDirection.revert(confirmationMessage.direction())
+            )).thenReturn(referencedMessage);
+            when(messageRepository.findByIdentifier(REFERENCED_MESSAGE_ID))
+                .thenReturn(referencedMessage);
+            when(evidenceRepository.save(any(), any())).thenReturn(evidence);
+
+            processor.process(confirmationMessage);
+
+            var captor = ArgumentCaptor.forClass(ConnectorEvidenceMessage.class);
+            verify(linkSubmitter).submit(captor.capture());
+            var submitted = captor.getValue();
+            assertThat(submitted.backendMessageIdentifier()).isEqualTo(BACKEND_MESSAGE_ID);
+            assertThat(submitted.as4Properties().ebmsMessageIdentifier())
+                .isEqualTo(REFERENCED_EBMS_ID);
+            assertThat(submitted.as4Properties().referenceToIdentifier())
+                .isEqualTo(BACKEND_MESSAGE_ID);
+            assertThat(submitted.as4Properties().conversationIdentifier())
+                .isEqualTo(confirmationMessage.as4Properties().conversationIdentifier())
+                .isNotNull();
+            assertThat(submitted.identifier()).isEqualTo(CONFIRMATION_MESSAGE_ID);
         }
 
         @Test

@@ -76,6 +76,17 @@ public interface ConnectorMessageTransportStepRepository {
         int numberOfAttempts);
 
     /**
+     * Sets the identifier given by the remote system to the transport step.
+     *
+     * @param identifier             the unique identifier of the transport step to update (must
+     *                               not be null)
+     * @param remoteSystemIdentifier the identifier given by the remote system (must not be null)
+     */
+    void updateRemoteSystemIdentifier(
+        @Nonnull String identifier,
+        @Nonnull String remoteSystemIdentifier);
+
+    /**
      * Updates the status of several transport steps at once.
      *
      * @param identifiers the unique identifiers of the transport steps to update (must not be

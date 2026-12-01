@@ -253,6 +253,47 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     }
 
     @Nested
+    @DisplayName("update the remote system identifier of a transport step")
+    class UpdateRemoteSystemIdentifier {
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateRemoteSystemIdentifier(null, "remote-id")
+            );
+            assertThrows(
+                NullPointerException.class,
+                () -> repository.updateRemoteSystemIdentifier(STEP_IDENTIFIER, null)
+            );
+        }
+
+        @Test
+        void should_throw_when_no_transport_step_matches_the_identifier() {
+            var exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.updateRemoteSystemIdentifier("unknown-identifier", "remote-id")
+            );
+
+            assertThat(exception.getMessage()).contains("unknown-identifier");
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_set_the_remote_system_identifier_and_keep_the_rest() {
+            var before = repository.findByIdentifier(STEP_IDENTIFIER);
+
+            repository.updateRemoteSystemIdentifier(STEP_IDENTIFIER, "backend-assigned-id");
+
+            var after = repository.findByIdentifier(STEP_IDENTIFIER);
+            assertThat(after.remoteSystemIdentifier()).isEqualTo("backend-assigned-id");
+            assertThat(after.status()).isEqualTo(before.status());
+            assertThat(after.numberOfAttempts()).isEqualTo(before.numberOfAttempts());
+            assertThat(repository.findByStepOrMessageOrRemoteSystemIdentifier(
+                "backend-assigned-id").identifier()).isEqualTo(STEP_IDENTIFIER);
+        }
+    }
+
+    @Nested
     @DisplayName("update the status")
     class UpdateStatus {
         @Test

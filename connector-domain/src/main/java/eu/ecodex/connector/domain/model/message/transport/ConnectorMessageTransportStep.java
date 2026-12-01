@@ -31,7 +31,9 @@ import org.apache.commons.lang3.StringUtils;
  *
  * @param identifier                   A unique identifier representing this transport step.
  * @param remoteSystemIdentifier       The identifier of the remote system involved in this
- *                                     transport (Gateway EBMSID or backend system identifier).
+ *                                     transport: the EBMS identifier of a message sent to the
+ *                                     gateway, or the identifier given by the backend once it
+ *                                     has answered.
  * @param transportedMessageIdentifier The identifier of the message being transported in this
  *                                     step.
  * @param numberOfAttempts             The count of attempts made to process this transport step.
@@ -61,14 +63,17 @@ public record ConnectorMessageTransportStep(
 ) implements Serializable {
     /**
      * Canonical constructor; resolves the remote system identifier from the transported message
-     * when none is given and a message is present.
+     * when none is given, for a message sent to the gateway only, and the transported message
+     * identifier when none is given.
+     *
+     * <p>A message sent to a backend has no remote identifier until the backend answers: the
+     * identifier of the backend message of an evidence is that of the message it is about, so
+     * several steps would share it. The answer of the backend sets it.
      */
     public ConnectorMessageTransportStep {
-        if (StringUtils.isBlank(remoteSystemIdentifier)) {
-            remoteSystemIdentifier =
-                transportedMessage.direction() == ConnectorMessageDirection.BACKEND_TO_GATEWAY
-                    ? transportedMessage.as4Properties().ebmsMessageIdentifier()
-                    : transportedMessage.backendMessageIdentifier();
+        if (StringUtils.isBlank(remoteSystemIdentifier)
+            && transportedMessage.direction() == ConnectorMessageDirection.BACKEND_TO_GATEWAY) {
+            remoteSystemIdentifier = transportedMessage.as4Properties().ebmsMessageIdentifier();
         }
 
         if (StringUtils.isBlank(transportedMessageIdentifier)) {

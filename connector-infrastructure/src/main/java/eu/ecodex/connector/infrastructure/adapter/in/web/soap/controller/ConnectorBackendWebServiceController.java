@@ -155,10 +155,10 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         var backendClientName = getBackendClientName();
         var commandBuilder = UpdateMessageTransportCommand
             .builder()
-            .linkPartnerName(backendClientName)
-            .remoteMessageIdentifier(responseType.getAssignedMessageId());
+            .linkPartnerName(backendClientName);
         if (responseType.isResult()) {
             commandBuilder.status(ConnectorMessageTransportStatus.DELIVERED);
+            commandBuilder.remoteMessageIdentifier(responseType.getAssignedMessageId());
             commandBuilder.errors(null);
         } else {
             commandBuilder.status(ConnectorMessageTransportStatus.FAILED);

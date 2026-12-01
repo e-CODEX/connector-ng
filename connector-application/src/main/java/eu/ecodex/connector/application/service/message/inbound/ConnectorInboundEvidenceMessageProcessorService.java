@@ -191,12 +191,17 @@ public class ConnectorInboundEvidenceMessageProcessorService
             );
         }
 
+        // the evidence crossed the gateway, so it only carries its own identifiers: the backend
+        // expects those of the message the evidence is about
         var messageForBackend = confirmationMessage
             .toBuilder()
             .backendName(referencedMessage.backendName())
+            .backendMessageIdentifier(backendMessageIdentifier)
             .as4Properties(
                 confirmationMessage.as4Properties()
                                    .toBuilder()
+                                   .ebmsMessageIdentifier(
+                                       referencedMessage.as4Properties().ebmsMessageIdentifier())
                                    .referenceToIdentifier(backendMessageIdentifier)
                                    .build()
             )

@@ -127,6 +127,24 @@ public class ConnectorDBMessageTransportStepRepository
 
     @Override
     @Transactional
+    public void updateRemoteSystemIdentifier(
+        @NonNull String identifier,
+        @NonNull String remoteSystemIdentifier) {
+        var entity = transportStepJpaRepository.findByIdentifier(identifier);
+
+        if (entity == null) {
+            throw new IllegalArgumentException(
+                "No transport step found for identifier: " + identifier
+            );
+        }
+
+        entity.setRemoteSystemIdentifier(remoteSystemIdentifier);
+
+        transportStepJpaRepository.save(entity);
+    }
+
+    @Override
+    @Transactional
     public void updateStatus(
         @NonNull List<String> identifiers,
         @NonNull ConnectorMessageTransportStatus status) {

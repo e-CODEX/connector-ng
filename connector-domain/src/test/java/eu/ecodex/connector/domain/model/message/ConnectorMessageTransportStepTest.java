@@ -94,13 +94,22 @@ class ConnectorMessageTransportStepTest {
         @ParameterizedTest
         @NullAndEmptySource
         @ValueSource(strings = {" ", "   "})
-        void should_use_the_backend_message_identifier_when_the_remote_identifier_is_blank_and_the_message_is_sent_to_the_backend(
+        void should_leave_the_remote_identifier_empty_when_the_message_is_sent_to_the_backend(
             String blankIdentifier) {
             var step = stepBuilder(messageSentToBackend())
                 .remoteSystemIdentifier(blankIdentifier)
                 .build();
 
-            assertThat(step.remoteSystemIdentifier()).isEqualTo(BACKEND_ID);
+            assertThat(step.remoteSystemIdentifier()).isEqualTo(blankIdentifier);
+        }
+
+        @Test
+        void should_not_share_the_remote_identifier_between_the_evidences_of_a_message() {
+            var delivery = stepBuilder(messageSentToBackend()).remoteSystemIdentifier(null).build();
+            var relay = stepBuilder(messageSentToBackend()).remoteSystemIdentifier(null).build();
+
+            assertThat(delivery.remoteSystemIdentifier()).isNull();
+            assertThat(relay.remoteSystemIdentifier()).isNull();
         }
 
         @Test
@@ -158,13 +167,13 @@ class ConnectorMessageTransportStepTest {
         }
 
         @Test
-        void should_resolve_both_identifiers_from_the_message_sent_to_the_backend() {
+        void should_resolve_only_the_message_identifier_for_the_message_sent_to_the_backend() {
             var step = stepBuilder(messageSentToBackend())
                 .remoteSystemIdentifier(null)
                 .transportedMessageIdentifier(null)
                 .build();
 
-            assertThat(step.remoteSystemIdentifier()).isEqualTo(BACKEND_ID);
+            assertThat(step.remoteSystemIdentifier()).isNull();
             assertThat(step.transportedMessageIdentifier()).isEqualTo(MESSAGE_ID);
         }
     }
@@ -221,14 +230,14 @@ class ConnectorMessageTransportStepTest {
     class ToBuilder {
         @Test
         void should_keep_the_resolved_identifiers_when_the_step_is_copied() {
-            var original = stepBuilder(messageSentToBackend())
+            var original = stepBuilder(messageSentToGateway())
                 .remoteSystemIdentifier(null)
                 .transportedMessageIdentifier(null)
                 .build();
 
             var copy = original.toBuilder().numberOfAttempts(2).build();
 
-            assertThat(copy.remoteSystemIdentifier()).isEqualTo(BACKEND_ID);
+            assertThat(copy.remoteSystemIdentifier()).isEqualTo(EBMS_ID);
             assertThat(copy.transportedMessageIdentifier()).isEqualTo(MESSAGE_ID);
             assertThat(copy.numberOfAttempts()).isEqualTo(2);
         }

@@ -161,6 +161,16 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
             command.status(),
             existingStep.numberOfAttempts()
         );
+
+        // the identifier given by the backend is only known once it has accepted the message
+        if (command.status() == ConnectorMessageTransportStatus.DELIVERED
+            && !StringUtils.hasText(existingStep.remoteSystemIdentifier())
+            && StringUtils.hasText(command.remoteMessageIdentifier())) {
+            transportStepRepository.updateRemoteSystemIdentifier(
+                existingStep.identifier(),
+                command.remoteMessageIdentifier()
+            );
+        }
     }
 
     private void handlePostUpdate(

@@ -398,6 +398,90 @@ public class ConnectorJmsGatewayMessageListenerTest extends BaseJmsMessageTest {
         }
 
         @Test
+        void should_set_the_content_type_of_each_payload() throws JMSException {
+            stubValidHeader(message, 4);
+            stubAS4Properties(message);
+
+            when(message.getStringProperty("payload_1_description")).thenReturn("messageContent");
+            when(message.getStringProperty("payload_1_name")).thenReturn("Form_A.xml");
+            when(message.getBytes("payload_1")).thenReturn("<xml/>".getBytes());
+
+            when(message.getStringProperty("payload_2_description")).thenReturn("ASIC-S");
+            when(message.getStringProperty("payload_2_name")).thenReturn("container.asics");
+            when(message.getBytes("payload_2")).thenReturn(new byte[]{1, 2, 3});
+
+            when(message.getStringProperty("payload_3_description")).thenReturn("tokenXML");
+            when(message.getStringProperty("payload_3_name")).thenReturn("tokenXML.xml");
+            when(message.getBytes("payload_3")).thenReturn("<xml/>".getBytes());
+
+            when(message.getStringProperty("payload_4_description")).thenReturn(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE.name());
+            when(message.getStringProperty("payload_4_name")).thenReturn("evidence.xml");
+            when(message.getBytes("payload_4")).thenReturn("<evidence/>".getBytes());
+
+            stubAttachmentPersistence();
+
+            listener.handle(message);
+
+            var captor = ArgumentCaptor.forClass(ConnectorInboundBusinessMessageCommand.class);
+            verify(inboundMessageReceiver).execute(captor.capture());
+            var command = captor.getValue();
+
+            // the business content is text/xml
+            assertThat(command.businessContent().xmlContent().contentType())
+                .isEqualTo("text/xml");
+
+            var asics = command.attachments().stream()
+                               .filter(a -> a.type() == ConnectorAttachmentType.ASICS)
+                               .findFirst().orElseThrow();
+            assertThat(asics.contentType()).isEqualTo("application/vnd.etsi.asic-s+zip");
+            assertThat(asics.size()).isEqualTo(3);
+
+            // the XML token stays text/xml, as the 6.x connector and the backends expect
+            var token = command.attachments().stream()
+                               .filter(a -> a.type() == ConnectorAttachmentType.XML_TOKEN)
+                               .findFirst().orElseThrow();
+            assertThat(token.contentType()).isEqualTo("text/xml");
+            assertThat(token.name()).isEqualTo("tokenXML.xml");
+        }
+
+        @Test
+        void should_match_the_payload_description_whatever_its_case() throws JMSException {
+            stubValidHeader(message, 3);
+            stubAS4Properties(message);
+
+            when(message.getStringProperty("payload_1_description")).thenReturn("MESSAGECONTENT");
+            when(message.getStringProperty("payload_1_name")).thenReturn("Form_A.xml");
+            when(message.getBytes("payload_1")).thenReturn("<xml/>".getBytes());
+
+            when(message.getStringProperty("payload_2_description")).thenReturn("TOKENXML");
+            when(message.getStringProperty("payload_2_name")).thenReturn(null);
+            when(message.getBytes("payload_2")).thenReturn("<xml/>".getBytes());
+
+            when(message.getStringProperty("payload_3_description")).thenReturn(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE.name());
+            when(message.getStringProperty("payload_3_name")).thenReturn(null);
+            when(message.getBytes("payload_3")).thenReturn("<evidence/>".getBytes());
+
+            stubAttachmentPersistence();
+
+            listener.handle(message);
+
+            var captor = ArgumentCaptor.forClass(ConnectorInboundBusinessMessageCommand.class);
+            verify(inboundMessageReceiver).execute(captor.capture());
+            var command = captor.getValue();
+
+            assertThat(command.businessContent().xmlContent().contentType())
+                .isEqualTo("text/xml");
+            assertThat(command.attachments()).hasSize(1);
+            assertThat(command.attachments().getFirst().type())
+                .isEqualTo(ConnectorAttachmentType.XML_TOKEN);
+            assertThat(command.attachments().getFirst().contentType()).isEqualTo("text/xml");
+            // fallback name: the description in lower case
+            assertThat(command.attachments().getFirst().name()).isEqualTo("tokenxml");
+        }
+
+        @Test
         void should_continue_processing_when_message_contains_unknown_payload()
             throws JMSException {
             stubValidHeader(message, 5);

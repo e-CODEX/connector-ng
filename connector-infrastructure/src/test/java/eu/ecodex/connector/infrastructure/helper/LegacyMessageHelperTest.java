@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.helper;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -165,6 +165,101 @@ public class LegacyMessageHelperTest {
     }
 
     @Nested
+    @DisplayName("when converting the attachments of a business message")
+    class WhenConvertingTheAttachments {
+        private ConnectorMessageAttachment attachment(
+            String identifier, ConnectorAttachmentType type) {
+            return ConnectorMessageAttachment.builder()
+                                             .identifier(identifier)
+                                             .name(identifier + ".bin")
+                                             .contentType("application/octet-stream")
+                                             .description("description of " + identifier)
+                                             .type(type)
+                                             .build();
+        }
+
+        private void stubAttachments(ConnectorMessageAttachment... attachments) {
+            when(fileStorageProvider.findByIdentifier("xml-content-id"))
+                .thenReturn("<xml/>".getBytes());
+            when(attachmentRepository.findByMessageIdentifierAndTypes(eq(MESSAGE_ID), any()))
+                .thenReturn(List.of(attachments));
+            for (var attachment : attachments) {
+                when(fileStorageProvider.findByIdentifier(attachment.identifier()))
+                    .thenReturn(attachment.identifier().getBytes());
+            }
+        }
+
+        @Test
+        void should_name_the_pdf_token_with_the_legacy_identifier() {
+            stubAttachments(attachment("pdf-uuid", ConnectorAttachmentType.PDF_TOKEN));
+
+            var message = legacyMessageHelper.convertMessage(inboundMessage());
+
+            assertThat(message.getMessageAttachments().getFirst().getIdentifier())
+                .isEqualTo("tokenPDF");
+        }
+
+        @Test
+        void should_name_the_xml_token_with_the_legacy_identifier() {
+            stubAttachments(attachment("xml-uuid", ConnectorAttachmentType.XML_TOKEN));
+
+            var message = legacyMessageHelper.convertMessage(inboundMessage());
+
+            assertThat(message.getMessageAttachments().getFirst().getIdentifier())
+                .isEqualTo("tokenXML");
+        }
+
+        @Test
+        void should_keep_the_identifier_of_a_regular_attachment() {
+            stubAttachments(attachment("attachment-uuid", ConnectorAttachmentType.ATTACHMENT));
+
+            var message = legacyMessageHelper.convertMessage(inboundMessage());
+
+            assertThat(message.getMessageAttachments().getFirst().getIdentifier())
+                .isEqualTo("attachment-uuid");
+        }
+
+        @Test
+        void should_convert_every_attachment_and_keep_its_other_properties() throws Exception {
+            stubAttachments(
+                attachment("attachment-uuid", ConnectorAttachmentType.ATTACHMENT),
+                attachment("pdf-uuid", ConnectorAttachmentType.PDF_TOKEN),
+                attachment("xml-uuid", ConnectorAttachmentType.XML_TOKEN)
+            );
+
+            var attachments =
+                legacyMessageHelper.convertMessage(inboundMessage()).getMessageAttachments();
+
+            assertThat(attachments).hasSize(3);
+            var token = attachments.get(1);
+            assertThat(token.getName()).isEqualTo("pdf-uuid.bin");
+            assertThat(token.getMimeType()).isEqualTo("application/octet-stream");
+            assertThat(token.getDescription()).isEqualTo("description of pdf-uuid");
+            assertThat(token.getAttachment().getInputStream().readAllBytes())
+                .isEqualTo("pdf-uuid".getBytes());
+        }
+
+        @Test
+        void should_read_the_content_with_the_storage_identifier_not_the_legacy_name() {
+            stubAttachments(attachment("pdf-uuid", ConnectorAttachmentType.PDF_TOKEN));
+
+            legacyMessageHelper.convertMessage(inboundMessage());
+
+            verify(fileStorageProvider).findByIdentifier("pdf-uuid");
+            verify(fileStorageProvider, never()).findByIdentifier("tokenPDF");
+        }
+
+        @Test
+        void should_have_no_attachment_when_the_message_has_none() {
+            stubHappyPath();
+
+            var message = legacyMessageHelper.convertMessage(inboundMessage());
+
+            assertThat(message.getMessageAttachments()).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("when converting an evidence message")
     class WhenConvertingAnEvidenceMessage {
         @Test
@@ -187,6 +282,7 @@ public class LegacyMessageHelperTest {
                 .isNotNull();
 
             verify(fileStorageProvider, never()).findByIdentifier(any());
+            verify(attachmentRepository, never()).findByMessageIdentifierAndTypes(any(), any());
         }
     }
 }

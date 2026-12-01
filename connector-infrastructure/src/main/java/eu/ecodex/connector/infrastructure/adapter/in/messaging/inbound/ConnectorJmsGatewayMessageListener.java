@@ -52,6 +52,7 @@ import org.springframework.util.StringUtils;
 @Component
 public class ConnectorJmsGatewayMessageListener {
     private static final String CONTENT_TYPE_XML = "text/xml";
+    private static final String XML_TOKEN_TYPE_XML = "text/xml"; // for backward compatibility
     private static final String CONTENT_TYPE_ASICS = "application/vnd.etsi.asic-s+zip";
     private static final String MESSAGE_CONTENT_DESCRIPTION = "messageContent";
     private static final String ASICS_DESCRIPTION = "ASIC-S";
@@ -261,7 +262,7 @@ public class ConnectorJmsGatewayMessageListener {
             } else if (XML_TOKEN_DESCRIPTION.equalsIgnoreCase(description)) {
                 attachments.add(saveAndUploadAttachment(
                     resolvedName,
-                    CONTENT_TYPE_XML,
+                    XML_TOKEN_TYPE_XML,
                     "Inbound message XML Trust OK Token",
                     ConnectorAttachmentType.XML_TOKEN,
                     payload

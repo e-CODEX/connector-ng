@@ -490,6 +490,50 @@ public class ConnectorAckMessageTransportStepServiceTest {
         }
 
         @Test
+        void should_record_the_identifier_given_by_the_backend_on_the_step() {
+            when(transportStepRepository
+                .findByStepOrMessageOrRemoteSystemIdentifierForUpdate(MESSAGE_ID))
+                .thenReturn(stepWithStatus(ConnectorMessageTransportStatus.PULLED, 1));
+            when(messageRepository.findByIdentifier(MESSAGE_ID)).thenReturn(businessMessage());
+
+            service.execute(MESSAGE_ID, deliveredCommand());
+
+            verify(transportStepRepository)
+                .updateRemoteSystemIdentifier(TRANSPORT_STEP_ID, BACKEND_ID);
+        }
+
+        @Test
+        void should_keep_the_remote_identifier_the_step_already_has() {
+            when(transportStepRepository
+                .findByStepOrMessageOrRemoteSystemIdentifierForUpdate(MESSAGE_ID))
+                .thenReturn(
+                    stepWithStatus(ConnectorMessageTransportStatus.PULLED, 1)
+                        .toBuilder()
+                        .remoteSystemIdentifier("known-remote-id")
+                        .build());
+            when(messageRepository.findByIdentifier(MESSAGE_ID)).thenReturn(businessMessage());
+
+            service.execute(MESSAGE_ID, deliveredCommand());
+
+            verify(transportStepRepository, never()).updateRemoteSystemIdentifier(any(), any());
+        }
+
+        @Test
+        void should_not_record_an_identifier_when_the_backend_gave_none() {
+            when(transportStepRepository
+                .findByStepOrMessageOrRemoteSystemIdentifierForUpdate(MESSAGE_ID))
+                .thenReturn(stepWithStatus(ConnectorMessageTransportStatus.PULLED, 1));
+            when(messageRepository.findByIdentifier(MESSAGE_ID)).thenReturn(businessMessage());
+
+            service.execute(
+                MESSAGE_ID,
+                deliveredCommand().toBuilder().remoteMessageIdentifier(null).build()
+            );
+
+            verify(transportStepRepository, never()).updateRemoteSystemIdentifier(any(), any());
+        }
+
+        @Test
         void should_only_flag_the_delivery_when_the_message_is_delivered_to_the_gateway() {
             var gatewayMessage = businessMessage()
                 .toBuilder()

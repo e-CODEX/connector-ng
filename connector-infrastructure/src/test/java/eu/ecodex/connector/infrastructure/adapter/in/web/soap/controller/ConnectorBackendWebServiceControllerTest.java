@@ -12,6 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.soap.controller;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
@@ -34,7 +35,9 @@ import eu.ecodex.connector.application.port.api.transport.ConnectorAckMessageTra
 import eu.ecodex.connector.application.port.api.transport.ConnectorListPendingTransportStepsIds;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveMessageByTransportId;
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
+import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import eu.ecodex.connector.application.service.message.transport.ConnectorListPendingTransportStepsService;
+import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageResponseType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
@@ -312,6 +315,17 @@ public class ConnectorBackendWebServiceControllerTest {
             var response = backendWebService.acknowledgeMessage(acknowledgeMessage(true));
 
             assertThat(response).isNotNull();
+            var command = ArgumentCaptor.forClass(UpdateMessageTransportCommand.class);
+            verify(acknowledgeMessageTransportStep).execute(
+                eq("3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu"),
+                command.capture()
+            );
+            assertThat(command.getValue().status())
+                .isEqualTo(ConnectorMessageTransportStatus.DELIVERED);
+            assertThat(command.getValue().remoteMessageIdentifier())
+                .isEqualTo("12345678-1234-1234-1234-123456789012");
+            assertThat(command.getValue().linkPartnerName()).isEqualTo("backend_alice");
+            assertThat(command.getValue().errors()).isNull();
         }
 
         @Test
@@ -322,6 +336,10 @@ public class ConnectorBackendWebServiceControllerTest {
             var response = backendWebService.acknowledgeMessage(acknowledgeMessage(false));
 
             assertThat(response).isNotNull();
+            var command = ArgumentCaptor.forClass(UpdateMessageTransportCommand.class);
+            verify(acknowledgeMessageTransportStep).execute(any(), command.capture());
+            assertThat(command.getValue().status())
+                .isEqualTo(ConnectorMessageTransportStatus.FAILED);
         }
 
         @Test

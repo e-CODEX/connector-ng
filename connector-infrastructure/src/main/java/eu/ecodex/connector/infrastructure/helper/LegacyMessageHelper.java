@@ -17,6 +17,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageAS4Properties;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessDocument;
 import eu.ecodex.connector.domain.model.message.content.DetachedSignatureMimeType;
@@ -50,6 +51,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class LegacyMessageHelper {
+    private static final String LEGACY_PDF_TOKEN_IDENTIFIER = "tokenPDF";
+    private static final String LEGACY_XML_TOKEN_IDENTIFIER = "tokenXML";
+
     private final ConnectorMessageAttachmentRepository attachmentRepository;
     private final ConnectorFileStorageProvider fileStorageProvider;
 
@@ -211,7 +215,7 @@ public class LegacyMessageHelper {
         return attachments.stream().map(attachment -> {
             var data = this.fileStorageProvider.findByIdentifier(attachment.identifier());
             var attachmentType = new DomibusConnectorMessageAttachmentType();
-            attachmentType.setIdentifier(attachment.identifier());
+            attachmentType.setIdentifier(resolveLegacyTokenIdentifier(attachment));
             attachmentType.setName(attachment.name());
             attachmentType.setMimeType(attachment.contentType());
             attachmentType.setDescription(attachment.description());
@@ -225,6 +229,14 @@ public class LegacyMessageHelper {
 
             return attachmentType;
         }).toList();
+    }
+
+    private String resolveLegacyTokenIdentifier(ConnectorMessageAttachment attachment) {
+        return switch (attachment.type()) {
+            case PDF_TOKEN -> LEGACY_PDF_TOKEN_IDENTIFIER;
+            case XML_TOKEN -> LEGACY_XML_TOKEN_IDENTIFIER;
+            default -> attachment.identifier();
+        };
     }
 
     private List<DomibusConnectorMessageConfirmationType> toConfirmations(

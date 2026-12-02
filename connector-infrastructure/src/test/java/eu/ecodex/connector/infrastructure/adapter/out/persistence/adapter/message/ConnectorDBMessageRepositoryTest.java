@@ -347,6 +347,18 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
+        @WithMessageData
+        void should_not_change_the_status_of_the_message() {
+            var message = jpaRepository.findByIdentifier(MESSAGE_ID);
+            assertThat(message).isNotNull();
+            var status = message.getStatus();
+
+            var update = repository.setDeliveredToLinkPartnerAt(message.getIdentifier());
+
+            assertThat(update.status()).isEqualTo(status);
+        }
+
+        @Test
         void should_fail_if_the_message_identifier_is_null() {
             assertThrows(
                 NullPointerException.class,

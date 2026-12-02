@@ -235,16 +235,16 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
             return;
         }
 
+        messageRepository.setDeliveredToLinkPartnerAt(identifier);
+
         if (message.direction() == ConnectorMessageDirection.GATEWAY_TO_BACKEND) {
             messageRepository.updateBackendIdentifier(identifier, remoteMessageIdentifier);
             messageRepository.updateStatus(identifier, ConnectorBusinessMessageStatus.DELIVERED);
             log.info("Message [{}] delivered to backend link partner", identifier);
         } else {
-            // TODO see if ebms ID should be updated
+            messageRepository.updateStatus(identifier, ConnectorBusinessMessageStatus.SUBMITTED);
             log.info("Message [{}] delivered to gateway link partner", identifier);
         }
-
-        messageRepository.setDeliveredToLinkPartnerAt(identifier);
     }
 
     private void markEvidenceMessageAsDelivered(ConnectorEvidenceMessage message) {

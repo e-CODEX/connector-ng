@@ -15,7 +15,9 @@ import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusines
 import eu.ecodex.connector.application.exception.c2ctest.ConnectorC2CTestMessageDisabledException;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepAnswerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepRetryException;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
@@ -83,6 +85,27 @@ public class ConnectorMessageExceptionHandler {
         ConnectorMessageTransportStepNotFoundException exception) {
         return new ErrorResponse(
             HttpStatus.NOT_FOUND.value(), exception.getMessage()
+        );
+    }
+
+    @ResponseBody
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(ConnectorLinkPartnerNotOwnerException.class)
+    public ErrorResponse handleLinkPartnerNotOwnerException(
+        ConnectorLinkPartnerNotOwnerException exception) {
+        // the step of another backend is reported as not found, so its existence is not disclosed
+        return new ErrorResponse(
+            HttpStatus.NOT_FOUND.value(), "Transport step not found"
+        );
+    }
+
+    @ResponseBody
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(ConnectorMessageTransportStepAnswerException.class)
+    public ErrorResponse handleMessageTransportStepAnswerException(
+        ConnectorMessageTransportStepAnswerException exception) {
+        return new ErrorResponse(
+            HttpStatus.BAD_REQUEST.value(), exception.getMessage()
         );
     }
 

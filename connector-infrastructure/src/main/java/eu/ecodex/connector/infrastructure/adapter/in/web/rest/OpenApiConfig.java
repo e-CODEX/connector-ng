@@ -60,7 +60,8 @@ public class OpenApiConfig {
     private static final Set<String> API_KEY_ONLY_PATHS = Set.of(
         "/api/v1/messages/outbound",
         "/api/v1/messages/evidence-trigger",
-        "/api/v1/transport-steps/pending"
+        "/api/v1/transport-steps/pending",
+        "/api/v1/transport-steps/{identifier}/acknowledge"
     );
     /**
      * The endpoints a backend calls with its API key and an administrator with a JWT.

@@ -10,7 +10,6 @@
 
 package eu.ecodex.connector.application.service.auth.role;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.role.ConnectorRoleNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.role.ConnectorRetrieveRoleByName;
 import eu.ecodex.connector.application.port.spi.auth.role.ConnectorRoleRepository;
@@ -24,8 +23,8 @@ import org.springframework.stereotype.Service;
  * methods to fetch user role details based on a unique identifier or a username. It interacts with
  * the {@link ConnectorRoleRepository} to query the underlying data source.
  *
- * <p>The service is designed to throw a {@link NotFoundException} if a requested user role
- * cannot be located by the provided identifier or name.
+ * <p>The service is designed to throw a {@link ConnectorRoleNotFoundException} if a requested
+ * user role cannot be located by the provided identifier or name.
  */
 @Slf4j
 @Service

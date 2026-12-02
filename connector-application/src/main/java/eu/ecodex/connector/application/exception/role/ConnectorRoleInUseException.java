@@ -10,12 +10,10 @@
 
 package eu.ecodex.connector.application.exception.role;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
-
 /**
  * Represents a user role in use exception for a user role.
  */
-public class ConnectorRoleInUseException extends NotFoundException {
+public class ConnectorRoleInUseException extends RuntimeException {
     public ConnectorRoleInUseException(String message) {
         super(message);
     }

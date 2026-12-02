@@ -14,9 +14,12 @@ package eu.ecodex.connector.application.exception;
  * Represents an exception thrown when a specific resource or entity is not found. This exception
  * can be used to indicate cases where an operation fails due to the absence of the required
  * resource or entity.
+ *
+ * <p>This is a base class: throw one of its dedicated subclasses, which tell what was not
+ * found, instead of instantiating it.
  */
-public class NotFoundException extends RuntimeException {
-    public NotFoundException(String message) {
+public abstract class NotFoundException extends RuntimeException {
+    protected NotFoundException(String message) {
         super(message);
     }
 }

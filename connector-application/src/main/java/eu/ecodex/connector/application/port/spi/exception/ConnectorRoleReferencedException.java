@@ -10,12 +10,10 @@
 
 package eu.ecodex.connector.application.port.spi.exception;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
-
 /**
  * Represents a user role in use exception for a user role.
  */
-public class ConnectorRoleReferencedException extends NotFoundException {
+public class ConnectorRoleReferencedException extends RuntimeException {
     public ConnectorRoleReferencedException(String message) {
         super(message);
     }

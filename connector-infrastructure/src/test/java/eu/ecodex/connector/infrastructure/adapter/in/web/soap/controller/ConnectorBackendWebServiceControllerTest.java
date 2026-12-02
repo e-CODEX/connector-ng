@@ -25,8 +25,8 @@ import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
 import eu.ecodex.connector.TransportStepFixtures;
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
 import eu.ecodex.connector.application.port.api.attachment.FileUploadCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
@@ -251,11 +251,11 @@ public class ConnectorBackendWebServiceControllerTest {
             request.setMessageTransportId("UNKNOWN-ID");
 
             stubAuthenticatedBackendClient();
-            doThrow(NotFoundException.class)
+            doThrow(ConnectorMessageTransportStepNotFoundException.class)
                 .when(retrieveMessageByTransportId).execute("UNKNOWN-ID", LINK_PARTNER);
 
             assertThatThrownBy(() -> backendWebService.getMessageById(request))
-                .isInstanceOf(NotFoundException.class);
+                .isInstanceOf(ConnectorMessageTransportStepNotFoundException.class);
         }
 
         @Test

@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.application.service.message.transport;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveMessageByTransportId;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
@@ -47,7 +47,7 @@ public class ConnectorRetrieveMessageByTransportIdService implements
         var transportStep = this.transportStepRepository.findByIdentifier(transportIdentifier);
 
         if (transportStep == null) {
-            throw new NotFoundException(
+            throw new ConnectorMessageTransportStepNotFoundException(
                 "No transport step found for identifier: " + transportIdentifier
             );
         }

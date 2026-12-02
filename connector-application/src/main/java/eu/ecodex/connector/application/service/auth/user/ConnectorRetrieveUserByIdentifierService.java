@@ -10,7 +10,6 @@
 
 package eu.ecodex.connector.application.service.auth.user;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByIdentifier;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
@@ -23,7 +22,8 @@ import org.springframework.stereotype.Service;
  * Default implementation of {@link ConnectorRetrieveUserByIdentifier}.
  *
  * <p>This service integrates with a {@link ConnectorUserRepository} to perform data operations and
- * throws a {@link NotFoundException} when a user cannot be found based on the provided parameters.
+ * throws a {@link ConnectorUserNotFoundException} when a user cannot be found based on the
+ * provided parameters.
  *
  * <p>Thread safety: This class is designed as a stateless Spring {@code @Service}, and its methods
  * are thread-safe as long as the underlying {@link ConnectorUserRepository} is thread-safe.

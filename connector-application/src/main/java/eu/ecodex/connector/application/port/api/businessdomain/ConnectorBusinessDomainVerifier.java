@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.businessdomain;
 
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotEnabledException;
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import jakarta.annotation.Nonnull;
 
@@ -25,6 +27,9 @@ public interface ConnectorBusinessDomainVerifier {
      * reported by an exception.
      *
      * @param identifier identifier of the business domain to verify (must not be null)
+     *
+     * @throws ConnectorBusinessDomainNotFoundException   if the business domain does not exist
+     * @throws ConnectorBusinessDomainNotEnabledException if the business domain is not enabled
      */
     void execute(@Nonnull ConnectorBusinessDomainIdentifier identifier);
 }

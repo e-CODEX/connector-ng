@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.auth.user;
 
+import eu.ecodex.connector.application.exception.role.ConnectorRoleNotFoundException;
+import eu.ecodex.connector.application.exception.user.ConnectorLastAdministratorException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
@@ -28,6 +30,9 @@ public interface ConnectorEditUserRoles {
      * @return the updated {@link ConnectorUser} after the role assignment
      *
      * @throws ConnectorUserNotFoundException if no user matches the given identifier
+     * @throws ConnectorRoleNotFoundException if one of the given roles does not exist
+     * @throws ConnectorLastAdministratorException if the update would remove the administrator role
+     *     from the last enabled administrator
      */
     ConnectorUser execute(@Nonnull String userIdentifier, @Nonnull Set<String> roles);
 }

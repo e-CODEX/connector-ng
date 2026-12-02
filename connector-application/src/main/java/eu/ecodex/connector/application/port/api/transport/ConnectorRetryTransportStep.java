@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.transport;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepRetryException;
 import jakarta.annotation.Nonnull;
 
 /**
@@ -21,6 +23,11 @@ public interface ConnectorRetryTransportStep {
      *
      * @param transportIdentifier the identifier assigned to the message by the transport layer,
      *                            used to locate the message (must not be null)
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if no transport step matches the
+     *                                                        identifier
+     * @throws ConnectorMessageTransportStepRetryException    if the transport step cannot be
+     *                                                        retried, or the retry fails
      */
     void execute(@Nonnull String transportIdentifier);
 }

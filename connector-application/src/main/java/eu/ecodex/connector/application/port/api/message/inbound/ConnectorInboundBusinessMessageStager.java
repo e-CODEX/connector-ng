@@ -29,6 +29,9 @@ public interface ConnectorInboundBusinessMessageStager {
      *
      * @param message the message to stage; it encapsulates the identifiers, metadata, timestamps,
      *                direction and business content of the message (must not be null)
+     *
+     * @throws IllegalStateException if the message has no business content or no transported
+     *                               evidence
      */
     void execute(@Nonnull ConnectorBusinessMessage message);
 }

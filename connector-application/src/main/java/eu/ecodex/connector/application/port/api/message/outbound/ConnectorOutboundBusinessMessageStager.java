@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message.outbound;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import jakarta.annotation.Nonnull;
 
@@ -33,8 +34,8 @@ public interface ConnectorOutboundBusinessMessageStager {
      *
      * @param message the message to stage (must not be null)
      *
-     * @throws RuntimeException if staging fails (implementations should document specific exception
-     *                          types where appropriate)
+     * @throws ConnectorMessageException if the message has no business document
+     * @throws IllegalStateException     if the message has no business content
      */
     void execute(@Nonnull ConnectorBusinessMessage message);
 }

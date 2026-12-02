@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.transport;
 
+import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import jakarta.annotation.Nonnull;
 
@@ -30,6 +32,15 @@ public interface ConnectorAckMessageTransportStep {
      * @param command                               the {@link UpdateMessageTransportCommand}
      *                                              containing the new transport status and any
      *                                              associated errors; must not be null
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if no transport step matches the
+     *                                                        identifier of the command
+     * @throws ConnectorLinkPartnerNotOwnerException          if the transport step belongs to
+     *                                                        another link partner
+     * @throws IllegalArgumentException                       if the command has no identifier, asks
+     *                                                        for a status a link partner cannot
+     *                                                        give, or reports a failure without
+     *                                                        errors
      */
     void execute(
         @Nonnull String stepOrMessageOrRemoteSystemIdentifier,

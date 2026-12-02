@@ -28,6 +28,8 @@ public interface ConnectorInboundEvidenceMessageProcessor {
      * If processing fails, the failure is reported by an exception.
      *
      * @param confirmationMessage the persisted gateway confirmation message (must not be null)
+     *
+     * @throws IllegalStateException if the referenced message has no backend message identifier
      */
     void process(@NonNull ConnectorEvidenceMessage confirmationMessage);
 }

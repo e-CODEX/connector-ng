@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorAttachmentCleanupException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageResolvedEvent;
 import jakarta.annotation.Nonnull;
@@ -20,8 +21,7 @@ import jakarta.annotation.Nonnull;
  * <p>A message is resolved when it has reached a final state, that is, confirmed or rejected (see
  * {@link ConnectorMessageResolvedEvent}). Once resolved, the message will not be processed further,
  * so its attachments are no longer needed in the file storage. See
- * {@link ConnectorCleanupUnresolvedMessages} for the cleanup of messages that never get
- * resolved.
+ * {@link ConnectorCleanupUnresolvedMessages} for the cleanup of messages that never get resolved.
  */
 public interface ConnectorCleanupResolvedMessageAttachments {
     /**
@@ -32,6 +32,9 @@ public interface ConnectorCleanupResolvedMessageAttachments {
      *
      * @param messageIdentifier the unique identifier of the resolved message whose attachments are
      *                          cleaned up (must not be null)
+     *
+     * @throws ConnectorAttachmentCleanupException if the files of some attachments could not be
+     *                                             deleted
      */
     void execute(@Nonnull String messageIdentifier);
 }

@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.port.api.auth.role;
 
 import eu.ecodex.connector.application.exception.role.ConnectorRoleAlreadyExistsException;
+import eu.ecodex.connector.application.exception.role.ConnectorRoleIdentifierException;
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
 import jakarta.annotation.Nonnull;
 
@@ -27,6 +28,7 @@ public interface ConnectorRegisterRole {
      *     timestamps or unique identifiers
      *
      * @throws ConnectorRoleAlreadyExistsException if a role with the same name already exists
+     * @throws ConnectorRoleIdentifierException    if the given role already has an identifier
      */
     ConnectorRole execute(@Nonnull ConnectorRole userRole);
 }

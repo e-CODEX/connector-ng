@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.attachment;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import jakarta.annotation.Nonnull;
 
@@ -23,6 +24,8 @@ public interface ConnectorRetrieveAttachment {
      * @param identifier unique identifier of the attachment to retrieve (must not be null)
      *
      * @return the {@link ConnectorMessageAttachment} associated with the given identifier
+     *
+     * @throws ConnectorMessageAttachmentNotFoundException if the attachment does not exist
      */
     ConnectorMessageAttachment execute(@Nonnull String identifier);
 }

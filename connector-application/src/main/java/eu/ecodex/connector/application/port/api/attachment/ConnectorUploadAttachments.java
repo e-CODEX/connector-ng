@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.attachment;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import jakarta.annotation.Nonnull;
 import java.util.List;
@@ -25,6 +26,8 @@ public interface ConnectorUploadAttachments {
      *
      * @return the list of {@link ConnectorMessageAttachment} objects created from the uploaded
      *     files, in the same order as the given commands
+     *
+     * @throws ConnectorMessageAttachmentException if an attachment could not be uploaded
      */
     List<ConnectorMessageAttachment> execute(@Nonnull List<FileUploadCommand> files);
 }

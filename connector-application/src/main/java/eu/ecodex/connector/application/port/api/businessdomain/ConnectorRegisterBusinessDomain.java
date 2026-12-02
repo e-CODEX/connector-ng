@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.businessdomain;
 
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainAlreadyExistsException;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import org.jspecify.annotations.NonNull;
 
@@ -23,6 +24,8 @@ public interface ConnectorRegisterBusinessDomain {
      * @param businessDomain the business domain to register (must not be null)
      *
      * @return the registered {@link ConnectorBusinessDomain}, as persisted
+     *
+     * @throws ConnectorBusinessDomainAlreadyExistsException if the business domain already exists
      */
     ConnectorBusinessDomain execute(@NonNull ConnectorBusinessDomain businessDomain);
 }

@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import jakarta.annotation.Nonnull;
 
@@ -25,6 +27,10 @@ public interface ConnectorTriggeredEvidenceMessageVerifier {
      * reported by an exception.
      *
      * @param triggeredEvidenceMessage the triggered evidence message to verify (must not be null)
+     *
+     * @throws ConnectorEvidenceException        if the trigger has no reference to a business
+     *                                           message, or no direction
+     * @throws ConnectorMessageNotFoundException if the referenced business message does not exist
      */
     void verify(@Nonnull ConnectorTriggeredEvidenceMessage triggeredEvidenceMessage);
 }

@@ -10,6 +10,9 @@
 
 package eu.ecodex.connector.application.port.api.attachment;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentDeletedException;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import jakarta.annotation.Nonnull;
 
 /**
@@ -22,6 +25,12 @@ public interface ConnectorDownloadAttachment {
      * @param identifier unique identifier of the attachment to download (must not be null)
      *
      * @return the raw content of the attachment as a byte array
+     *
+     * @throws ConnectorMessageAttachmentNotFoundException if the attachment does not exist
+     * @throws ConnectorMessageAttachmentDeletedException if the attachment was deleted and its
+     *     content is no longer available
+     * @throws ConnectorMessageAttachmentException if the content of the attachment is missing from
+     *     the storage
      */
     byte[] execute(@Nonnull String identifier);
 }

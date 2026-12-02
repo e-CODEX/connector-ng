@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.pmode;
 
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeException;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
 import jakarta.annotation.Nonnull;
@@ -27,6 +29,11 @@ public interface ConnectorRegisterProcessingMode {
      *                                 null)
      *
      * @return the registered {@link ConnectorProcessingMode}, as persisted
+     *
+     * @throws ConnectorBusinessDomainNotFoundException if the business domain does not exist
+     * @throws ConnectorProcessingModeException         if the business domain already has a
+     *                                                  processing mode, or the processing mode
+     *                                                  cannot be parsed
      */
     ConnectorProcessingMode execute(
         @Nonnull ConnectorBusinessDomainIdentifier businessDomainIdentifier,

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message.pipeline;
 
+import eu.ecodex.connector.application.exception.linkpartner.ConnectorGatewaySubmissionException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import jakarta.annotation.Nonnull;
 
@@ -34,6 +35,10 @@ public interface ConnectorMessagePipeline {
      * fails, the failure is reported by an exception.
      *
      * @param message the business message to process (must not be null)
+     *
+     * @throws ConnectorGatewaySubmissionException if the message could not be processed, or was
+     *                                             already rejected; for an outbound message, the
+     *                                             rejection evidence is sent first
      */
     void process(@Nonnull ConnectorBusinessMessage message);
 }

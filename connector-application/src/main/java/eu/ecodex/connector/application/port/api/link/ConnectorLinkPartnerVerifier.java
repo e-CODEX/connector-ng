@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.link;
 
+import eu.ecodex.connector.application.exception.linkpartner.ConnectorLinkPartnerSubmissionException;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import jakarta.annotation.Nonnull;
@@ -29,6 +30,9 @@ public interface ConnectorLinkPartnerVerifier {
      * reported by an exception.
      *
      * @param message the connector message to verify (must not be null)
+     *
+     * @throws ConnectorLinkPartnerSubmissionException if the link partner does not exist or does
+     *                                                 not match the direction of the message
      */
     void verify(@Nonnull ConnectorMessage message);
 }

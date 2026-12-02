@@ -34,8 +34,8 @@ public interface ConnectorOutboundBusinessMessageStager {
      *
      * @param message the message to stage (must not be null)
      *
-     * @throws ConnectorMessageException if the message has no business document
-     * @throws IllegalStateException     if the message has no business content
+     * @throws ConnectorMessageException if the message has no business content or no business
+     *                                   document
      */
     void execute(@Nonnull ConnectorBusinessMessage message);
 }

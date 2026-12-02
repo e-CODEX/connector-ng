@@ -26,6 +26,7 @@ import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.MessageContentTestFixtures;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageAttachmentLinker;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
@@ -196,7 +197,7 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
                 .build();
 
             assertThatThrownBy(() -> inboundMessageStagerService.execute(message))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ConnectorMessageException.class)
                 .hasMessage("Transported evidences must not be empty");
 
             verifyNoInteractions(
@@ -235,7 +236,7 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
             doNothing().when(attachmentLinkerService).execute(any(), any(), any());
 
             assertThatThrownBy(() -> inboundMessageStagerService.execute(message))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ConnectorMessageException.class)
                 .hasMessageContaining("Evidence content is null for evidence");
 
             verify(messageRepository).save(message);

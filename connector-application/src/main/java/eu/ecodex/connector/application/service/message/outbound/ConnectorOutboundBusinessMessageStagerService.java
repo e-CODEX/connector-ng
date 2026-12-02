@@ -94,7 +94,7 @@ public class ConnectorOutboundBusinessMessageStagerService
     private void persistBusinessDocument(
         ConnectorMessageBusinessContent businessContent, String messageIdentifier) {
         if (businessContent == null) {
-            throw new IllegalStateException("Business content is required");
+            throw new ConnectorMessageException("Business content is required");
         }
 
         var businessDocument = businessContent.businessDocument();

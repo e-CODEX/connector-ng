@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.service.message.transport;
 
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepAnswerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.ConnectorAckMessageTransportStep;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
@@ -106,22 +107,23 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
 
     private void validateRequest(String identifier, UpdateMessageTransportCommand command) {
         if (!StringUtils.hasText(identifier)) {
-            throw new IllegalArgumentException(
+            throw new ConnectorMessageTransportStepAnswerException(
                 "Transported message or remote system identifier must not be empty");
         }
 
         if (command.status() == ConnectorMessageTransportStatus.FAILED
             && (command.errors() == null || command.errors().isEmpty())) {
-            throw new IllegalArgumentException("Errors must be provided for failed transport");
+            throw new ConnectorMessageTransportStepAnswerException(
+                "Errors must be provided for failed transport");
         }
 
         if (command.status() == ConnectorMessageTransportStatus.READY_FOR_PULL) {
-            throw new IllegalArgumentException(
+            throw new ConnectorMessageTransportStepAnswerException(
                 "Status READY_FOR_PULL cannot be applied to an existing transport step");
         }
 
         if (command.status() == ConnectorMessageTransportStatus.SUBMITTED) {
-            throw new IllegalArgumentException(
+            throw new ConnectorMessageTransportStepAnswerException(
                 "Status SUBMITTED cannot be answered by a link partner: it is set when the "
                     + "message is submitted");
         }

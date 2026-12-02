@@ -13,12 +13,14 @@ package eu.ecodex.connector.application.exception.message;
 /**
  * Represents an exception thrown during the transport step of a connector message's lifecycle.
  *
- * <p>This exception is a specific subclass of {@link ConnectorMessageException}, indicating errors
- * that occur specifically while the message is being transported between systems or services. It
- * provides a way to capture and handle transport-related issues separately from other
- * message-related exceptions.
+ * <p>This exception indicates errors that occur specifically while the message is being
+ * transported between systems or services. It provides a way to capture and handle
+ * transport-related issues separately from other message-related exceptions.
+ *
+ * <p>It extends {@link RuntimeException} directly, not {@link ConnectorMessageException}, to keep
+ * the hierarchy of its subclasses within the depth allowed by checkstyle.
  */
-public class ConnectorMessageTransportStepException extends ConnectorMessageException {
+public class ConnectorMessageTransportStepException extends RuntimeException {
     public ConnectorMessageTransportStepException(String message) {
         super(message);
     }

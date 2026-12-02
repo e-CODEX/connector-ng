@@ -14,6 +14,7 @@ import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeActionDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeServiceDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,21 +30,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 )
 @RequestMapping("/api/v1/processing-modes")
 public interface ConnectorProcessingModeApi {
-
     @GetMapping("{businessDomainIdentifier}/services")
     @Operation(summary = "List a processing mode services")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     List<ConnectorProcessingModeServiceDto> listProcessingModeServices(
         @PathVariable String businessDomainIdentifier
     );
 
     @GetMapping("{businessDomainIdentifier}/actions")
     @Operation(summary = "List a processing mode actions")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     List<ConnectorProcessingModeActionDto> listProcessingModeActions(
         @PathVariable String businessDomainIdentifier
     );
 
     @GetMapping("{businessDomainIdentifier}/parties")
     @Operation(summary = "List a processing mode parties")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     List<ConnectorProcessingModeParty> listProcessingModeParties(
         @PathVariable String businessDomainIdentifier);
 }

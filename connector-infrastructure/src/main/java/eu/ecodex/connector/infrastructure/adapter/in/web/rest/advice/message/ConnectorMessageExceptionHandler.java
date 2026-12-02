@@ -91,8 +91,7 @@ public class ConnectorMessageExceptionHandler {
     @ResponseBody
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ExceptionHandler(ConnectorLinkPartnerNotOwnerException.class)
-    public ErrorResponse handleLinkPartnerNotOwnerException(
-        ConnectorLinkPartnerNotOwnerException exception) {
+    public ErrorResponse handleLinkPartnerNotOwnerException() {
         // the step of another backend is reported as not found, so its existence is not disclosed
         return new ErrorResponse(
             HttpStatus.NOT_FOUND.value(), "Transport step not found"

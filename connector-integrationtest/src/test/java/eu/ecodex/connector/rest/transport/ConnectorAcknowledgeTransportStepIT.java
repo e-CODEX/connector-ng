@@ -114,11 +114,11 @@ public class ConnectorAcknowledgeTransportStepIT extends AbstractIntegrationTest
 
         @Test
         @WithReferenceData
-        void should_keep_the_identifier_of_the_backend_and_the_delivery_date_on_the_message() {
+        void should_mark_the_message_as_delivered_with_the_identifier_of_the_backend() {
             acknowledge(PENDING_STEP, SUCCESS).expectStatus().isNoContent();
 
             var message = jdbcTemplate.queryForMap(
-                "SELECT backend_message_identifier, delivered_to_link_partner_at "
+                "SELECT status, backend_message_identifier, delivered_to_link_partner_at "
                     + "FROM connector_messages WHERE identifier = ?",
                 "7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu"
             );

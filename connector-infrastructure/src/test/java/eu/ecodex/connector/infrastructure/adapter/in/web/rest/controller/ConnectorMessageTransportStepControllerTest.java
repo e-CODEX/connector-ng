@@ -231,9 +231,7 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
             }
 
             @ParameterizedTest(name = "{0}")
-            @MethodSource(
-                "invalidAcknowledgements"
-            )
+            @MethodSource("invalidAcknowledgements")
             void should_refuse_an_invalid_acknowledgement(String description, String body)
                 throws Exception {
                 acknowledge(body).andExpect(status().isBadRequest());

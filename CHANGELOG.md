@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - **DLQ message deletion** — Messages in a JMS dead-letter queue can be deleted (`ADMIN` role only).
 - **Transport steps** — Transport steps now expose a `retryable` flag that tells whether a manual retry is currently possible.
 - **Transport steps** — Retryable transport steps can be resent to the link partner with `POST /api/admin/transport-steps/{identifier}/retry`.
+- **Transport steps** — A backend can list the identifiers of its pending transport steps, the messages it can pull, with `GET /api/v1/transport-steps/pending`.
 
 #### Fixes
 - **Test message** — The Connector-to-Connector test message was never stored: it was created without a status, so its insertion failed and the message was redelivered from the staging queue. It is now created with the status `CREATED`.

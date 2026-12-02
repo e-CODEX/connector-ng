@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.service.message.inbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.when;
 import eu.ecodex.connector.AS4PropertiesTestFixtures;
 import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.EvidenceTestFixtures;
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotRelevantException;
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageEvidenceVerifier;
@@ -148,6 +150,28 @@ public class ConnectorInboundEvidenceMessageProcessorServiceTest {
             processor.process(confirmationMessage);
 
             verify(evidenceRepository, never()).save(any(), any());
+        }
+
+        @Test
+        void should_fail_without_forwarding_when_the_referenced_message_has_no_backend_id() {
+            var confirmationMessage = gatewayConfirmationMessage(
+                List.of(EvidenceTestFixtures.createDeliveryEvidence())
+            );
+            var referencedMessage = referencedBusinessMessage()
+                .toBuilder()
+                .backendMessageIdentifier(null)
+                .build();
+
+            when(messageRepository.findByEbmsMessageIdentifierAndDirection(
+                REFERENCED_EBMS_ID,
+                ConnectorMessageDirection.revert(confirmationMessage.direction())
+            )).thenReturn(referencedMessage);
+
+            assertThatThrownBy(() -> processor.process(confirmationMessage))
+                .isInstanceOf(ConnectorEvidenceException.class)
+                .hasMessageContaining(REFERENCED_MESSAGE_ID);
+
+            verifyNoInteractions(linkSubmitter);
         }
     }
 

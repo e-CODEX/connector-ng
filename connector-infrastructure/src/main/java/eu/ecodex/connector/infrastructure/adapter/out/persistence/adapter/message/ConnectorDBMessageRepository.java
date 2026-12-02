@@ -348,7 +348,6 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorBusinessMessage setDeliveredToLinkPartnerAt(@NonNull String identifier) {
         var foundMessage = this.messageJpaRepository.findByIdentifier(identifier);
         foundMessage.setDeliveredToLinkPartnerAt(Instant.now());
-        foundMessage.setStatus(ConnectorBusinessMessageStatus.SUBMITTED);
         var updatedMessage = this.messageJpaRepository.save(foundMessage);
 
         return toDomain(updatedMessage);

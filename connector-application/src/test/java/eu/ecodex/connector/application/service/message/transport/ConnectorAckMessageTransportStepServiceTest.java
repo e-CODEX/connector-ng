@@ -491,6 +491,21 @@ public class ConnectorAckMessageTransportStepServiceTest {
         }
 
         @Test
+        void should_not_mark_a_message_delivered_to_the_backend_as_submitted() {
+            when(transportStepRepository
+                .findByStepOrMessageOrRemoteSystemIdentifierForUpdate(MESSAGE_ID))
+                .thenReturn(stepWithStatus(ConnectorMessageTransportStatus.PULLED, 1));
+            when(messageRepository.findByIdentifier(MESSAGE_ID)).thenReturn(businessMessage());
+
+            service.execute(MESSAGE_ID, deliveredCommand());
+
+            verify(messageRepository, never()).updateStatus(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.SUBMITTED
+            );
+        }
+
+        @Test
         void should_record_the_identifier_given_by_the_backend_on_the_step() {
             when(transportStepRepository
                 .findByStepOrMessageOrRemoteSystemIdentifierForUpdate(MESSAGE_ID))
@@ -535,7 +550,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
         }
 
         @Test
-        void should_only_flag_the_delivery_when_the_message_is_delivered_to_the_gateway() {
+        void should_mark_the_message_as_submitted_when_it_is_delivered_to_the_gateway() {
             var gatewayMessage = businessMessage()
                 .toBuilder()
                 .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
@@ -557,8 +572,11 @@ public class ConnectorAckMessageTransportStepServiceTest {
                 1
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
+            verify(messageRepository).updateStatus(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.SUBMITTED
+            );
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
-            verify(messageRepository, never()).updateStatus(any(), any());
             verifyNoInteractions(messageErrorRepository);
         }
 

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.inbound;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageAttachmentLinker;
 import eu.ecodex.connector.application.port.api.message.inbound.ConnectorInboundBusinessMessageStager;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
@@ -77,11 +78,11 @@ public class ConnectorInboundBusinessMessageStagerService implements
         var transportedEvidences = message.transportedEvidences();
 
         if (transportedEvidences == null) {
-            throw new IllegalStateException("Transported evidences must not be null");
+            throw new ConnectorMessageException("Transported evidences must not be null");
         }
 
         if (transportedEvidences.isEmpty()) {
-            throw new IllegalStateException("Transported evidences must not be empty");
+            throw new ConnectorMessageException("Transported evidences must not be empty");
         }
 
         var createdMessage = this.messageRepository.save(message);
@@ -109,7 +110,7 @@ public class ConnectorInboundBusinessMessageStagerService implements
     private void persistBusinessDocument(
         ConnectorMessageBusinessContent businessContent, String messageIdentifier) {
         if (businessContent == null) {
-            throw new IllegalStateException("Business content is required");
+            throw new ConnectorMessageException("Business content is required");
         }
 
         attachmentLinkerService.execute(
@@ -127,7 +128,7 @@ public class ConnectorInboundBusinessMessageStagerService implements
         String messageIdentifier) {
         return evidences.stream().map(evidence -> {
             if (evidence.content() == null) {
-                throw new IllegalStateException(
+                throw new ConnectorMessageException(
                     "Evidence content is null for evidence %s".formatted(evidence.type())
                 );
             }

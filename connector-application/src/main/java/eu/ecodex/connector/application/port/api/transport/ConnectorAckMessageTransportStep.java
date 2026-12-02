@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.port.api.transport;
 
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepAnswerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import jakarta.annotation.Nonnull;
@@ -37,7 +38,7 @@ public interface ConnectorAckMessageTransportStep {
      *                                                        identifier of the command
      * @throws ConnectorLinkPartnerNotOwnerException          if the transport step belongs to
      *                                                        another link partner
-     * @throws IllegalArgumentException                       if the command has no identifier, asks
+     * @throws ConnectorMessageTransportStepAnswerException   if the command has no identifier, asks
      *                                                        for a status a link partner cannot
      *                                                        give, or reports a failure without
      *                                                        errors

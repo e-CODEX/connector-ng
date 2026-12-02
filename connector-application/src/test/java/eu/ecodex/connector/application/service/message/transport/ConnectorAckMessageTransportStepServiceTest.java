@@ -24,6 +24,7 @@ import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.EvidenceMessageTestFixtures;
 import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepAnswerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageErrorRepository;
@@ -167,7 +168,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
         @Test
         void should_fail_when_the_message_identifier_is_empty() {
             assertThatThrownBy(() -> service.execute("", deliveredCommand()))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class);
 
             verifyNoInteractions(
                 transportStepRepository,
@@ -179,7 +180,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
         @Test
         void should_fail_when_the_message_identifier_is_blank() {
             assertThatThrownBy(() -> service.execute(" ", deliveredCommand()))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class);
 
             verifyNoInteractions(
                 transportStepRepository,
@@ -191,7 +192,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
         @Test
         void should_fail_when_the_command_failed_with_null_errors() {
             assertThatThrownBy(() -> service.execute(MESSAGE_ID, failedCommand(null)))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class);
 
             verifyNoInteractions(
                 transportStepRepository,
@@ -203,7 +204,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
         @Test
         void should_fail_when_the_command_failed_with_empty_errors() {
             assertThatThrownBy(() -> service.execute(MESSAGE_ID, failedCommand(List.of())))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class);
 
             verifyNoInteractions(
                 transportStepRepository,
@@ -217,7 +218,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
             var command = commandWithStatus(ConnectorMessageTransportStatus.READY_FOR_PULL);
 
             assertThatThrownBy(() -> service.execute(MESSAGE_ID, command))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class);
 
             verifyNoInteractions(
                 transportStepRepository,
@@ -236,7 +237,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
             var command = commandWithStatus(ConnectorMessageTransportStatus.SUBMITTED);
 
             assertThatThrownBy(() -> service.execute(MESSAGE_ID, command))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ConnectorMessageTransportStepAnswerException.class)
                 .hasMessageContaining("SUBMITTED");
 
             verifyNoInteractions(

@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.attachment;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import java.util.List;
 
@@ -17,5 +19,14 @@ import java.util.List;
  * Expose contract to implement to verify message attachment existence.
  */
 public interface ConnectorAttachmentVerifier {
+    /**
+     * Verifies the given message attachments.
+     *
+     * @param attachments the attachments to verify
+     *
+     * @throws ConnectorMessageAttachmentException         if an attachment identifier is given more
+     *                                                     than once
+     * @throws ConnectorMessageAttachmentNotFoundException if an attachment does not exist
+     */
     void execute(List<ConnectorMessageAttachment> attachments);
 }

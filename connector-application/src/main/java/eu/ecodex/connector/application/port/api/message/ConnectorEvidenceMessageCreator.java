@@ -33,6 +33,9 @@ public interface ConnectorEvidenceMessageCreator {
      *                        not be null)
      *
      * @return a {@link ConnectorEvidenceMessage} carrying the given evidence
+     *
+     * @throws IllegalArgumentException if the party is null
+     * @throws IllegalStateException    if the direction of the business message is invalid
      */
     ConnectorEvidenceMessage create(
         @Nonnull ConnectorBusinessMessage businessMessage,
@@ -50,6 +53,8 @@ public interface ConnectorEvidenceMessageCreator {
      * @param triggeredMessage the original trigger submitted by the backend (must not be null)
      *
      * @return an {@link ConnectorEvidenceMessage} ready for submission to the gateway
+     *
+     * @throws IllegalStateException if the direction of the business message is invalid
      */
     ConnectorEvidenceMessage createForTrigger(
         @Nonnull ConnectorBusinessMessage businessMessage,

@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.auth.user;
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserBadCredentialsException;
+import eu.ecodex.connector.application.exception.user.ConnectorUserInvalidPasswordException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
@@ -26,8 +28,11 @@ public interface ConnectorUpdateUserPassword {
      * @param passwordUpdateData the {@link ConnectorUpdateUserPasswordCommand} carrying the data
      *                           used to update the user's password after login (must not be null)
      *
-     * @throws ConnectorUserNotFoundException if no user matches the user identifier carried by the
-     *                                        command
+     * @throws ConnectorUserNotFoundException        if no user matches the user identifier carried
+     *                                               by the command
+     * @throws ConnectorUserBadCredentialsException  if the access token does not match the user
+     * @throws ConnectorUserInvalidPasswordException if the current password is incorrect, or if the
+     *                                               new password is the same as the current one
      */
     void execute(@Nonnull ConnectorUpdateUserPasswordCommand passwordUpdateData);
 }

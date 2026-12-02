@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message.c2ctest;
 
+import eu.ecodex.connector.application.exception.c2ctest.ConnectorC2CTestMessageDisabledException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import jakarta.annotation.Nonnull;
 
@@ -27,6 +28,9 @@ public interface ConnectorSendOutboundC2CTestMessage {
      *                send (must not be null)
      *
      * @return the {@link ConnectorBusinessMessage} that was created and sent
+     *
+     * @throws ConnectorC2CTestMessageDisabledException if the Connector-to-Connector test message
+     *                                                  is disabled
      */
     ConnectorBusinessMessage execute(@Nonnull ConnectorTestBusinessMessageCommand command);
 }

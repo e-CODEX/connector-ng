@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.pmode;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeInvalidTruststoreException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import lombok.NonNull;
 
@@ -23,8 +25,13 @@ public interface ConnectorProcessingModeVerifier {
      * <p>The method returns normally if the verification succeeds. If it fails, the failure is
      * reported by an exception.
      *
-     * @param identifier identifier of the business domain whose processing modes are verified
-     *                   (must not be null)
+     * @param identifier identifier of the business domain whose processing modes are verified (must
+     *                   not be null)
+     *
+     * @throws ConnectorProcessingModeNotFoundException          if the business domain has no
+     *                                                           processing mode
+     * @throws ConnectorProcessingModeInvalidTruststoreException if the truststore of the processing
+     *                                                           mode is not valid
      */
     void execute(@NonNull ConnectorBusinessDomainIdentifier identifier);
 }

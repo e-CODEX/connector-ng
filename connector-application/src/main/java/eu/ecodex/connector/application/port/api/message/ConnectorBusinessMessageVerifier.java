@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
 import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import lombok.NonNull;
@@ -38,6 +39,10 @@ public interface ConnectorBusinessMessageVerifier {
      * @param message          the connector message to verify (must not be null)
      * @param verificationMode the processing mode verification mode that determines which rules are
      *                         applied (must not be null)
+     *
+     * @throws ConnectorProcessingModeVerificationException if the message does not match the
+     *                                                      processing mode of its business domain
+     * @throws IllegalStateException                        if the message has no business domain
      */
     void verify(
         @NonNull ConnectorMessage message,

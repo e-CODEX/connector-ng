@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessagePartyException;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import jakarta.annotation.Nonnull;
 
@@ -30,6 +31,11 @@ public interface ConnectorMessagePartiesVerifier {
      * failure is reported by an exception.
      *
      * @param message the connector message whose parties are verified (must not be null)
+     *
+     * @throws ConnectorMessagePartyException if a party is missing or has a role that does not fit
+     *                                        its position
+     * @throws IllegalStateException          if the message has no direction
+     * @throws UnsupportedOperationException  if the direction of the message is not supported
      */
     void verify(@Nonnull ConnectorMessage message);
 }

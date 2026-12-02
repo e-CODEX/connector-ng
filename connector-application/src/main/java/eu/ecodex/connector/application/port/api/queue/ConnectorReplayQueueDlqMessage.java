@@ -10,6 +10,11 @@
 
 package eu.ecodex.connector.application.port.api.queue;
 
+import eu.ecodex.connector.application.exception.queue.ConnectorQueueDlqNotSupportedException;
+import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
+import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageReplayException;
+import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
+
 /**
  * Use case for replaying one failed message: sends a message of the dead letter queue (DLQ) of a
  * connector queue back to that queue, and removes it from the DLQ.
@@ -23,16 +28,13 @@ public interface ConnectorReplayQueueDlqMessage {
      * @param queueName the name of a monitored queue owned by the connector
      * @param messageId the JMS message identifier, as listed by the DLQ listing
      *
-     * @throws eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException if
-     *     the queue is not monitored by the connector
-     * @throws eu.ecodex.connector.application.exception.queue
-     *     .ConnectorQueueDlqNotSupportedException if the DLQ of the queue is not managed by the
-     *     connector
-     * @throws eu.ecodex.connector.application.exception.queue
-     *     .ConnectorQueueMessageNotFoundException if the message is not in the DLQ
-     * @throws eu.ecodex.connector.application.exception.queue
-     *     .ConnectorQueueMessageReplayException if the message could not be replayed; it is left
-     *     in the DLQ
+     * @throws ConnectorQueueNotFoundException        if the queue is not monitored by the
+     *                                                connector
+     * @throws ConnectorQueueDlqNotSupportedException if the DLQ of the queue is not managed by the
+     *                                                connector
+     * @throws ConnectorQueueMessageNotFoundException if the message is not in the DLQ
+     * @throws ConnectorQueueMessageReplayException   if the message could not be replayed; it is
+     *                                                left in the DLQ
      */
     void execute(String queueName, String messageId);
 }

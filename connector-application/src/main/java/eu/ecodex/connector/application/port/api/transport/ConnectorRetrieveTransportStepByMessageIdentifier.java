@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.transport;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import jakarta.annotation.Nonnull;
 
@@ -26,6 +27,8 @@ public interface ConnectorRetrieveTransportStepByMessageIdentifier {
      *
      * @return the {@link ConnectorMessageTransportStep} associated with the given message
      *     identifier
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if the message has no transport step
      */
     ConnectorMessageTransportStep execute(@Nonnull String messageIdentifier);
 }

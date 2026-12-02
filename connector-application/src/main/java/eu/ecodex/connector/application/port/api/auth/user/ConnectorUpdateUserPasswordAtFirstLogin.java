@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.port.api.auth.user;
 
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
+import eu.ecodex.connector.application.exception.user.ConnectorUserPasswordUpdateNotRequiredException;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
 
@@ -29,8 +30,10 @@ public interface ConnectorUpdateUserPasswordAtFirstLogin {
      * @param passwordUpdateData the {@link ConnectorUpdateUserPasswordCommand} carrying the data
      *                           used to update the user's password (must not be null)
      *
-     * @throws ConnectorUserNotFoundException if no user matches the user identifier carried by the
-     *                                        command
+     * @throws ConnectorUserNotFoundException                  if no user matches the user
+     *                                                         identifier carried by the command
+     * @throws ConnectorUserPasswordUpdateNotRequiredException if no mandatory password change is
+     *                                                         pending for the user
      */
     void execute(@Nonnull ConnectorUpdateUserPasswordCommand passwordUpdateData);
 }

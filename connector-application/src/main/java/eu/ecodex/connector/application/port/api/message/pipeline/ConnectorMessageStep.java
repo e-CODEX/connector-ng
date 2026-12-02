@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message.pipeline;
 
+import eu.ecodex.connector.application.exception.linkpartner.ConnectorGatewaySubmissionException;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import jakarta.annotation.Nonnull;
 
@@ -40,7 +41,11 @@ public interface ConnectorMessageStep<I extends ConnectorMessage, O extends Conn
      *
      * @return the message resulting from the processing; a new or modified instance
      *
-     * @throws NullPointerException if {@code message} is {@code null}
+     * @throws NullPointerException                if {@code message} is {@code null}
+     * @throws ConnectorGatewaySubmissionException if the step refuses the message, for example an
+     *                                             outbound message which was already rejected
+     * @throws IllegalStateException               if the message is not in a state the step can
+     *                                             process
      */
     O execute(@Nonnull I message);
 }

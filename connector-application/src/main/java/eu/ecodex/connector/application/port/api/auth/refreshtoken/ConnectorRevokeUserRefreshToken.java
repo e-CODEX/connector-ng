@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.port.api.auth.refreshtoken;
 
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserBadCredentialsException;
 import jakarta.annotation.Nonnull;
 
 /**
@@ -34,6 +35,9 @@ public interface ConnectorRevokeUserRefreshToken {
      * @param uuid         the unique identifier of the authenticated user the token belongs to
      *                     (must not be null)
      * @param refreshToken the refresh token to revoke (must not be null)
+     *
+     * @throws ConnectorUserBadCredentialsException if the refresh token is unknown or does not
+     *     belong to the user
      */
     void execute(@Nonnull String uuid, @Nonnull String refreshToken);
 }

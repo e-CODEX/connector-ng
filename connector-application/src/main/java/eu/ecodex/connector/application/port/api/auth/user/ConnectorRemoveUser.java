@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.auth.user;
 
+import eu.ecodex.connector.application.exception.user.ConnectorLastAdministratorException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
@@ -24,7 +25,8 @@ public interface ConnectorRemoveUser {
      * @param userIdentifier the unique identifier of the {@link ConnectorUser} to delete (must not
      *                       be null)
      *
-     * @throws ConnectorUserNotFoundException if no user matches the given identifier
+     * @throws ConnectorUserNotFoundException      if no user matches the given identifier
+     * @throws ConnectorLastAdministratorException if the user is the last enabled administrator
      */
     void execute(@Nonnull String userIdentifier);
 }

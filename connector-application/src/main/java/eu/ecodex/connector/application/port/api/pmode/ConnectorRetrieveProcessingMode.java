@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.pmode;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
 import jakarta.annotation.Nonnull;
 
@@ -23,6 +24,9 @@ public interface ConnectorRetrieveProcessingMode {
      * @param uuid the unique identifier of the processing mode to retrieve (must not be null)
      *
      * @return the {@link ConnectorProcessingMode} associated with the given identifier
+     *
+     * @throws ConnectorProcessingModeNotFoundException if the business domain has no processing
+     *                                                  mode
      */
     ConnectorProcessingMode execute(@Nonnull String uuid);
 }

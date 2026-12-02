@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.message.outbound;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import jakarta.annotation.Nonnull;
 
@@ -25,8 +27,13 @@ public interface ConnectorOutboundEvidenceMessageProcessor {
      * <p>The method returns normally if the evidence message was created and submitted. If
      * processing fails, the failure is reported by an exception.
      *
-     * @param triggeredEvidenceMessage the backend evidence trigger message to process (must not
-     *                                 be null)
+     * @param triggeredEvidenceMessage the backend evidence trigger message to process (must not be
+     *                                 null)
+     *
+     * @throws ConnectorEvidenceException        if the trigger has no reference to a business
+     *                                           message, or the referenced message is not a
+     *                                           gateway-to-backend business message
+     * @throws ConnectorMessageNotFoundException if the referenced business message does not exist
      */
     void execute(@Nonnull ConnectorTriggeredEvidenceMessage triggeredEvidenceMessage);
 }

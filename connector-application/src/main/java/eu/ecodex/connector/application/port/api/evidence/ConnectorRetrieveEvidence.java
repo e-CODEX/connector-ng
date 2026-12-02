@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.evidence;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import jakarta.annotation.Nonnull;
 
@@ -23,6 +24,8 @@ public interface ConnectorRetrieveEvidence {
      * @param uuid unique identifier of the evidence to retrieve (must not be null)
      *
      * @return the {@link ConnectorMessageEvidence} associated with the given identifier
+     *
+     * @throws ConnectorEvidenceNotFoundException if the evidence does not exist
      */
     ConnectorMessageEvidence execute(@Nonnull String uuid);
 }

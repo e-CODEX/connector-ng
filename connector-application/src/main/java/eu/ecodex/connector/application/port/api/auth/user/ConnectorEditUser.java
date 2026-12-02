@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.auth.user;
 
+import eu.ecodex.connector.application.exception.user.ConnectorLastAdministratorException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserAlreadyExistsException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserIdentifierMismatchException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
@@ -38,6 +39,8 @@ public interface ConnectorEditUser {
      *                                                  identifier
      * @throws ConnectorUserIdentifierMismatchException if the identifier does not match the
      *                                                  identifier carried by the command
+     * @throws ConnectorLastAdministratorException if the update would disable the last enabled
+     *     administrator
      */
     ConnectorUser execute(@Nonnull String identifier, @Nonnull ConnectorEditUserCommand user);
 }

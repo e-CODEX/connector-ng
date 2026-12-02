@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import jakarta.annotation.Nonnull;
 
@@ -23,6 +24,8 @@ public interface ConnectorRetrieveMessage {
      * @param identifier identifier of the message to retrieve (must not be null)
      *
      * @return the {@link ConnectorBusinessMessage} associated with the given identifier
+     *
+     * @throws ConnectorMessageNotFoundException if no message matches the identifier
      */
     ConnectorBusinessMessage execute(@Nonnull String identifier);
 }

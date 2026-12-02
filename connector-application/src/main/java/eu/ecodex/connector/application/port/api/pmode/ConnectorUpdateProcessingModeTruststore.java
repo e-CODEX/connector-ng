@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.pmode;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 
 /**
@@ -25,6 +26,9 @@ public interface ConnectorUpdateProcessingModeTruststore {
      *                   null)
      *
      * @return the updated {@link ConnectorTruststore}, as persisted
+     *
+     * @throws ConnectorProcessingModeNotFoundException if the business domain has no processing
+     *                                                  mode
      */
     ConnectorTruststore execute(String pmodeUuid, ConnectorTruststore truststore);
 }

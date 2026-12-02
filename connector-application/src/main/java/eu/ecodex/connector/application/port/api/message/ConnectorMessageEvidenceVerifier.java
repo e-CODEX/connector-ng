@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotRelevantException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import lombok.NonNull;
@@ -30,7 +32,10 @@ public interface ConnectorMessageEvidenceVerifier {
      *                     null)
      * @param message      the business message to verify (must not be null)
      *
-     * @throws RuntimeException if the message does not meet the validation criteria
+     * @throws ConnectorEvidenceException            if the message has no evidence
+     * @throws ConnectorEvidenceNotRelevantException if the evidence is ignored: an evidence of
+     *                                               higher priority was already received, or the
+     *                                               message was already rejected
      */
     void verify(
         @NonNull ConnectorEvidenceType evidenceType,

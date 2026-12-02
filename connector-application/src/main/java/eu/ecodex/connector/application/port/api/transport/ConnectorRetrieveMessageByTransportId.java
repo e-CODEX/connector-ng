@@ -10,6 +10,9 @@
 
 package eu.ecodex.connector.application.port.api.transport;
 
+import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import jakarta.annotation.Nonnull;
 
@@ -25,6 +28,13 @@ public interface ConnectorRetrieveMessageByTransportId {
      * @param linkPartnerName     name of the link partner updating the message
      *
      * @return the {@link ConnectorMessage} associated with the given transport identifier
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if no transport step matches the
+     *                                                        transport identifier
+     * @throws ConnectorLinkPartnerNotOwnerException          if the transport step belongs to
+     *                                                        another link partner
+     * @throws ConnectorMessageTransportStepException         if the transport step is not ready to
+     *                                                        be pulled
      */
     ConnectorMessage execute(@Nonnull String transportIdentifier, @Nonnull String linkPartnerName);
 }

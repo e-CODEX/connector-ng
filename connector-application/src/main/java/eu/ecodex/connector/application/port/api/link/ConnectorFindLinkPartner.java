@@ -26,6 +26,8 @@ public interface ConnectorFindLinkPartner {
      *                      {@code CN=partner,O=Example,C=FR} (must not be null)
      *
      * @return the {@link ConnectorLinkPartner} associated with the given certificate DN
+     *
+     * @throws ConnectorLinkPartnerException if no enabled link partner matches the certificate DN
      */
     ConnectorLinkPartner findByCertificateDn(@Nonnull String certificateDn);
 
@@ -38,6 +40,7 @@ public interface ConnectorFindLinkPartner {
      *
      * @throws ConnectorLinkPartnerException if the key is unknown, or if its link partner is
      *                                       disabled or is not a backend
+     * @throws IllegalStateException         if the SHA-256 algorithm is not available
      */
     ConnectorLinkPartner findByApiKey(@Nonnull String apiKey);
 }

@@ -16,6 +16,7 @@ endif::header[]
 * *Transport steps* -- Transport steps now expose a `retryable` flag that tells whether a manual retry is currently possible.
 * *Transport steps* -- Retryable transport steps can be resent to the link partner with `POST /api/admin/transport-steps/{identifier}/retry`.
 * *Transport steps* -- A backend can list the identifiers of its pending transport steps, the messages it can pull, with `GET /api/v1/transport-steps/pending`.
+* *Transport steps* -- A backend can acknowledge a transport step it pulled, with `POST /api/v1/transport-steps/{identifier}/acknowledge`: `SUCCESS` with the identifier it assigned to the message, or `FAILURE` with its errors.
 
 ==== Fixes
 * *Test message* -- The Connector-to-Connector test message was never stored: it was created without a status, so its insertion failed and the message was redelivered from the staging queue. It is now created with the status `CREATED`.

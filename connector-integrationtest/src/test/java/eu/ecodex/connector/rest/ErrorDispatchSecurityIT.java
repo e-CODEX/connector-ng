@@ -10,32 +10,19 @@
 
 package eu.ecodex.connector.rest;
 
-
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithUsers;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ErrorDispatchSecurityIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/link-partners?linkType=%s";
 
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void invalid_enum_should_return_400_not_403_when_authenticated() {
         apiClient.get()
             .uri(String.format(URL, "INVALID"))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus()
             .isBadRequest();

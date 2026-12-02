@@ -27,42 +27,43 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.MinIOContainer;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-@Testcontainers
 @Tag("integration")
 @ActiveProfiles("test")
 @WithUploadTempDirectory
 @AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractIntegrationTest {
+    public static final MinIOContainer minio;
+    public static final MySQLContainer mysql;
     /**
-     * Header and key of the backend {@code backend_alice} on the REST API. The configured value
-     * is the SHA-256 of the key.
+     * Header and key of the backend {@code backend_alice} on the REST API. The configured value is
+     * the SHA-256 of the key.
      */
     protected static final String API_KEY_HEADER = "X-Api-Key";
     protected static final String API_KEY = "test-api-key-backend-alice-0123456789";
-    public static final MinIOContainer minio;
-    public static final MySQLContainer mysql;
-    private static final DockerImageName MINIO_IMAGE =
-        DockerImageName.parse("pgsty/minio:RELEASE.2026-08-04T00-00-00Z")
-                       .asCompatibleSubstituteFor("minio/minio");
+    private static final DockerImageName MINIO_IMAGE = DockerImageName
+        .parse("pgsty/minio:RELEASE.2026-08-04T00-00-00Z").asCompatibleSubstituteFor("minio/minio");
     private static final DockerImageName MYSQL_IMAGE = DockerImageName.parse("mysql:8.4.9");
     private static final MinioClient minioClient;
 
@@ -91,9 +92,14 @@ public abstract class AbstractIntegrationTest {
     }
 
     @Autowired
+    protected RestTestClient apiClient;
+    @Autowired
     protected JdbcTemplate jdbcTemplate;
     @Autowired
     protected ConnectorJwtGenerator jwtTokenService;
+    // The JMS listeners are mocked so that no message is consumed behind the back of a test: the
+    // tests call the REST and SOAP APIs and check the database, and exercise a listener
+    // themselves when they need it.
     @MockitoBean
     ConnectorJmsBackendMessageDeliveryListener backendMessageDeliveryListener;
     @MockitoBean
@@ -137,6 +143,11 @@ public abstract class AbstractIntegrationTest {
         }
     }
 
+    @AfterEach
+    void cleanDatabase() {
+        cleanDb();
+    }
+
     protected MultiValueMap<String, Object> produceAttachmentPart(int fileSize) {
         var parts = new LinkedMultiValueMap<String, Object>();
 
@@ -177,12 +188,61 @@ public abstract class AbstractIntegrationTest {
                     "connector_roles",
                     "connector_users_roles"
                 )) {
-                    st.execute("TRUNCATE TABLE " + table);
+                    st.execute("DELETE FROM " + table);
                 }
                 st.execute("SET FOREIGN_KEY_CHECKS = 1");
             }
             return null;
         });
+    }
+
+    /**
+     * Authenticates a request as the given backend client, with its API key.
+     *
+     * @param apiKey the API key to send
+     *
+     * @return the customizer to pass to {@code headers(...)}
+     */
+    protected Consumer<HttpHeaders> asBackend(String apiKey) {
+        return headers -> headers.set(API_KEY_HEADER, apiKey);
+    }
+
+    /**
+     * Authenticates a request as the backend {@code backend_alice}, with its API key.
+     *
+     * @return the customizer to pass to {@code headers(...)}
+     */
+    protected Consumer<HttpHeaders> asBackend() {
+        return asBackend(API_KEY);
+    }
+
+    /**
+     * Authenticates a request with the given access token.
+     *
+     * @param accessToken the access token to send as a bearer token
+     *
+     * @return the customizer to pass to {@code headers(...)}
+     */
+    protected Consumer<HttpHeaders> asBearer(String accessToken) {
+        return headers -> headers.setBearerAuth(accessToken);
+    }
+
+    /**
+     * Authenticates a request as the default administrator.
+     *
+     * @return the customizer to pass to {@code headers(...)}
+     */
+    protected Consumer<HttpHeaders> asAdmin() {
+        return asBearer(generateDefaultAdminToken());
+    }
+
+    /**
+     * Authenticates a request as a user without the administrator role.
+     *
+     * @return the customizer to pass to {@code headers(...)}
+     */
+    protected Consumer<HttpHeaders> asUser() {
+        return asBearer(generateDefaultSimpleUserToken());
     }
 
     protected String generateDefaultAdminToken() {

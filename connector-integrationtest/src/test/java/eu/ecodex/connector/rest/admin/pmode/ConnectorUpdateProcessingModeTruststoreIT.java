@@ -10,51 +10,37 @@
 
 package eu.ecodex.connector.rest.admin.pmode;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
+import eu.ecodex.connector.WithBusinessDomain;
+import eu.ecodex.connector.WithProcessingMode;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeTruststoreDto;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 @DisplayName("ConnectorUpdateProcessingModeTruststoreIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorUpdateProcessingModeTruststoreIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/processing-modes/%s/truststore";
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @WithPmodeData
+    @WithProcessingMode
+    @WithUsers
     void should_update_processing_mode_truststore() {
         var parts = creationParts();
 
         apiClient.patch()
                  .uri(URL.formatted("4f10aed9-2e5f-4780-87f7-5fe1070d5ccf"))
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()
@@ -63,21 +49,23 @@ public class ConnectorUpdateProcessingModeTruststoreIT extends AbstractIntegrati
                  })
                  .value(truststoreDto -> {
                      assertThat(truststoreDto).isNotNull();
+                     assert truststoreDto != null;
                      assertThat(truststoreDto.filename()).isNotEmpty();
                      assertThat(truststoreDto.password()).isNotEmpty();
                      assertThat(truststoreDto.type()).isNotNull();
-                     assertThat(truststoreDto.certificateInfo().size()).isGreaterThan(0);
+                     assertThat(truststoreDto.certificateInfo()).hasSizeGreaterThan(0);
                  });
     }
 
     @Test
-    @WithInitialData
+    @WithBusinessDomain
+    @WithUsers
     void should_failed_when_pmode_does_not_exist() {
         var parts = creationParts();
 
         apiClient.patch()
                  .uri(URL.formatted("unknown-identifier"))
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()
@@ -85,7 +73,8 @@ public class ConnectorUpdateProcessingModeTruststoreIT extends AbstractIntegrati
     }
 
     @Test
-    @WithInitialData
+    @WithBusinessDomain
+    @WithUsers
     void should_failed_when_not_authenticated() {
         var parts = creationParts();
 
@@ -112,24 +101,5 @@ public class ConnectorUpdateProcessingModeTruststoreIT extends AbstractIntegrati
         parts.add("password", "12345");
 
         return parts;
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/user.sql",
-    })
-    private @interface WithInitialData {
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/user.sql",
-    })
-    private @interface WithPmodeData {
     }
 }

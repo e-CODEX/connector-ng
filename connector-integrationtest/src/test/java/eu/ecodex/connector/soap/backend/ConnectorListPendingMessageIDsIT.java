@@ -12,21 +12,18 @@ package eu.ecodex.connector.soap.backend;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
+import eu.ecodex.connector.WithTransportStepsWithoutAttachments;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.EmptyRequestType;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorListPendingMessageIDsIT SOAP")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorListPendingMessageIDsIT extends AbstractSoapBackendServiceTest {
     @LocalServerPort
     private int port;
@@ -38,23 +35,8 @@ public class ConnectorListPendingMessageIDsIT extends AbstractSoapBackendService
         soapClient = createClient(port);
     }
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql",
-    })
+    @WithTransportStepsWithoutAttachments
     void should_retrieve_pending_message_identifiers() {
         var response = soapClient.listPendingMessageIds(new EmptyRequestType());
 

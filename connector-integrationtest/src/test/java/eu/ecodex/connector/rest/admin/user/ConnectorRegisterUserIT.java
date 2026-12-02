@@ -13,34 +13,24 @@ package eu.ecodex.connector.rest.admin.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorCreateUserRequest;
 import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorRegisterUserIT extends AbstractIntegrationTest {
     public static final String PATH = "/api/v1/admin/users";
-    @Autowired
-    private RestTestClient apiClient;
 
     @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void register_should_succeeded_and_create_user_default_role_when_no_roles_provided() {
         var username = "new_user_it";
         var existing = userRepository.findByUsername(username);
@@ -55,7 +45,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
 
         var registeredUser = apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -74,7 +64,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void register_should_succeeded_when_valid_credentials_are_provided() {
         var username = "new_user_it";
         var existing = userRepository.findByUsername(username);
@@ -90,7 +80,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
 
         var registeredUser = apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -134,7 +124,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void register_should_failed_when_user_already_exists() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);
@@ -150,7 +140,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
 
         apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -162,7 +152,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void register_should_failed_when_missing_a_mandatory_field() {
         var username = "new_user_it";
         var existing = userRepository.findByUsername(username);
@@ -177,7 +167,7 @@ class ConnectorRegisterUserIT extends AbstractIntegrationTest {
 
         apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()

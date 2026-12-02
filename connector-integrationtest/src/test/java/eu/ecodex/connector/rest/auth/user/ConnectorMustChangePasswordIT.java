@@ -13,27 +13,17 @@ package eu.ecodex.connector.rest.auth.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorMustChangePasswordIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void user_who_must_change_its_password_can_only_reach_the_password_endpoints() {
         var login = apiClient.post()
                              .uri("/api/v1/auth/login")
@@ -73,11 +63,11 @@ class ConnectorMustChangePasswordIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void user_who_has_no_pending_password_change_is_not_restricted() {
         apiClient.get()
                  .uri("/api/v1/link-partners")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isOk();

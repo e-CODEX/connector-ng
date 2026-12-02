@@ -13,51 +13,26 @@ package eu.ecodex.connector.rest.admin.message;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithTransportSteps;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetrieveMessageTransportStepsIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorRetrieveMessageTransportStepsIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql",
-        "classpath:sql/user.sql",
-    })
+    @WithTransportSteps
+    @WithUsers
     void should_retrieve_transport_steps_for_connector_message() {
         var messageId = "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
         apiClient.get()
             .uri(buildUrl(messageId))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus().isOk()
             .expectBody(new ParameterizedTypeReference<ConnectorMessageTransportStepDto>() {
@@ -74,12 +49,12 @@ public class ConnectorRetrieveMessageTransportStepsIT extends AbstractIntegratio
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_when_retrieving_transport_steps_for_non_existing_connector_message() {
         var messageId = "5410e2a3-be9a-4598-99b3-21846233c67e@connector.ecodex.eu";
         apiClient.get()
             .uri(buildUrl(messageId))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus().isNotFound();
     }

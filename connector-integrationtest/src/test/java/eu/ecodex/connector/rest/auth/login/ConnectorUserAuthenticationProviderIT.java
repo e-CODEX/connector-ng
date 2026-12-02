@@ -13,31 +13,22 @@ package eu.ecodex.connector.rest.auth.login;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorUserAuthenticationProviderIT extends AbstractIntegrationTest {
     private static final String PATH = "/api/v1/auth/login";
     @Autowired
     ConnectorUserRepository userRepository;
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void login_should_succeeded_for_default_admin_user_when_valid_credentials_are_provided() {
         var loginRequest = ConnectorLoginRequest
             .builder()
@@ -61,7 +52,7 @@ class ConnectorUserAuthenticationProviderIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void login_should_succeeded_when_user_is_active_valid_credentials_are_provided() {
         var loginRequest = ConnectorLoginRequest
             .builder()
@@ -85,7 +76,7 @@ class ConnectorUserAuthenticationProviderIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void login_should_failed_when_user_is_not_active_valid_credentials_are_provided() {
         // login first to get the access token
         var username = "test-user-it";
@@ -127,9 +118,8 @@ class ConnectorUserAuthenticationProviderIT extends AbstractIntegrationTest {
             .isUnauthorized();
     }
 
-
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void login_should_failed_for_default_admin_user_when_invalid_credentials_are_provided() {
         var loginRequest = ConnectorLoginRequest
             .builder()
@@ -147,7 +137,7 @@ class ConnectorUserAuthenticationProviderIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void login_should_not_tell_a_disabled_account_from_an_unknown_one() {
         var username = "test-user-it";
         var user = userRepository.findByUsername(username).orElseThrow();

@@ -13,40 +13,23 @@ package eu.ecodex.connector.rest.transport;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithTransportSteps;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorListPendingTransportStepsIdsIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorListPendingTransportStepsIdsIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/transport-steps/pending";
 
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @WithReferenceData
+    @WithTransportSteps
     void should_list_only_the_ready_for_pull_steps_of_the_backend_of_the_api_key() {
         apiClient.get()
                  .uri(URL)
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(String[].class)
@@ -59,7 +42,7 @@ public class ConnectorListPendingTransportStepsIdsIT extends AbstractIntegration
     void should_list_nothing_when_the_backend_has_no_pending_step() {
         apiClient.get()
                  .uri(URL)
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(String[].class)
@@ -75,37 +58,18 @@ public class ConnectorListPendingTransportStepsIdsIT extends AbstractIntegration
     void should_answer_401_with_an_unknown_api_key() {
         apiClient.get()
                  .uri(URL)
-                 .header(API_KEY_HEADER, "not-the-key")
+                 .headers(asBackend("not-the-key"))
                  .exchange()
                  .expectStatus().isUnauthorized();
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_not_list_the_pending_steps_to_an_administrator() {
         apiClient.get()
                  .uri(URL)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().is4xxClientError();
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql"
-    })
-    private @interface WithReferenceData {
     }
 }

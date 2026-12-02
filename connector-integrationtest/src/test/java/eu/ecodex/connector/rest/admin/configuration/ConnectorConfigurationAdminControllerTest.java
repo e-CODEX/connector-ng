@@ -10,10 +10,10 @@
 
 package eu.ecodex.connector.rest.admin.configuration;
 
-
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.message.content.ConnectorBusinessDocumentAESType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.ConnectorBusinessDocumentPropertiesDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.ConnectorBusinessDomainPropertiesDto;
@@ -24,24 +24,17 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.ConnectorQueuePropertiesDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.container.ConnectorContainerPropertiesDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrationTest {
     private static final String BASE_URL = "/api/v1/admin/configurations";
 
-    @Autowired
-    private RestTestClient apiClient;
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_business_domains_configurations_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/business-domains")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorBusinessDomainPropertiesDto>() {
@@ -54,11 +47,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_container_configurations_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/container")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorContainerPropertiesDto>() {
@@ -73,11 +66,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_queues_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/queues")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorQueuePropertiesDto>() {
@@ -95,11 +88,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_message_processing_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/message-processing")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(
@@ -114,11 +107,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_evidence_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/evidence")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorEvidencesPropertiesDto>() {
@@ -132,11 +125,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_business_document_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/business-document")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorBusinessDocumentPropertiesDto>() {
@@ -155,11 +148,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_message_routing_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/routing")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorMessageRoutingPropertiesDto>() {
@@ -174,11 +167,11 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_list_backend_link_partners_configuration_successfully() {
         apiClient.get()
                  .uri(BASE_URL + "/backend-link-partners")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorLinkPropertiesDto>() {

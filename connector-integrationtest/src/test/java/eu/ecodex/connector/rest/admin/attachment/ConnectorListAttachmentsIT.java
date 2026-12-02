@@ -11,46 +11,35 @@
 package eu.ecodex.connector.rest.admin.attachment;
 
 import static java.util.Map.entry;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithMessageAttachments;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.NonNull;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @DisplayName("ConnectorListAttachmentsIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 class ConnectorListAttachmentsIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/attachments";
     private static final String MESSAGE_ID = "fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu";
     private static final Instant NOW = Instant.now();
-    @Autowired
-    private RestTestClient apiClient;
 
     static Stream<Arguments> attachmentFilters() {
         return Stream.of(
@@ -95,14 +84,10 @@ class ConnectorListAttachmentsIT extends AbstractIntegrationTest {
         );
     }
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("attachmentFilters")
-    @WithAttachmentData
+    @WithMessageAttachments
+    @WithUsers
     void should_list_attachments(AttachmentFilter filter, int expectedSize) {
         var uri = UriComponentsBuilder
             .fromUriString(URL)
@@ -121,7 +106,7 @@ class ConnectorListAttachmentsIT extends AbstractIntegrationTest {
         apiClient.get()
                  .uri(uri)
                  .accept(MediaType.APPLICATION_JSON)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk()
                  .expectBody(new ParameterizedTypeReference<ConnectorPageResult<ConnectorAttachmentDto>>() {
@@ -129,27 +114,11 @@ class ConnectorListAttachmentsIT extends AbstractIntegrationTest {
                  .value(result -> assertThat(result)
                      .isNotNull()
                      .satisfies(r -> {
-                         assertThat(r.content().size()).isEqualTo(expectedSize);
+                         assertThat(r.content()).hasSize(expectedSize);
                          assertThat(r.size()).isEqualTo(expectedSize);
                          assertThat(r.totalElements()).isEqualTo(expectedSize);
                          assertThat(r.totalPages()).isEqualTo(1);
                      }));
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/user.sql"
-    })
-    private @interface WithAttachmentData {
     }
 
     record AttachmentFilter(

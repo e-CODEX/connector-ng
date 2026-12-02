@@ -13,34 +13,24 @@ package eu.ecodex.connector.rest.auth.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorRefreshTokenRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorUpdateUserPasswordRequest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
     public static final String PATH = "/api/v1/auth/change-password";
 
     @Autowired
-    private RestTestClient apiClient;
-    @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void update_password_should_not_update_when_must_change_password_is_False() {
         var username = "test-user-it";
         var before = userRepository.findByUsername(username);
@@ -77,7 +67,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
             .build();
 
         apiClient.post().uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -91,7 +81,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void update_password_should_not_update_when_passwords_does_not_match_existing_one() {
         var username = "test-user3-it";
         var before = userRepository.findByUsername(username);
@@ -129,7 +119,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
             .build();
 
         apiClient.post().uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -143,7 +133,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void update_password_should_not_update_when_passwords_does_not_change() {
         var username = "test-user3-it";
         var before = userRepository.findByUsername(username);
@@ -179,7 +169,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
 
         apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -193,7 +183,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void update_password_should_not_update_when_new_password_is_too_short() {
         var username = "test-user3-it";
         var before = userRepository.findByUsername(username);
@@ -229,7 +219,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
 
         apiClient.post()
             .uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -243,7 +233,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void update_password_should_succeeded_when_valid_credentials_are_provided() {
         var username = "test-user3-it";
         var before = userRepository.findByUsername(username);
@@ -279,7 +269,7 @@ class ConnectorUpdateUserPasswordIT extends AbstractIntegrationTest {
             .build();
 
         apiClient.post().uri(PATH)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()

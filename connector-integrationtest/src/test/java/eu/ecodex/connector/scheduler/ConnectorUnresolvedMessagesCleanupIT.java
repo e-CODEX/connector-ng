@@ -21,7 +21,6 @@ import eu.ecodex.connector.FixedClockConfiguration;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.scheduler.ConnectorUnresolvedMessagesCleanupJob;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -127,11 +126,6 @@ public class ConnectorUnresolvedMessagesCleanupIT extends AbstractSchedulerTest 
             Boolean.class,
             attachmentIdentifier
         );
-    }
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
     }
 
     @Nested

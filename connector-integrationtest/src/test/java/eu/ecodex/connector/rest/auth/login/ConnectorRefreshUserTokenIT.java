@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.application.service.auth.refreshtoken.ConnectorRefreshTokenGenerator;
@@ -24,33 +25,22 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
     @Autowired
     private ConnectorRefreshTokenRepository refreshTokenRepository;
     @Autowired
     private ConnectorUserRepository userRepository;
-    @Autowired
-    private RestTestClient apiClient;
 
     @MockitoBean
     private Clock clock;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void request_should_failed_when_invalid_refresh_token() {
         var loginTime = Instant.parse("2026-08-18T10:00:00Z");
         when(clock.instant()).thenReturn(loginTime);
@@ -65,7 +55,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
         // Refresh using admin token
         apiClient.post()
             .uri("/api/v1/auth/refresh")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(refreshRequest)
             .exchange()
@@ -74,7 +64,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void request_should_failed_when_refresh_token_user_does_not_match_access_token_user() {
         var loginTime = Instant.parse("2026-08-18T10:00:00Z");
         when(clock.instant()).thenReturn(loginTime);
@@ -89,7 +79,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
         // Refresh using admin token
         apiClient.post()
             .uri("/api/v1/auth/refresh")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(refreshRequest)
             .exchange()
@@ -98,7 +88,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void request_should_create_new_access_token_and_rotate_refresh_token_when_access_token_has_expired() {
         // Before login
         var userUuid = "d43bfa931-3c25-47e4-b377-bf4ce7b0d04c_default_admin";
@@ -135,14 +125,14 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
         // New access token must work
         apiClient.get()
             .uri("/api/v1/auth/me")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + newAccessToken)
+            .headers(asBearer(newAccessToken))
             .exchange()
             .expectStatus()
             .isOk();
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void should_refresh_access_token_when_access_token_has_expired() {
         // Before login
         var userUuid = "d43bfa931-3c25-47e4-b377-bf4ce7b0d04c_fake_user_test";
@@ -187,7 +177,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
         var expiredAccessToken = loginResponse.accessToken();
         var refreshResponse = apiClient.post()
             .uri("/api/v1/auth/refresh")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + expiredAccessToken)
+            .headers(asBearer(expiredAccessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(refreshRequest)
             .exchange()
@@ -206,7 +196,7 @@ class ConnectorRefreshUserTokenIT extends AbstractIntegrationTest {
         // New access token must work
         apiClient.get()
             .uri("/api/v1/auth/me")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + newAccessToken)
+            .headers(asBearer(newAccessToken))
             .exchange()
             .expectStatus()
             .isOk();

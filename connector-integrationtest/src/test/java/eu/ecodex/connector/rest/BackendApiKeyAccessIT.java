@@ -11,28 +11,16 @@
 package eu.ecodex.connector.rest;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithUsers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("BackendApiKeyAccessIT REST")
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
 public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
         "/api/v1/attachments/upload",
@@ -57,14 +45,14 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     void should_answer_401_with_an_unknown_api_key(String path) {
         apiClient.post()
                  .uri(path)
-                 .header(API_KEY_HEADER, "not-the-key")
+                 .headers(asBackend("not-the-key"))
                  .contentType(MediaType.APPLICATION_JSON)
                  .exchange()
                  .expectStatus().isUnauthorized();
     }
 
     @ParameterizedTest
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     @ValueSource(strings = {
         "/api/v1/messages/outbound",
         "/api/v1/messages/evidence-trigger"
@@ -72,7 +60,7 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     void should_answer_403_to_an_administrator_calling_a_backend_endpoint(String path) {
         apiClient.post()
                  .uri(path)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.APPLICATION_JSON)
                  .exchange()
                  .expectStatus().isForbidden();
@@ -84,11 +72,11 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_open_the_reference_data_to_an_administrator() {
         apiClient.get()
                  .uri("/api/v1/link-partners")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isOk();
     }
@@ -97,7 +85,7 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     void should_not_accept_the_api_key_on_the_administration_api() {
         apiClient.get()
                  .uri("/api/v1/admin/users")
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .exchange()
                  .expectStatus().isUnauthorized();
     }
@@ -106,7 +94,7 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     void should_accept_the_api_key_of_a_backend() {
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(produceAttachmentPart(1))
                  .exchange()
@@ -114,11 +102,11 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_let_an_administrator_upload_an_attachment() {
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(produceAttachmentPart(1))
                  .exchange()
@@ -126,11 +114,11 @@ public class BackendApiKeyAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_answer_403_to_a_user_without_the_admin_role_uploading_an_attachment() {
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultSimpleUserToken())
+                 .headers(asUser())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(produceAttachmentPart(1))
                  .exchange()

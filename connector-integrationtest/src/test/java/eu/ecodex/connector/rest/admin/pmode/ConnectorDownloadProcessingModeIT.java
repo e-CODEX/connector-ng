@@ -13,43 +13,25 @@ package eu.ecodex.connector.rest.admin.pmode;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithProcessingModeData;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorDownloadProcessingModeIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorDownloadProcessingModeIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/user.sql"
-    })
+    @WithProcessingModeData
+    @WithUsers
     void should_download_connector_pmode() {
         var uuid = "4f10aed9-2e5f-4780-87f7-5fe1070d5ccf";
         apiClient.get()
             .uri("/api/v1/admin/processing-modes/%s/download".formatted(uuid))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus().isOk()
             .expectBody(new ParameterizedTypeReference<byte[]>() {
@@ -58,12 +40,12 @@ public class ConnectorDownloadProcessingModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_fail_when_downloading_non_existing_pmode() {
         var uuid = "ccafa470-c32b-4d69-be24-dbbf1b9fcad1";
         apiClient.get()
             .uri("/api/v1/admin/processing-modes/%s/download".formatted(uuid))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus().isNotFound();
     }

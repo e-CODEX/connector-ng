@@ -11,22 +11,12 @@
 package eu.ecodex.connector.rest.attachment;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorUploadAttachmentIT REST")
 public class ConnectorUploadAttachmentIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
     void should_return_201_when_uploading_attachment() {
@@ -34,7 +24,7 @@ public class ConnectorUploadAttachmentIT extends AbstractIntegrationTest {
 
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()
@@ -48,7 +38,7 @@ public class ConnectorUploadAttachmentIT extends AbstractIntegrationTest {
 
         apiClient.post()
                  .uri("/api/v1/attachments/upload")
-                 .header(API_KEY_HEADER, API_KEY)
+                 .headers(asBackend())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()

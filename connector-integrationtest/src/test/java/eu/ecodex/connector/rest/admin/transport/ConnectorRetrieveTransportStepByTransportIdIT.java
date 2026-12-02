@@ -13,32 +13,22 @@ package eu.ecodex.connector.rest.admin.transport;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithTransportSteps;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetrieveTransportStepByTransportIdIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorRetrieveTransportStepByTransportIdIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/transport-steps/%s/message";
 
-    @Autowired
-    private RestTestClient apiClient;
-
     @Test
-    @WithReferenceData
+    @WithTransportSteps
+    @WithUsers
     void should_retrieve_transport_step() {
         var transportIdentifier = "8af8af19-839a-4594-a19d-40d67868474c@connector.ecodex.eu_backend_alice";
         var messageIdentifier = "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
@@ -46,7 +36,7 @@ public class ConnectorRetrieveTransportStepByTransportIdIT extends AbstractInteg
         apiClient
             .get()
             .uri(URL.formatted(transportIdentifier))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus()
             .isOk()
@@ -56,40 +46,20 @@ public class ConnectorRetrieveTransportStepByTransportIdIT extends AbstractInteg
                 assertThat(message).isNotNull();
                 assert message != null;
                 assertThat(message.identifier()).isEqualTo(messageIdentifier);
-                assertThat(message.isBusiness()).isEqualTo(true);
+                assertThat(message.isBusiness()).isTrue();
             });
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_when_retrieving_non_existing_transport_step() {
         var transportIdentifier = "unknown";
         apiClient
             .get()
             .uri(URL.formatted(transportIdentifier))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus()
             .isNotFound();
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql",
-        "classpath:sql/user.sql"
-    })
-    private @interface WithReferenceData {
     }
 }

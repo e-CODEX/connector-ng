@@ -14,39 +14,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorRefreshTokenRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRefreshTokenReuseIT")
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
 class ConnectorRefreshTokenReuseIT extends AbstractIntegrationTest {
     private static final Instant LOGIN_TIME = Instant.parse("2026-08-18T10:00:00Z");
 
-    @Autowired
-    private RestTestClient apiClient;
-
     @MockitoBean
     private Clock clock;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void should_end_every_session_when_a_replaced_refresh_token_is_presented_again() {
         at(LOGIN_TIME);
         var login = login();
@@ -65,7 +54,7 @@ class ConnectorRefreshTokenReuseIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void should_only_refuse_a_replaced_refresh_token_presented_within_the_grace_period() {
         at(LOGIN_TIME);
         var login = login();

@@ -13,36 +13,22 @@ package eu.ecodex.connector.rest.link;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorLinkPartnerDto;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorListLinkPartnersIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorListLinkPartnersIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/link-partners";
-
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
     void should_list_the_connector_link_partners() {
         var response = apiClient.get()
                                 .uri(URL)
-                                .header(API_KEY_HEADER, API_KEY)
+                                .headers(asBackend())
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorLinkPartnerDto[].class);
@@ -56,7 +42,7 @@ public class ConnectorListLinkPartnersIT extends AbstractIntegrationTest {
     void should_list_connector_link_partners_matching_filter() {
         var response = apiClient.get()
                                 .uri(URL.concat("?linkType=BACKEND"))
-                                .header(API_KEY_HEADER, API_KEY)
+                                .headers(asBackend())
                                 .exchange()
                                 .expectStatus().isOk()
                                 .returnResult(ConnectorLinkPartnerDto[].class);

@@ -13,34 +13,24 @@ package eu.ecodex.connector.rest.admin.roleassignment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorCreateUserRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditUserRolesRequest;
 import java.util.Set;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
     public static final String PATH = "/api/v1/admin/users/%s/roles";
-    @Autowired
-    private RestTestClient apiClient;
 
     @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void edit_user_roles_should_add_new_roles() {
         var username = "new_user_it";
         var existing = userRepository.findByUsername(username);
@@ -55,7 +45,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
 
         var registeredUser = apiClient.post()
             .uri("/api/v1/admin/users")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -74,7 +64,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
             ConnectorEditUserRolesRequest.builder().roles(Set.of("ROLE_USER_2")).build();
         registeredUser = apiClient.patch()
             .uri(String.format(PATH, registeredUser.uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(editUserRolesRequest)
             .exchange()
@@ -89,7 +79,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void edit_user_role_should_replace_existing_user_roles() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);
@@ -101,7 +91,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
 
         var updated = apiClient.patch()
             .uri(String.format(PATH, existing.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(editUserRolesRequest)
             .exchange()
@@ -115,7 +105,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void edit_roles_should_not_update_user_roles_when_nothing_to_update() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);
@@ -128,7 +118,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
 
         var updated = apiClient.patch()
             .uri(String.format(PATH, existing.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(editUserRolesRequest)
             .exchange()
@@ -142,7 +132,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void edit_user_roles_should_not_update_user_when_roles_does_not_exist() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);
@@ -154,7 +144,7 @@ class ConnectorEditUserRolesIT extends AbstractIntegrationTest {
 
         apiClient.patch()
             .uri(String.format(PATH, existing.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(editUserRolesRequest)
             .exchange()

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.inbound;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotRelevantException;
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageEvidenceVerifier;
@@ -185,7 +186,7 @@ public class ConnectorInboundEvidenceMessageProcessorService
         var backendMessageIdentifier = referencedMessage.backendMessageIdentifier();
 
         if (!StringUtils.hasText(backendMessageIdentifier)) {
-            throw new IllegalStateException(
+            throw new ConnectorEvidenceException(
                 "Referenced message [" + referencedMessage.identifier()
                     + "] has no backend message identifier"
             );

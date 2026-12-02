@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message.inbound;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import lombok.NonNull;
 
@@ -29,7 +30,8 @@ public interface ConnectorInboundEvidenceMessageProcessor {
      *
      * @param confirmationMessage the persisted gateway confirmation message (must not be null)
      *
-     * @throws IllegalStateException if the referenced message has no backend message identifier
+     * @throws ConnectorEvidenceException if the referenced message has no backend message
+     *                                     identifier
      */
     void process(@NonNull ConnectorEvidenceMessage confirmationMessage);
 }

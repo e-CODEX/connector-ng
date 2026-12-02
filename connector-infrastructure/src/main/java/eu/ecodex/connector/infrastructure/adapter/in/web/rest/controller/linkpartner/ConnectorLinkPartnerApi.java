@@ -12,6 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.linkpa
 
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorLinkPartnerDto;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Tag(name = "LinkPartner", description = "Api for managing link partner")
 public interface ConnectorLinkPartnerApi {
     @GetMapping("")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     List<ConnectorLinkPartnerDto> listLinkPartners(
         @RequestParam(name = "linkType", required = false) ConnectorLinkType linkType);
 }

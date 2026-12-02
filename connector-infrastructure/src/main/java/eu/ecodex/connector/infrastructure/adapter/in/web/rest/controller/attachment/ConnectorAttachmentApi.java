@@ -10,7 +10,6 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.attachment;
 
-import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * Defines the API for managing message attachments.
  */
-@Hidden
 @RequestMapping("/api/v1/attachments")
 @Tag(name = "MessageAttachment", description = "API for managing message attachments")
 public interface ConnectorAttachmentApi {
@@ -34,5 +32,6 @@ public interface ConnectorAttachmentApi {
     @Operation(summary = "Persist a message attachment.")
     @PostMapping(path = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ApiResponse(responseCode = "400", description = "Bad Request")
+    @ApiResponse(responseCode = "401", description = "Unauthorized")
     List<String> uploadAttachment(@RequestPart("attachments") List<MultipartFile> attachments);
 }

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest;
 
+import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorApiKeyAuthenticationFilter;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -27,6 +28,7 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.lang.reflect.Type;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
@@ -50,6 +52,26 @@ public class OpenApiConfig {
     private static final String ERROR_RESPONSE_SCHEMA =
         "#/components/schemas/" + ERROR_RESPONSE;
     private static final String BEARER_AUTH = "bearerAuth";
+    private static final String API_KEY_AUTH = "apiKeyAuth";
+    /**
+     * The endpoints a backend calls with its API key only, see
+     * {@code WebSecurityConfiguration#backendFilterChain}.
+     */
+    private static final Set<String> API_KEY_ONLY_PATHS = Set.of(
+        "/api/v1/messages/outbound",
+        "/api/v1/messages/evidence-trigger",
+        "/api/v1/transport-steps/pending"
+    );
+    /**
+     * The endpoints a backend calls with its API key and an administrator with a JWT.
+     */
+    private static final Set<String> API_KEY_OR_JWT_PATHS = Set.of(
+        "/api/v1/attachments/upload",
+        "/api/v1/processing-modes/{identifier}/services",
+        "/api/v1/processing-modes/{identifier}/actions",
+        "/api/v1/processing-modes/{identifier}/parties",
+        "/api/v1/link-partners"
+    );
     private final Map<String, Schema<?>> successSchemas = new ConcurrentHashMap<>();
 
     @Bean
@@ -59,24 +81,37 @@ public class OpenApiConfig {
                       .title("e-CODEX Connector")
                       .version("1.0.0")
                       .description("Open API documentation for e-CODEX Connector."))
-            .components(new Components().addSecuritySchemes(
-                BEARER_AUTH,
-                new SecurityScheme()
-                    .type(SecurityScheme.Type.HTTP)
-                    .scheme("bearer")
-                    .bearerFormat("JWT")
-            ));
+            .components(new Components()
+                            .addSecuritySchemes(
+                                BEARER_AUTH,
+                                new SecurityScheme()
+                                    .type(SecurityScheme.Type.HTTP)
+                                    .scheme("bearer")
+                                    .bearerFormat("JWT")
+                                    .description("JWT Token of the logged-in user")
+                            )
+                            .addSecuritySchemes(
+                                API_KEY_AUTH,
+                                new SecurityScheme()
+                                    .type(SecurityScheme.Type.APIKEY)
+                                    .in(SecurityScheme.In.HEADER)
+                                    .name(ConnectorApiKeyAuthenticationFilter.HEADER)
+                                    .description("API key of the backend link partner.")
+                            )
+            );
     }
 
     @Bean
     public GroupedOpenApi publicApi(
         OpenApiCustomizer injectErrorResponseSchema,
+        OpenApiCustomizer backendSecurityCustomizer,
         OperationCustomizer globalResponseCustomizer) {
         return GroupedOpenApi.builder()
                              .group("public")
                              .pathsToMatch("/api/**")
                              .pathsToExclude("/api/v?/admin/**")
                              .addOpenApiCustomizer(injectErrorResponseSchema)
+                             .addOpenApiCustomizer(backendSecurityCustomizer)
                              .addOperationCustomizer(globalResponseCustomizer)
                              .build();
     }
@@ -95,6 +130,38 @@ public class OpenApiConfig {
                                      openApi.addSecurityItem(new SecurityRequirement().addList(
                                          BEARER_AUTH)))
                              .build();
+    }
+
+    /**
+     * Declares the security of the endpoints of the backends: the API key, alone or as an
+     * alternative to the JWT of an administrator.
+     */
+    @Bean
+    public OpenApiCustomizer backendSecurityCustomizer() {
+        return openApi -> {
+            if (openApi.getPaths() == null) {
+                return;
+            }
+            openApi.getPaths().forEach((path, pathItem) -> {
+                if (API_KEY_ONLY_PATHS.contains(path)) {
+                    pathItem.readOperations().forEach(operation ->
+                                                          operation.addSecurityItem(
+                                                              new SecurityRequirement().addList(
+                                                                  API_KEY_AUTH)
+                                                          )
+                    );
+                } else if (API_KEY_OR_JWT_PATHS.contains(path)) {
+                    pathItem.readOperations().forEach(operation -> {
+                        operation.addSecurityItem(
+                            new SecurityRequirement().addList(API_KEY_AUTH)
+                        );
+                        operation.addSecurityItem(
+                            new SecurityRequirement().addList(BEARER_AUTH)
+                        );
+                    });
+                }
+            });
+        };
     }
 
     @Bean

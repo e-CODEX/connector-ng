@@ -18,9 +18,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
@@ -95,7 +95,7 @@ class ConnectorRetrieveMessageByTransportIdServiceTest {
             when(transportStepRepository.findByIdentifier(TRANSPORT_ID)).thenReturn(null);
 
             assertThatThrownBy(() -> service.execute(TRANSPORT_ID, LINK_PARTNER))
-                .isInstanceOf(NotFoundException.class)
+                .isInstanceOf(ConnectorMessageTransportStepNotFoundException.class)
                 .hasMessageContaining(TRANSPORT_ID);
         }
     }

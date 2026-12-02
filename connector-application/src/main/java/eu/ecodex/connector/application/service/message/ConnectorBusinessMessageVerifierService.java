@@ -10,7 +10,6 @@
 
 package eu.ecodex.connector.application.service.message;
 
-import eu.ecodex.connector.application.exception.NotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeActionNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeServiceNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
@@ -180,7 +179,8 @@ public class ConnectorBusinessMessageVerifierService implements ConnectorBusines
                     "action [{" + actionName + "}] not found"
                 );
             }
-        } catch (NotFoundException e) {
+        } catch (ConnectorProcessingModeServiceNotFoundException
+                 | ConnectorProcessingModeActionNotFoundException e) {
             log.error("Message with identifier [{}] verification failed", message.identifier());
 
             throw new ConnectorProcessingModeVerificationException(

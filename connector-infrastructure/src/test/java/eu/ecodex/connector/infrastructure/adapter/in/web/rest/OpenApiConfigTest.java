@@ -64,7 +64,8 @@ public class OpenApiConfigTest {
     @ValueSource(strings = {
         "/api/v1/messages/outbound",
         "/api/v1/messages/evidence-trigger",
-        "/api/v1/transport-steps/pending"
+        "/api/v1/transport-steps/pending",
+        "/api/v1/transport-steps/{identifier}/acknowledge"
     })
     void should_require_the_api_key_alone_on_the_backend_endpoints(String path) {
         assertThat(securityOf(documentationOf(path), path)).containsExactly("apiKeyAuth");

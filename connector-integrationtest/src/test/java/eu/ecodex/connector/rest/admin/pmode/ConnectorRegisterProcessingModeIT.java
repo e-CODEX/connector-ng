@@ -15,44 +15,31 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
+import eu.ecodex.connector.WithBusinessDomain;
+import eu.ecodex.connector.WithProcessingMode;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeDto;
 import java.nio.charset.StandardCharsets;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 @DisplayName("ConnectorRegisterProcessingModeIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorRegisterProcessingModeIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/processing-modes";
     private static final String BUSINESS_DOMAIN = "default_business_domain";
     private static final String DESCRIPTION = "test processing mode";
     private static final String TRUSTSTORE_PASSWORD = "changeit";
 
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/user.sql",
-    })
+    @WithBusinessDomain
+    @WithUsers
     void should_return_201_when_creating_processing_mode() {
         var response = apiClient.post()
                                 .uri(URL)
@@ -74,11 +61,11 @@ public class ConnectorRegisterProcessingModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_when_creating_pmode_with_non_existing_business_domain() {
         apiClient.post()
                  .uri(URL)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(creationParts("fake_business_domain"))
                  .exchange()
@@ -86,15 +73,12 @@ public class ConnectorRegisterProcessingModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/user.sql",
-    })
+    @WithProcessingMode
+    @WithUsers
     void should_fail_to_create_a_pmode_if_the_specified_business_domain_has_already_one() {
         apiClient.post()
                  .uri(URL)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(creationParts(BUSINESS_DOMAIN))
                  .exchange()
@@ -102,17 +86,15 @@ public class ConnectorRegisterProcessingModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/user.sql",
-    })
+    @WithBusinessDomain
+    @WithUsers
     void should_return_404_when_creating_pmode_with_missing_truststore() {
         var parts = creationParts(BUSINESS_DOMAIN);
         parts.remove("truststore.truststoreFile");
 
         apiClient.post()
                  .uri(URL)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .contentType(MediaType.MULTIPART_FORM_DATA)
                  .body(parts)
                  .exchange()

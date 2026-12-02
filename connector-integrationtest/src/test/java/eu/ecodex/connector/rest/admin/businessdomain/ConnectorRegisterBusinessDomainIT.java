@@ -14,39 +14,27 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.JsonTestFixtures;
+import eu.ecodex.connector.WithBusinessDomain;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorBusinessDomainDto;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRegisterBusinessDomainIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorRegisterBusinessDomainIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/business-domains";
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_201_when_registering_business_domain() {
         var body = JsonTestFixtures.readJson("json/business-domain/business-domain.creation.json");
         var response = apiClient.post()
             .uri(URL)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -64,12 +52,13 @@ public class ConnectorRegisterBusinessDomainIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/business-domain.sql", "classpath:sql/user.sql"})
+    @WithBusinessDomain
+    @WithUsers
     void should_return_409_when_registering_business_domain_with_existing_identifier() {
         var body = JsonTestFixtures.readJson("json/business-domain/business-domain.creation.json");
         apiClient.post()
             .uri(URL)
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()

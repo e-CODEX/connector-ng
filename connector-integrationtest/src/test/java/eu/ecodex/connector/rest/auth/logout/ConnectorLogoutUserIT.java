@@ -16,35 +16,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.logout.ConnectorLogoutRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorLogoutUserIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
 
     @MockitoBean
     private Clock clock;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void logout_should_succeeded_for_default_admin_user() {
         var loginTime = Instant.parse("2026-08-18T10:00:00Z");
 
@@ -79,7 +68,7 @@ class ConnectorLogoutUserIT extends AbstractIntegrationTest {
 
         apiClient.post()
             .uri("/api/v1/auth/logout")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .contentType(MediaType.APPLICATION_JSON)
             .body(logoutRequest)
             .exchange()
@@ -89,7 +78,7 @@ class ConnectorLogoutUserIT extends AbstractIntegrationTest {
 
         apiClient.get()
             .uri("/api/v1/admin/attachments")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .exchange()
             .expectStatus()
             .isOk();
@@ -99,7 +88,7 @@ class ConnectorLogoutUserIT extends AbstractIntegrationTest {
 
         apiClient.get()
             .uri("/api/v1/admin/attachments")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .headers(asBearer(accessToken))
             .exchange()
             .expectStatus()
             .isUnauthorized();

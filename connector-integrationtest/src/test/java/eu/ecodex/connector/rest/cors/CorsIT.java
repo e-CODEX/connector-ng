@@ -13,11 +13,9 @@ package eu.ecodex.connector.rest.cors;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("CorsIT REST")
 @TestPropertySource(properties = "connector.cors.allowed-origins=https://admin.example.org")
@@ -25,9 +23,6 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 public class CorsIT extends AbstractIntegrationTest {
     private static final String ALLOWED_ORIGIN = "https://admin.example.org";
     private static final String OTHER_ORIGIN = "https://evil.example.org";
-
-    @Autowired
-    private RestTestClient apiClient;
 
     @Test
     void should_answer_the_preflight_of_an_allowed_origin() {

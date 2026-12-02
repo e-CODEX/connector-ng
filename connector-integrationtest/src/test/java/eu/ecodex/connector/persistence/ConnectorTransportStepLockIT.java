@@ -16,31 +16,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithTransportSteps;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @DisplayName("Transport step row lock")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorTransportStepLockIT extends AbstractIntegrationTest {
     private static final String TRANSPORT_IDENTIFIER =
         "b0f19c4c-ac3e-438c-9951-8e3a5211fed4@connector.ecodex.eu_backend_alice";
@@ -50,13 +43,8 @@ public class ConnectorTransportStepLockIT extends AbstractIntegrationTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @WithReferenceData
+    @WithTransportSteps
     void should_make_a_second_reader_wait_when_the_step_is_read_by_its_message() throws Exception {
         var step = transportStepRepository.findByIdentifier(TRANSPORT_IDENTIFIER);
 
@@ -67,7 +55,7 @@ public class ConnectorTransportStepLockIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @WithReferenceData
+    @WithTransportSteps
     void should_make_a_second_reader_wait_when_the_step_is_read_by_any_of_its_identifiers()
         throws Exception {
         var step = transportStepRepository.findByIdentifier(TRANSPORT_IDENTIFIER);
@@ -129,24 +117,5 @@ public class ConnectorTransportStepLockIT extends AbstractIntegrationTest {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(e);
         }
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql",
-    })
-    private @interface WithReferenceData {
     }
 }

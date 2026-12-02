@@ -13,6 +13,7 @@ package eu.ecodex.connector.rest.admin.jms;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import jakarta.jms.ConnectionFactory;
@@ -21,9 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("DeleteQueueDlqMessageIT REST")
 public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
@@ -32,20 +30,17 @@ public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
     private static final String DLQ = "ActiveMQ.DLQ." + QUEUE;
 
     @Autowired
-    private RestTestClient apiClient;
-
-    @Autowired
     private ConnectionFactory connectionFactory;
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_delete_a_message_of_the_dlq() {
         var deletedId = sendToDlq("to-delete");
         var keptId = sendToDlq("to-keep");
 
         apiClient.delete()
                  .uri("/api/v1/admin/jms/queues/dlq/messages/{id}?queue={queue}", deletedId, QUEUE)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isNoContent();
@@ -55,7 +50,7 @@ public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
                      "/api/v1/admin/jms/queues/messages?queue={queue}&dlq=true&page=0&size=100",
                      QUEUE
                  )
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isOk()
@@ -70,7 +65,7 @@ public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
         // deleting twice: the message is gone
         apiClient.delete()
                  .uri("/api/v1/admin/jms/queues/dlq/messages/{id}?queue={queue}", deletedId, QUEUE)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isNotFound();
@@ -87,14 +82,14 @@ public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_when_deleting_a_message_which_is_not_in_the_dlq() {
         apiClient.delete()
                  .uri(
                      "/api/v1/admin/jms/queues/dlq/messages/{id}?queue={queue}",
                      "ID:unknown:1:1:1:1", QUEUE
                  )
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isNotFound();
@@ -110,14 +105,14 @@ public class DeleteQueueDlqMessageIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_to_delete_a_message_of_a_gateway_queue_dlq() {
         apiClient.delete()
                  .uri(
                      "/api/v1/admin/jms/queues/dlq/messages/{id}?queue={queue}",
                      "ID:1", "domibus.backend.jms.inQueue"
                  )
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isBadRequest();

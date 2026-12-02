@@ -13,16 +13,10 @@ package eu.ecodex.connector.rest.actuator;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("Actuator basic authentication REST")
 public class ActuatorBasicAuthIT extends AbstractIntegrationTest {
     private static final String HEALTH = "/actuator/health";
-
-    @Autowired
-    private RestTestClient apiClient;
 
     @Test
     void should_reject_actuator_health_without_credentials() {
@@ -57,7 +51,7 @@ public class ActuatorBasicAuthIT extends AbstractIntegrationTest {
     void should_not_accept_jwt_on_actuator_health() {
         apiClient.get()
                  .uri(HEALTH)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isUnauthorized();

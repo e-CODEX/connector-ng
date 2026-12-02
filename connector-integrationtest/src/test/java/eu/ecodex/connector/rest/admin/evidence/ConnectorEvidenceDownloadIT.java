@@ -13,29 +13,17 @@ package eu.ecodex.connector.rest.admin.evidence;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetrieveEvidenceIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorEvidenceDownloadIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/admin/evidences/{uuid}/download";
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
     @Sql({
@@ -52,7 +40,7 @@ public class ConnectorEvidenceDownloadIT extends AbstractIntegrationTest {
     void should_let_an_admin_reach_the_evidence_download() {
         byte[] body = apiClient.get()
                                .uri(URL, "f6cb9e83-4283-4255-8bbf-9cb0920fc1ef")
-                               .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                               .headers(asAdmin())
                                .exchange()
                                .expectStatus().isOk()
                                .expectHeader().contentType(MediaType.APPLICATION_XML)
@@ -64,21 +52,21 @@ public class ConnectorEvidenceDownloadIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_when_evidence_does_not_exist() {
         apiClient.get()
                  .uri(URL, "f6cb9e83-4283-4255-8bbf-9cb0920fc1ef")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus().isNotFound();
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_forbid_a_user_without_the_admin_role_to_download_an_evidence() {
         apiClient.get()
                  .uri(URL, "unknown-evidence")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultSimpleUserToken())
+                 .headers(asUser())
                  .exchange()
                  .expectStatus()
                  .isForbidden();

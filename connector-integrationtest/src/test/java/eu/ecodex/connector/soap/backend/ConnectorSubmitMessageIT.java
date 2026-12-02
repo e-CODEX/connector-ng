@@ -13,24 +13,17 @@ package eu.ecodex.connector.soap.backend;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
+import eu.ecodex.connector.WithProcessingModeTruststore;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorSubmitMessageIT SOAP")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
     @LocalServerPort
     private int port;
@@ -42,13 +35,8 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
         soapClient = createClient(port);
     }
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @WithReferenceData
+    @WithProcessingModeTruststore
     void should_submit_outbound_message_via_soap() {
         var message = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
 
@@ -60,7 +48,7 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
     }
 
     @Test
-    @WithReferenceData
+    @WithProcessingModeTruststore
     void should_submit_soap_outbound_message_without_attachment() {
         var message =
             SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
@@ -70,18 +58,5 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
         assertThat(ack).isNotNull();
         assertThat(ack.isResult()).isTrue();
         assertThat(ack.getMessageId()).isNotBlank();
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-truststores.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-    })
-    private @interface WithReferenceData {
     }
 }

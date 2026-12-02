@@ -13,18 +13,16 @@ package eu.ecodex.connector.rest.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -47,19 +45,11 @@ public class AdminApiAccessIT extends AbstractIntegrationTest {
     );
 
     @Autowired
-    private RestTestClient apiClient;
-
-    @Autowired
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_a_user_without_the_admin_role_on_every_admin_endpoint_but_the_open_ones() {
         var endpoints = adminEndpoints();
         assertThat(endpoints).hasSizeGreaterThan(20);
@@ -82,13 +72,13 @@ public class AdminApiAccessIT extends AbstractIntegrationTest {
         // the token is valid, but its user is not in the database (e.g. deleted since)
         apiClient.get()
             .uri("/api/v1/admin/messages/stats")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultSimpleUserToken())
+            .headers(asUser())
             .exchange()
             .expectStatus().isUnauthorized();
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_let_an_administrator_reach_every_admin_endpoint() {
         var token = "Bearer " + generateDefaultAdminToken();
 
@@ -104,7 +94,7 @@ public class AdminApiAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_let_a_user_without_the_admin_role_read_the_statistics_and_reports() {
         var token = "Bearer " + generateDefaultSimpleUserToken();
         var period = "?from=2026-11-22T23:00:00.000Z&to=2026-11-25T14:33:40.941Z";
@@ -120,7 +110,7 @@ public class AdminApiAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_let_a_user_without_the_admin_role_list_but_not_create_business_domains() {
         var token = "Bearer " + generateDefaultSimpleUserToken();
 

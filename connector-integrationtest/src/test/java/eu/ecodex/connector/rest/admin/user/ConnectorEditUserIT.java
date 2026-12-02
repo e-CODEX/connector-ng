@@ -13,33 +13,23 @@ package eu.ecodex.connector.rest.admin.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditUserRequest;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorEditUserIT extends AbstractIntegrationTest {
     public static final String PATH = "/api/v1/admin/users";
-    @Autowired
-    private RestTestClient apiClient;
 
     @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void patch_should_succeeded_when_valid_credentials_are_provided() {
         var username = "test-user-it";
         var before = userRepository.findByUsername(username);
@@ -52,7 +42,7 @@ class ConnectorEditUserIT extends AbstractIntegrationTest {
 
         var registeredUser = apiClient.patch()
             .uri(StringUtils.joinWith("/", PATH, before.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()
@@ -72,7 +62,7 @@ class ConnectorEditUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void edit_should_failed_when_email_already_exists() {
         var username = "test-user2-it";
         var before = userRepository.findByUsername(username);
@@ -85,7 +75,7 @@ class ConnectorEditUserIT extends AbstractIntegrationTest {
 
         apiClient.patch()
             .uri(StringUtils.joinWith("/", PATH, before.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .exchange()

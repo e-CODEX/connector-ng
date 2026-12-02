@@ -13,37 +13,22 @@ package eu.ecodex.connector.rest.message;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithMessageEvidences;
+import eu.ecodex.connector.WithProcessingModeData;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.evidence.ConnectorEvidenceTriggerMessageRequest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorEvidenceTriggerMessageIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
     private static final String URL = "/api/v1/messages/evidence-trigger";
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     private ConnectorEvidenceTriggerMessageRequest validRequest() {
         return ConnectorEvidenceTriggerMessageRequest
@@ -53,51 +38,15 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
             .build();
     }
 
-    /**
-     * Reference data (business domain, processing mode, party, service, action).
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-    })
-    private @interface WithReferenceData {
-    }
-
-    /**
-     * Reference data plus a fully seeded business message and its evidence.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/evidence.sql",
-    })
-    private @interface WithMessageData {
-    }
-
     @Nested
     @DisplayName("POST (submit an evidence trigger message)")
     class SubmitEvidenceTrigger {
         @Test
-        @WithMessageData
+        @WithMessageEvidences
         void should_return_201_when_the_trigger_is_submitted() {
             apiClient.post()
                      .uri(URL)
-                     .header(API_KEY_HEADER, API_KEY)
+                     .headers(asBackend())
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest())
                      .exchange()
@@ -110,11 +59,11 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @WithReferenceData
+        @WithProcessingModeData
         void should_return_404_when_the_related_business_message_is_not_found() {
             apiClient.post()
                      .uri(URL)
-                     .header(API_KEY_HEADER, API_KEY)
+                     .headers(asBackend())
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest())
                      .exchange()
@@ -130,7 +79,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         void should_return_400_when_the_payload_is_invalid() {
             apiClient.post()
                      .uri(URL)
-                     .header(API_KEY_HEADER, API_KEY)
+                     .headers(asBackend())
                      .contentType(MediaType.APPLICATION_JSON)
                      .body(validRequest().toBuilder().evidenceType(null).build())
                      .exchange()

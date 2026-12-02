@@ -11,14 +11,12 @@
 package eu.ecodex.connector.rest.admin.jms;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import jakarta.jms.ConnectionFactory;
 import jakarta.jms.JMSException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("RetrieveQueueMessageContentIT REST")
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
@@ -28,19 +26,16 @@ public class RetrieveQueueMessageContentIT extends AbstractIntegrationTest {
     private static final String URI = "/api/v1/admin/jms/queues/messages/{id}?queue={queue}";
 
     @Autowired
-    private RestTestClient apiClient;
-
-    @Autowired
     private ConnectionFactory connectionFactory;
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_read_the_body_of_a_dlq_message() {
         var messageId = send("ActiveMQ.DLQ." + QUEUE, "{\"hello\":\"dlq\"}");
 
         apiClient.get()
                  .uri(URI + "&dlq=true", messageId, QUEUE)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isOk()
@@ -53,13 +48,13 @@ public class RetrieveQueueMessageContentIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_read_the_body_of_a_pending_message() {
         var messageId = send(PENDING_QUEUE, "pending-body");
 
         apiClient.get()
                  .uri(URI, messageId, PENDING_QUEUE)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isOk()
@@ -68,22 +63,22 @@ public class RetrieveQueueMessageContentIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_for_a_message_which_is_not_in_the_dlq() {
         apiClient.get()
                  .uri(URI + "&dlq=true", "ID:unknown:1:1:1:1", QUEUE)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isNotFound();
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_return_404_for_a_queue_which_is_not_monitored() {
         apiClient.get()
                  .uri(URI, "ID:1", "not.a.monitored.queue")
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isNotFound();

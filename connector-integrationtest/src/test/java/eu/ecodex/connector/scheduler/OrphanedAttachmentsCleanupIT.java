@@ -20,8 +20,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import eu.ecodex.connector.FixedClockConfiguration;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.scheduler.ConnectorOrphanedAttachmentsCleanupJob;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,10 +36,7 @@ import org.springframework.test.context.jdbc.Sql;
     "connector.scheduling.enabled=false",
     "connector.file-deletion.orphan.threshold=1d"
 })
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 @Sql(
     scripts = {
         "classpath:sql/business-domain.sql",
@@ -58,11 +55,6 @@ class OrphanedAttachmentsCleanupIT extends AbstractSchedulerTest {
 
     @Autowired
     private ConnectorOrphanedAttachmentsCleanupJob job;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     private Integer rowCount(String identifier) {
         return jdbcTemplate.queryForObject(

@@ -13,6 +13,7 @@ package eu.ecodex.connector.soap.backend;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageErrorType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageResponseType;
@@ -22,7 +23,6 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,10 +30,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorAcknowledgeMessageIT SOAP")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTest {
     private static final String MESSAGE_ID = "3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu";
     @LocalServerPort
@@ -46,11 +43,6 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
         soapClient = createClient(port);
     }
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
     void should_failed_to_acknowledge_unknown_message() {
         var request = acknowledgeMessage(true, "unknown-transport-id");
@@ -60,7 +52,7 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
     }
 
     @Test
-    @WithMessageData
+    @WithAcknowledgeMessageData
     void should_acknowledge_message_with_success_status() {
         var request = acknowledgeMessage(true, MESSAGE_ID);
         var response = soapClient.acknowledgeMessage(request);
@@ -68,7 +60,7 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
     }
 
     @Test
-    @WithMessageData
+    @WithAcknowledgeMessageData
     void should_failed_to_acknowledge_message_with_failed_status_and_no_error() {
         var request = acknowledgeMessage(false, MESSAGE_ID);
 
@@ -77,7 +69,7 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
     }
 
     @Test
-    @WithMessageData
+    @WithAcknowledgeMessageData
     void should_acknowledge_message_with_failed_status() {
         var error = new DomibusConnectorMessageErrorType();
         error.setErrorMessage("Error message");
@@ -92,7 +84,7 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
     }
 
     @Test
-    @WithMessageData
+    @WithAcknowledgeMessageData
     void should_fail_when_the_backend_link_partner_does_not_own_the_message() {
         var request = acknowledgeMessage(
             true,
@@ -132,6 +124,6 @@ public class ConnectorAcknowledgeMessageIT extends AbstractSoapBackendServiceTes
         "classpath:sql/message-transport-step-statuses.sql",
         "classpath:sql/user.sql"
     })
-    private @interface WithMessageData {
+    private @interface WithAcknowledgeMessageData {
     }
 }

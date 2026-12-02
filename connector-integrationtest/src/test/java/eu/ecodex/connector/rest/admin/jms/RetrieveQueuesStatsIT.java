@@ -13,27 +13,22 @@ package eu.ecodex.connector.rest.admin.jms;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("RetrieveQueuesStatsIT REST")
 public class RetrieveQueuesStatsIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_retrieve_jms_queue_statistics() {
         apiClient.get()
             .uri("/api/v1/admin/jms/queues/stats")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus()
             .isOk()
@@ -42,7 +37,7 @@ public class RetrieveQueuesStatsIT extends AbstractIntegrationTest {
             .value(result -> {
                 assertThat(result).isNotNull();
                 assert result != null;
-                assertThat(result.size()).isEqualTo(11);
+                assertThat(result).hasSize(11);
             });
     }
 }

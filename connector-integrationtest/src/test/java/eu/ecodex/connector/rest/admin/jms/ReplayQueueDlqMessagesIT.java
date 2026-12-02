@@ -11,27 +11,21 @@
 package eu.ecodex.connector.rest.admin.jms;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ReplayQueueDlqMessagesIT REST")
 public class ReplayQueueDlqMessagesIT extends AbstractIntegrationTest {
     private static final String QUEUE = "connector.queues.backend-delivery-queue";
 
-    @Autowired
-    private RestTestClient apiClient;
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_replay_nothing_when_the_message_is_not_in_the_dlq() {
         apiClient.post()
             .uri("/api/v1/admin/jms/queues/dlq/replay")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"queue\":\"" + QUEUE + "\",\"messageIds\":[\"ID:unknown:1:1:1:1\"]}")
             .exchange()
@@ -43,11 +37,11 @@ public class ReplayQueueDlqMessagesIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_to_replay_the_dlq_of_a_gateway_queue() {
         apiClient.post()
             .uri("/api/v1/admin/jms/queues/dlq/replay")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body("{\"queue\":\"domibus.backend.jms.inQueue\",\"messageIds\":[\"ID:1\"]}")
             .exchange()

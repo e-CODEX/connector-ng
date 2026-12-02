@@ -16,6 +16,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.WithTransportStepsWithoutAttachments;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
@@ -23,23 +25,14 @@ import eu.ecodex.connector.domain.transition.GetMessageByIdRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.provider.ConnectorS3FileStorageProvider;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
 import jakarta.xml.ws.soap.SOAPFaultException;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorGetPendingMessageIT SOAP")
-@Sql(
-        statements = "DELETE FROM connector_business_domains WHERE id > 0",
-        executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest {
     private static final String TRANSPORT_MESSAGE_ID = "b0f19c4c-ac3e-438c-9951-8e3a5211fed4@connector.ecodex.eu_backend_alice";
 
@@ -57,13 +50,8 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
         soapClient = createClient(port);
     }
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @WithTransportStepData
+    @WithTransportStepsWithoutAttachments
     void should_retrieve_pending_message_by_transport_step_identifier() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
                 ConnectorMessageTransportStep.class));
@@ -79,7 +67,7 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
     }
 
     @Test
-    @WithTransportStepData
+    @WithTransportStepsWithoutAttachments
     void should_fail_when_identifier_does_not_exist() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
                 ConnectorMessageTransportStep.class));
@@ -92,7 +80,7 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
     }
 
     @Test
-    @WithTransportStepData
+    @WithTransportStepsWithoutAttachments
     void should_fail_when_the_backend_link_partner_does_not_own_the_message() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
             ConnectorMessageTransportStep.class));
@@ -102,21 +90,5 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
 
         assertThatThrownBy(() -> soapClient.getMessageById(request))
             .isInstanceOf(SOAPFaultException.class);
-    }
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql"
-    })
-    private @interface WithTransportStepData {
     }
 }

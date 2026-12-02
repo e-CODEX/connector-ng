@@ -13,32 +13,23 @@ package eu.ecodex.connector.rest.admin.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 class ConnectorRemoveUserIT extends AbstractIntegrationTest {
     public static final String PATH = "/api/v1/admin/users";
-    @Autowired
-    private RestTestClient apiClient;
 
     @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void remove_should_succeeded_when_valid_token_is_provided() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);
@@ -46,7 +37,7 @@ class ConnectorRemoveUserIT extends AbstractIntegrationTest {
 
         apiClient.delete()
             .uri(StringUtils.joinWith("/", PATH, existing.get().uuid()))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
             .expectStatus()
@@ -57,7 +48,7 @@ class ConnectorRemoveUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void remove_should_return_404_when_not_found_user() {
         var identifier = UUID.randomUUID().toString();
         var existing = userRepository.findByUuid(identifier);
@@ -65,14 +56,14 @@ class ConnectorRemoveUserIT extends AbstractIntegrationTest {
 
         apiClient.delete()
             .uri(StringUtils.joinWith("/", PATH, identifier))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus()
             .isNotFound();
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void remove_should_failed_when_invalid_token_is_provided() {
         var username = "test-user-it";
         var existing = userRepository.findByUsername(username);

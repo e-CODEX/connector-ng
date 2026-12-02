@@ -13,16 +13,10 @@ package eu.ecodex.connector.rest.swagger;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("Swagger basic authentication REST")
 public class SwaggerBasicAuthIT extends AbstractIntegrationTest {
     private static final String API_DOCS = "/v3/api-docs/admin";
-
-    @Autowired
-    private RestTestClient apiClient;
 
     @Test
     void should_reject_api_docs_without_credentials() {
@@ -67,7 +61,7 @@ public class SwaggerBasicAuthIT extends AbstractIntegrationTest {
     void should_not_accept_jwt_on_api_docs() {
         apiClient.get()
                  .uri(API_DOCS)
-                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+                 .headers(asAdmin())
                  .exchange()
                  .expectStatus()
                  .isUnauthorized();

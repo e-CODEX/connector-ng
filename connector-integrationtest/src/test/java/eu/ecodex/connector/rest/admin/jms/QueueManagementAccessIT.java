@@ -11,30 +11,19 @@
 package eu.ecodex.connector.rest.admin.jms;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import org.junit.jupiter.api.AfterEach;
+import eu.ecodex.connector.WithUsers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("QueueManagementAccessIT REST")
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
 public class QueueManagementAccessIT extends AbstractIntegrationTest {
     private static final String QUEUE = "connector.queues.backend-delivery-queue";
 
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_forbid_a_user_without_the_admin_role_to_replay_or_delete_a_message() {
         var token = "Bearer " + generateDefaultSimpleUserToken();
 
@@ -64,7 +53,7 @@ public class QueueManagementAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_forbid_a_user_without_the_admin_role_to_read_the_messages() {
         var token = "Bearer " + generateDefaultSimpleUserToken();
 
@@ -84,11 +73,11 @@ public class QueueManagementAccessIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_forbid_a_user_without_the_admin_role_to_read_the_queue_statistics() {
         apiClient.get()
             .uri("/api/v1/admin/jms/queues/stats")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultSimpleUserToken())
+            .headers(asUser())
             .exchange()
             .expectStatus()
             .isForbidden();

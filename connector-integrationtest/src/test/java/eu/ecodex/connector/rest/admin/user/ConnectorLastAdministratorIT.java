@@ -13,6 +13,7 @@ package eu.ecodex.connector.rest.admin.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditUserRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditUserRolesRequest;
@@ -22,13 +23,10 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
@@ -49,18 +47,10 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
         """;
 
     @Autowired
-    private RestTestClient apiClient;
-
-    @Autowired
     private ConnectorUserRepository userRepository;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_to_delete_the_last_administrator() {
         removeAdministrator(OTHER_ADMIN, generateDefaultAdminToken()).expectStatus().isNoContent();
 
@@ -70,13 +60,13 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_to_disable_the_last_administrator() {
         removeAdministrator(OTHER_ADMIN, generateDefaultAdminToken()).expectStatus().isNoContent();
 
         apiClient.patch()
             .uri(PATH + uuidOf(ADMIN))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(ConnectorEditUserRequest.builder().enabled(false).build())
             .exchange()
@@ -86,13 +76,13 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_refuse_to_remove_the_admin_role_of_the_last_administrator() {
         removeAdministrator(OTHER_ADMIN, generateDefaultAdminToken()).expectStatus().isNoContent();
 
         apiClient.patch()
             .uri(PATH + uuidOf(ADMIN) + "/roles")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .contentType(MediaType.APPLICATION_JSON)
             .body(ConnectorEditUserRolesRequest.builder().roles(Set.of("ROLE_USER")).build())
             .exchange()
@@ -103,7 +93,7 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_let_an_administrator_be_removed_while_another_one_remains() {
         removeAdministrator(ADMIN, tokenOf(OTHER_ADMIN)).expectStatus().isNoContent();
 
@@ -112,7 +102,7 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @Sql({"classpath:sql/user.sql"})
+    @WithUsers
     void should_keep_an_administrator_when_the_two_administrators_remove_each_other()
         throws Exception {
         var adminToken = generateDefaultAdminToken();
@@ -149,7 +139,7 @@ class ConnectorLastAdministratorIT extends AbstractIntegrationTest {
     private RestTestClient.ResponseSpec removeAdministrator(String username, String token) {
         return apiClient.delete()
             .uri(PATH + uuidOf(username))
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+            .headers(asBearer(token))
             .exchange();
     }
 

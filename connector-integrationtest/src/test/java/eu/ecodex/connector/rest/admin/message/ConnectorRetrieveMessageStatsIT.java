@@ -13,48 +13,25 @@ package eu.ecodex.connector.rest.admin.message;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithMessageData;
+import eu.ecodex.connector.WithUsers;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetrieveMessageStatsIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorRetrieveMessageStatsIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/user.sql",
-    })
+    @WithMessageData
+    @WithUsers
     void should_retrieve_statistics_for_connector_messages() {
         apiClient.get()
             .uri("/api/v1/admin/messages/stats")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + generateDefaultAdminToken())
+            .headers(asAdmin())
             .exchange()
             .expectStatus().isOk()
             .expectBody(new ParameterizedTypeReference<ConnectorMessageStats>() {
@@ -64,20 +41,20 @@ public class ConnectorRetrieveMessageStatsIT extends AbstractIntegrationTest {
                 assert stats != null;
                 assertThat(stats.all()).isNotNull();
                 assertThat(stats.all().total()).isEqualTo(4);
-                assertThat(stats.all().delivered()).isEqualTo(0);
-                assertThat(stats.all().rejected()).isEqualTo(0);
+                assertThat(stats.all().delivered()).isZero();
+                assertThat(stats.all().rejected()).isZero();
                 assertThat(stats.all().pending()).isEqualTo(4);
 
                 assertThat(stats.outbound()).isNotNull();
                 assertThat(stats.outbound().total()).isEqualTo(1);
-                assertThat(stats.outbound().delivered()).isEqualTo(0);
-                assertThat(stats.outbound().rejected()).isEqualTo(0);
+                assertThat(stats.outbound().delivered()).isZero();
+                assertThat(stats.outbound().rejected()).isZero();
                 assertThat(stats.outbound().pending()).isEqualTo(1);
 
                 assertThat(stats.inbound()).isNotNull();
                 assertThat(stats.inbound().total()).isEqualTo(3);
-                assertThat(stats.inbound().delivered()).isEqualTo(0);
-                assertThat(stats.inbound().rejected()).isEqualTo(0);
+                assertThat(stats.inbound().delivered()).isZero();
+                assertThat(stats.inbound().rejected()).isZero();
                 assertThat(stats.inbound().pending()).isEqualTo(3);
             });
     }

@@ -14,16 +14,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
 import eu.ecodex.connector.infrastructure.adapter.in.scheduler.ConnectorCleanupRefreshTokenScheduler;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
 
 public class ConnectorRefreshTokenCleanupSchedulerIT extends AbstractIntegrationTest {
     @Autowired
@@ -35,13 +34,8 @@ public class ConnectorRefreshTokenCleanupSchedulerIT extends AbstractIntegration
     @MockitoBean
     private Clock clock;
 
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
-
     @Test
-    @Sql("classpath:sql/user.sql")
+    @WithUsers
     void should_clean_revoked_refresh_tokens() {
         var userUuid = "d43bfa931-3c25-47e4-b377-bf4ce7b0d04c_default_admin";
         var revoked = refreshTokenRepository.findByUserUuidAndRevoked(userUuid, true);

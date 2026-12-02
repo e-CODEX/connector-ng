@@ -15,37 +15,21 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
+import eu.ecodex.connector.WithProcessingModeTruststore;
+import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.jdbc.Sql;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.util.LinkedMultiValueMap;
 
 @DisplayName("ConnectorOutboundMessageIT REST")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id > 0",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS
-)
+@WithoutDefaultBusinessDomain
 public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
-    @Autowired
-    private RestTestClient apiClient;
-
-    @AfterEach
-    void cleanUp() {
-        cleanDb();
-    }
 
     @Test
-    @WithReferenceData
+    @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted() {
         var attachmentId = uploadAttachment();
         var parts = buildOutboundMessageParts(List.of(attachmentId), true);
@@ -55,7 +39,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @WithReferenceData
+    @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted_without_attachment() {
         var parts = buildOutboundMessageParts(null, true);
 
@@ -64,7 +48,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @WithReferenceData
+    @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted_without_detached_signature() {
         var parts = buildOutboundMessageParts(null, false);
 
@@ -157,7 +141,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
     private ConnectorOutboundMessageDto postSuccessfulMessage(LinkedMultiValueMap<String, Object> body) {
         var response = apiClient.post()
                                 .uri("/api/v1/messages/outbound")
-                                .header(API_KEY_HEADER, API_KEY)
+                                .headers(asBackend())
                                 .contentType(MediaType.MULTIPART_FORM_DATA)
                                 .body(body)
                                 .exchange()
@@ -171,7 +155,7 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
         var parts = produceAttachmentPart(10);
         var identifiers = apiClient.post()
                                    .uri("/api/v1/attachments/upload")
-                                   .header(API_KEY_HEADER, API_KEY)
+                                   .headers(asBackend())
                                    .contentType(
                                        MediaType.MULTIPART_FORM_DATA)
                                    .body(parts)
@@ -182,21 +166,5 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
 
         assert identifiers != null;
         return identifiers[0];
-    }
-
-    /**
-     * Reference data (business domain, processing mode, party, service, action).
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-truststores.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-    })
-    private @interface WithReferenceData {
     }
 }

@@ -12,7 +12,10 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.messa
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -91,8 +94,15 @@ public class ConnectorDBMessageTransportStepRepository
 
             return toDomain(savedTransportStep);
         } catch (JsonProcessingException e) {
-            log.error("Could not parse transported message", e);
-            throw new IllegalArgumentException("Could not parse transported message", e);
+            var transportedMessageIdentifier = transportStep.transportedMessageIdentifier();
+            log.error(
+                "Could not serialize the transported message [{}]", transportedMessageIdentifier, e
+            );
+            throw new ConnectorMessageTransportStepException(
+                "Could not serialize the transported message [%s]"
+                    .formatted(transportedMessageIdentifier),
+                e
+            );
         }
     }
 
@@ -105,15 +115,15 @@ public class ConnectorDBMessageTransportStepRepository
         var entity = transportStepJpaRepository.findByIdentifier(identifier);
 
         if (entity == null) {
-            throw new IllegalArgumentException(
+            throw new ConnectorMessageTransportStepNotFoundException(
                 "No transport step found for identifier: " + identifier
             );
         }
 
         var updatedEntity = entity.toBuilder()
-            .numberOfAttempts(numberOfAttempts)
-            .status(status)
-            .build();
+                                  .numberOfAttempts(numberOfAttempts)
+                                  .status(status)
+                                  .build();
         var updated = this.transportStepJpaRepository.save(updatedEntity);
 
         var stepStatusEntity = toEntity(status);
@@ -133,7 +143,7 @@ public class ConnectorDBMessageTransportStepRepository
         var entity = transportStepJpaRepository.findByIdentifier(identifier);
 
         if (entity == null) {
-            throw new IllegalArgumentException(
+            throw new ConnectorMessageTransportStepNotFoundException(
                 "No transport step found for identifier: " + identifier
             );
         }
@@ -227,7 +237,7 @@ public class ConnectorDBMessageTransportStepRepository
         var pageable = paginationMapper.toPageable(filter.pageRequest());
         var specification = TransportStepSpecification.withFilters(filter);
         var transportSteps = transportStepJpaRepository.findAll(specification, pageable)
-            .map(this::toDomain);
+                                                       .map(this::toDomain);
 
         return paginationMapper.toPageResult(transportSteps);
     }
@@ -260,7 +270,11 @@ public class ConnectorDBMessageTransportStepRepository
                 .updatedAt(entity.getUpdatedAt())
                 .build();
         } catch (JsonProcessingException e) {
-            log.error("Could not parse transported message", e);
+            log.error(
+                "Could not read the transported message of the transport step [{}]",
+                entity.getIdentifier(), e
+            );
+
             return null;
         }
     }
@@ -288,12 +302,12 @@ public class ConnectorDBMessageTransportStepRepository
     private Set<ConnectorMessageTransportStepStatus> toStatuses(
         Set<ConnectorMessageTransportStepStatusEntity> statuses) {
         return statuses.stream()
-            .map(status -> ConnectorMessageTransportStepStatus
-                .builder()
-                .status(status.getStatus())
-                .createdAt(status.getCreatedAt())
-                .build())
-            .collect(Collectors.toCollection(LinkedHashSet::new));
+                       .map(status -> ConnectorMessageTransportStepStatus
+                           .builder()
+                           .status(status.getStatus())
+                           .createdAt(status.getCreatedAt())
+                           .build())
+                       .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private ConnectorMessage deserializeMessage(String json)
@@ -309,7 +323,8 @@ public class ConnectorDBMessageTransportStepRepository
             return objectMapper.treeToValue(node, ConnectorEvidenceMessage.class);
         }
 
-        throw new IllegalStateException(
+        throw new JsonMappingException(
+            null,
             "Cannot classify transported message: neither businessContent nor "
                 + "transportedEvidences present"
         );

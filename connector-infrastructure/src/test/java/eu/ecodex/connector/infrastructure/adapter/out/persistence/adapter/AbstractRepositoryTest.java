@@ -36,4 +36,9 @@ public abstract class AbstractRepositoryTest {
 
     @Autowired
     protected EntityManager entityManager;
+
+    protected void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
 }

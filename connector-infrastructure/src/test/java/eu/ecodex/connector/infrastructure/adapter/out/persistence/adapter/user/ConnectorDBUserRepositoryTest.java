@@ -11,527 +11,360 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorUserEntity;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.auth.ConnectorUserJpaRepository;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.auth.ConnectorUserRefreshTokenJpaRepository;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.auth.ConnectorUserRoleJpaRepository;
-import java.util.List;
-import java.util.Optional;
+import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
+import eu.ecodex.connector.domain.model.user.ConnectorRole;
+import eu.ecodex.connector.domain.model.user.ConnectorUser;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractUserDataRepositoryTest;
+import java.time.Instant;
 import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
-@ExtendWith(MockitoExtension.class)
-class ConnectorDBUserRepositoryTest {
-    @Mock
-    private ConnectorUserJpaRepository jpaRepository;
-    @Mock
-    private ConnectorUserRoleJpaRepository roleJpaRepository;
-    @Mock
-    private ConnectorUserRefreshTokenJpaRepository refreshTokenJpaRepository;
+@SuppressWarnings("ALL")
+@DisplayName("ConnectorDBUserRepository")
+class ConnectorDBUserRepositoryTest extends AbstractUserDataRepositoryTest {
+    @Autowired
+    private ConnectorUserRepository repository;
 
-    @InjectMocks
-    private ConnectorDBUserRepository userRepository;
+    private static ConnectorUser.ConnectorUserBuilder user(String username) {
+        return ConnectorUser.builder()
+            .username(username)
+            .email(username + "@email.com")
+            .password("encoded")
+            .enabled(true);
+    }
 
-    private void assertNoMoreInteractions() {
-        verifyNoMoreInteractions(
-            jpaRepository,
-            roleJpaRepository,
-            refreshTokenJpaRepository
-        );
+    private static Set<String> roleNames(ConnectorUser user) {
+        return user.roles().stream().map(ConnectorRole::name).collect(Collectors.toSet());
     }
 
     @Nested
+    @DisplayName("save a user")
     class Save {
         @Test
-        void should_create_a_new_user() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
-            var roleEntity = ConnectorUserTestFixtures.createDefaultAdminRoleEntity();
+        void should_create_a_new_user_with_its_roles() {
+            var admin = givenRole("ROLE_ADMIN_TEST");
+            flushAndClear();
 
-            when(roleJpaRepository.findByNameIn(any())).thenReturn(Set.of(roleEntity));
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.empty());
-            when(jpaRepository.save(any())).thenReturn(userEntity);
+            var saved = repository.save(user("new_user")
+                .roles(Set.of(ConnectorRole.builder().name(admin.getName()).build()))
+                .mustChangePassword(true)
+                .build());
+            flushAndClear();
 
-            // When
-            var actual = userRepository.save(user);
-
-            // Then
-            assertThat(actual)
-                .isNotNull()
-                .usingRecursiveComparison()
-                .isEqualTo(user);
-
-            verify(jpaRepository).findByUuid(uuid);
-            verify(roleJpaRepository).findByNameIn(Set.of("ROLE_ADMIN"));
-
-            var captor = ArgumentCaptor.forClass(ConnectorUserEntity.class);
-            verify(jpaRepository).save(captor.capture());
-
-            assertThat(captor.getValue())
-                .usingRecursiveComparison()
-                .isEqualTo(userEntity);
-
-            assertNoMoreInteractions();
+            var found = repository.findByUuid(saved.uuid()).orElseThrow();
+            assertThat(found.username()).isEqualTo("new_user");
+            assertThat(found.email()).isEqualTo("new_user@email.com");
+            assertThat(found.password()).isEqualTo("encoded");
+            assertThat(found.enabled()).isTrue();
+            assertThat(found.mustChangePassword()).isTrue();
+            assertThat(roleNames(found)).containsExactly("ROLE_ADMIN_TEST");
+            assertThat(found.createdAt()).isNotNull();
         }
 
         @Test
-        void should_update_an_existing_user() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
-            var existingUserEntity = ConnectorUserTestFixtures.createDefaultUserEntity();
-            var roleEntity = ConnectorUserTestFixtures.createDefaultAdminRoleEntity();
+        void should_update_an_existing_user_and_replace_its_roles() {
+            var oldRole = givenRole("ROLE_OLD");
+            givenRole("ROLE_NEW");
+            var existing = givenUser("before", oldRole);
+            flushAndClear();
 
-            when(roleJpaRepository.findByNameIn(any())).thenReturn(Set.of(roleEntity));
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.of(existingUserEntity));
-            when(jpaRepository.save(any())).thenReturn(userEntity);
+            repository.save(user("after")
+                .uuid(existing.getUuid())
+                .enabled(false)
+                .mustChangePassword(true)
+                .roles(Set.of(ConnectorRole.builder().name("ROLE_NEW").build()))
+                .build());
+            flushAndClear();
 
-            // When
-            var actual = userRepository.save(user);
+            var found = repository.findByUuid(existing.getUuid()).orElseThrow();
+            assertThat(found.username()).isEqualTo("after");
+            assertThat(found.enabled()).isFalse();
+            assertThat(found.mustChangePassword()).isTrue();
+            assertThat(roleNames(found)).containsExactly("ROLE_NEW");
+            assertThat(repository.findByUsername("before")).isEmpty();
+        }
 
-            // Then
-            assertThat(actual)
-                .isNotNull()
-                .usingRecursiveComparison()
-                .isEqualTo(user);
+        @Test
+        void should_ignore_the_roles_that_do_not_exist() {
+            givenRole("ROLE_KNOWN");
+            flushAndClear();
 
-            verify(jpaRepository).findByUuid(uuid);
-            verify(roleJpaRepository).findByNameIn(Set.of("ROLE_ADMIN"));
+            var saved = repository.save(user("someone").roles(Set.of(
+                ConnectorRole.builder().name("ROLE_KNOWN").build(),
+                ConnectorRole.builder().name("ROLE_UNKNOWN").build())).build());
+            flushAndClear();
 
-            var captor = ArgumentCaptor.forClass(ConnectorUserEntity.class);
-            verify(jpaRepository).save(captor.capture());
+            assertThat(roleNames(repository.findByUuid(saved.uuid()).orElseThrow()))
+                .containsExactly("ROLE_KNOWN");
+        }
 
-            assertThat(captor.getValue())
-                .usingRecursiveComparison()
-                .isEqualTo(userEntity);
+        @Test
+        void should_throw_when_the_username_is_already_used() {
+            givenUser("taken");
+            flushAndClear();
 
-            assertNoMoreInteractions();
+            assertThatThrownBy(
+                () -> repository.save(user("taken").email("other@email.com").build())
+            ).isInstanceOf(DataIntegrityViolationException.class);
+        }
+
+        @Test
+        void should_throw_when_the_user_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
     }
 
     @Nested
+    @DisplayName("find by uuid")
     class FindByUuid {
         @Test
-        void should_return_found_user() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+        void should_find_the_user_with_its_roles() {
+            var user = givenUser("someone", givenRole("ROLE_ONE"), givenRole("ROLE_TWO"));
+            flushAndClear();
 
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.of(userEntity));
+            var found = repository.findByUuid(user.getUuid());
 
-            // When
-            var actual = userRepository.findByUuid(uuid);
-
-            // Then
-            assertThat(actual).isPresent().contains(user);
-            verify(jpaRepository).findByUuid(uuid);
-
-            assertNoMoreInteractions();
+            assertThat(found).isPresent();
+            assertThat(roleNames(found.get())).containsExactlyInAnyOrder("ROLE_ONE", "ROLE_TWO");
         }
 
         @Test
-        void should_return_empty_when_user_not_found() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
+        void should_return_empty_when_the_uuid_is_unknown() {
+            assertThat(repository.findByUuid("unknown")).isEmpty();
+        }
 
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.empty());
-
-            // When
-            var actual = userRepository.findByUuid(uuid);
-
-            // Then
-            assertThat(actual).isEmpty();
-            verify(jpaRepository).findByUuid(uuid);
-
-            assertNoMoreInteractions();
+        @Test
+        void should_throw_when_the_uuid_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.findByUuid(null));
         }
     }
 
     @Nested
+    @DisplayName("find by username")
     class FindByUsername {
         @Test
-        void should_return_found_user() {
-            // Given
-            var username = "test_user";
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+        void should_find_the_user_even_when_it_is_disabled() {
+            givenUser("disabled_user", false);
+            flushAndClear();
 
-            when(jpaRepository.findByUsername(any())).thenReturn(Optional.of(userEntity));
-
-            // When
-            var actual = userRepository.findByUsername(username);
-
-            // Then
-            assertThat(actual).isPresent().contains(user);
-            verify(jpaRepository).findByUsername(username);
-
-            assertNoMoreInteractions();
+            assertThat(repository.findByUsername("disabled_user"))
+                .get()
+                .extracting(ConnectorUser::enabled)
+                .isEqualTo(false);
         }
 
         @Test
-        void should_return_empty_when_user_not_found() {
-            // Given
-            var username = "test_user";
+        void should_return_empty_when_the_username_is_unknown() {
+            assertThat(repository.findByUsername("unknown")).isEmpty();
+        }
 
-            when(jpaRepository.findByUsername(any())).thenReturn(Optional.empty());
-
-            // When
-            var actual = userRepository.findByUsername(username);
-
-            // Then
-            assertThat(actual).isEmpty();
-            verify(jpaRepository).findByUsername(username);
-
-            assertNoMoreInteractions();
+        @Test
+        void should_throw_when_the_username_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.findByUsername(null));
         }
     }
 
     @Nested
+    @DisplayName("find by username and active")
     class FindByUsernameAndActive {
         @Test
-        void should_return_found_user() {
-            // Given
-            var username = "test_user";
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+        void should_find_an_enabled_user_when_asking_for_the_enabled_ones() {
+            givenUser("enabled_user", true);
+            flushAndClear();
 
-            when(jpaRepository.findByUsernameAndEnabled(any(), anyBoolean()))
-                .thenReturn(Optional.of(userEntity));
-
-            // When
-            var actual = userRepository.findByUsernameAndActive(username, true);
-
-            // Then
-            assertThat(actual).isPresent().contains(user);
-            verify(jpaRepository).findByUsernameAndEnabled(username, true);
-
-            assertNoMoreInteractions();
+            assertThat(repository.findByUsernameAndActive("enabled_user", true)).isPresent();
+            assertThat(repository.findByUsernameAndActive("enabled_user", false)).isEmpty();
         }
 
         @Test
-        void should_return_empty_when_user_not_found() {
-            // Given
-            var username = "test_user";
+        void should_find_a_disabled_user_only_when_asking_for_the_disabled_ones() {
+            givenUser("disabled_user", false);
+            flushAndClear();
 
-            when(jpaRepository.findByUsernameAndEnabled(any(), anyBoolean()))
-                .thenReturn(Optional.empty());
+            assertThat(repository.findByUsernameAndActive("disabled_user", true)).isEmpty();
+            assertThat(repository.findByUsernameAndActive("disabled_user", false)).isPresent();
+        }
 
-            // When
-            var actual = userRepository.findByUsernameAndActive(username, true);
-
-            // Then
-            assertThat(actual).isEmpty();
-            verify(jpaRepository).findByUsernameAndEnabled(username, true);
-
-            assertNoMoreInteractions();
+        @Test
+        void should_throw_when_the_username_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByUsernameAndActive(null, true));
         }
     }
 
     @Nested
+    @DisplayName("find all users")
     class FindAllUsers {
         @Test
-        void should_return_all_users() {
-            // Given
-            var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+        void should_return_all_the_users() {
+            givenUser("one");
+            givenUser("two", false);
+            flushAndClear();
 
-            when(jpaRepository.findAll()).thenReturn(List.of(userEntity));
-
-            // When
-            var actual = userRepository.findAllUsers();
-
-            // Then
-            assertThat(actual).isNotEmpty().hasSize(1).contains(user);
-            verify(jpaRepository).findAll();
-
-            assertNoMoreInteractions();
+            assertThat(repository.findAllUsers())
+                .extracting(ConnectorUser::username)
+                .contains("one", "two")
+                .hasSize((int) userJpaRepository.count());
         }
     }
 
     @Nested
+    @DisplayName("delete by uuid")
     class DeleteByUuid {
         @Test
-        void should_delete_user_when_found() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
+        void should_delete_the_user_and_its_refresh_tokens() {
+            var user = givenUser("to_delete");
+            var other = givenUser("other");
+            givenRefreshToken(user, "token-deleted", Instant.now().plusSeconds(3600));
+            givenRefreshToken(other, "token-kept", Instant.now().plusSeconds(3600));
+            flushAndClear();
 
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.of(userEntity));
-            when(refreshTokenJpaRepository.deleteByUser_Uuid(any())).thenReturn(1);
+            repository.deleteByUuid(user.getUuid());
+            flushAndClear();
 
-            // When
-            userRepository.deleteByUuid(uuid);
-
-            // Then
-            verify(jpaRepository).findByUuid(uuid);
-            verify(refreshTokenJpaRepository).deleteByUser_Uuid(uuid);
-            verify(jpaRepository).delete(userEntity);
-
-            assertNoMoreInteractions();
+            assertThat(repository.findByUuid(user.getUuid())).isEmpty();
+            assertThat(refreshTokenJpaRepository.findByToken("token-deleted")).isEmpty();
+            assertThat(refreshTokenJpaRepository.findByToken("token-kept")).isPresent();
         }
 
         @Test
-        void should_throw_exception_when_user_not_found() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
+        void should_not_delete_the_roles_of_the_user() {
+            var role = givenRole("ROLE_KEPT");
+            var user = givenUser("to_delete", role);
+            flushAndClear();
 
-            when(jpaRepository.findByUuid(any())).thenReturn(Optional.empty());
+            repository.deleteByUuid(user.getUuid());
+            flushAndClear();
 
-            // When
-            assertThrows(
-                ConnectorUserNotFoundException.class,
-                () -> userRepository.deleteByUuid(uuid)
-            );
+            assertThat(roleJpaRepository.findByUuid(role.getUuid())).isPresent();
+        }
 
-            // Then
-            verify(jpaRepository).findByUuid(uuid);
+        @Test
+        void should_throw_when_the_user_is_unknown() {
+            assertThatThrownBy(() -> repository.deleteByUuid("unknown"))
+                .isInstanceOf(ConnectorUserNotFoundException.class);
+        }
 
-            assertNoMoreInteractions();
+        @Test
+        void should_throw_when_the_uuid_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.deleteByUuid(null));
         }
     }
 
     @Nested
-    class ExistsByUuid {
+    @DisplayName("exists")
+    class Exists {
         @Test
-        void should_return_true_when_user_found() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
+        void should_tell_whether_a_uuid_is_known() {
+            var user = givenUser("someone");
+            flushAndClear();
 
-            when(jpaRepository.existsByUuid(any())).thenReturn(Boolean.TRUE);
-
-            // When
-            var actual = userRepository.existsByUuid(uuid);
-
-            // Then
-            assertThat(actual).isTrue();
-            verify(jpaRepository).existsByUuid(uuid);
-
-            assertNoMoreInteractions();
+            assertThat(repository.existsByUuid(user.getUuid())).isTrue();
+            assertThat(repository.existsByUuid("unknown")).isFalse();
         }
 
         @Test
-        void should_return_false_when_user_not_found() {
-            // Given
-            var uuid = "0ecd850c-3f8e-47a8-b95d-d56d336bb83a";
+        void should_tell_whether_a_username_is_known() {
+            givenUser("someone");
+            flushAndClear();
 
-            when(jpaRepository.existsByUuid(any())).thenReturn(Boolean.FALSE);
-
-            // When
-            var actual = userRepository.existsByUuid(uuid);
-
-            // Then
-            assertThat(actual).isFalse();
-            verify(jpaRepository).existsByUuid(uuid);
-
-            assertNoMoreInteractions();
-        }
-    }
-
-    @Nested
-    class ExistsByUsername {
-        @Test
-        void should_return_true_when_user_found() {
-            // Given
-            var username = "test_user";
-
-            when(jpaRepository.existsByUsername(any())).thenReturn(Boolean.TRUE);
-
-            // When
-            var actual = userRepository.existsByUsername(username);
-
-            // Then
-            assertThat(actual).isTrue();
-            verify(jpaRepository).existsByUsername(username);
-
-            assertNoMoreInteractions();
+            assertThat(repository.existsByUsername("someone")).isTrue();
+            assertThat(repository.existsByUsername("unknown")).isFalse();
         }
 
         @Test
-        void should_return_false_when_user_not_found() {
-            // Given
-            var username = "test_user";
+        void should_tell_whether_an_email_is_known() {
+            givenUser("someone");
+            flushAndClear();
 
-            when(jpaRepository.existsByUsername(any())).thenReturn(Boolean.FALSE);
-
-            // When
-            var actual = userRepository.existsByUsername(username);
-
-            // Then
-            assertThat(actual).isFalse();
-            verify(jpaRepository).existsByUsername(username);
-
-            assertNoMoreInteractions();
-        }
-    }
-
-    @Nested
-    class ExistsByEmail {
-        @Test
-        void should_return_true_when_user_found() {
-            // Given
-            var email = "test_user@email.com";
-
-            when(jpaRepository.existsByEmail(any())).thenReturn(Boolean.TRUE);
-
-            // When
-            var actual = userRepository.existsByEmail(email);
-
-            // Then
-            assertThat(actual).isTrue();
-            verify(jpaRepository).existsByEmail(email);
-
-            assertNoMoreInteractions();
+            assertThat(repository.existsByEmail("someone@email.com")).isTrue();
+            assertThat(repository.existsByEmail("unknown@email.com")).isFalse();
         }
 
         @Test
-        void should_return_false_when_user_not_found() {
-            // Given
-            var email = "test_user@email.com";
+        void should_not_count_the_excluded_user_when_checking_a_username() {
+            var user = givenUser("someone");
+            var other = givenUser("other");
+            flushAndClear();
 
-            when(jpaRepository.existsByEmail(any())).thenReturn(Boolean.FALSE);
+            assertThat(repository.existsByUsernameAndUuidNot("someone", user.getUuid()))
+                .isFalse();
+            assertThat(repository.existsByUsernameAndUuidNot("someone", other.getUuid()))
+                .isTrue();
+            assertThat(repository.existsByUsernameAndUuidNot("unknown", other.getUuid()))
+                .isFalse();
+        }
 
-            // When
-            var actual = userRepository.existsByEmail(email);
+        @Test
+        void should_not_count_the_excluded_user_when_checking_an_email() {
+            var user = givenUser("someone");
+            var other = givenUser("other");
+            flushAndClear();
 
-            // Then
-            assertThat(actual).isFalse();
-            verify(jpaRepository).existsByEmail(email);
+            assertThat(repository.existsByEmailAndUuidNot("someone@email.com", user.getUuid()))
+                .isFalse();
+            assertThat(repository.existsByEmailAndUuidNot("someone@email.com", other.getUuid()))
+                .isTrue();
+            assertThat(repository.existsByEmailAndUuidNot("unknown@email.com", other.getUuid()))
+                .isFalse();
+        }
 
-            assertNoMoreInteractions();
+        @Test
+        void should_throw_when_an_argument_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.existsByUuid(null));
+            assertThatNullPointerException().isThrownBy(() -> repository.existsByUsername(null));
+            assertThatNullPointerException().isThrownBy(() -> repository.existsByEmail(null));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.existsByUsernameAndUuidNot(null, "uuid"));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.existsByUsernameAndUuidNot("username", null));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.existsByEmailAndUuidNot(null, "uuid"));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.existsByEmailAndUuidNot("email", null));
         }
     }
 
     @Nested
-    class ExistsByUsernameAndUuidNot {
-        @Test
-        void should_return_true_when_user_found() {
-            // Given
-            var username = "test_user";
-            var uuid = "uuid";
-
-            when(jpaRepository.existsByUsernameAndUuidNot(any(), any()))
-                .thenReturn(Boolean.TRUE);
-
-            // When
-            var actual = userRepository.existsByUsernameAndUuidNot(username, uuid);
-
-            // Then
-            assertThat(actual).isTrue();
-            verify(jpaRepository).existsByUsernameAndUuidNot(username, uuid);
-
-            assertNoMoreInteractions();
-        }
-
-        @Test
-        void should_return_false_when_user_not_found() {
-            // Given
-            var username = "test_user";
-            var uuid = "uuid";
-
-            when(jpaRepository.existsByUsernameAndUuidNot(any(), any()))
-                .thenReturn(Boolean.FALSE);
-
-            // When
-            var actual = userRepository.existsByUsernameAndUuidNot(username, uuid);
-
-            // Then
-            assertThat(actual).isFalse();
-            verify(jpaRepository).existsByUsernameAndUuidNot(username, uuid);
-
-            assertNoMoreInteractions();
-        }
-    }
-
-    @Nested
-    class ExistsByEmailAndUuidNot {
-        @Test
-        void should_return_true_when_user_found() {
-            // Given
-            var email = "test_user@email.com";
-            var uuid = "uuid";
-
-            when(jpaRepository.existsByEmailAndUuidNot(any(), any()))
-                .thenReturn(Boolean.TRUE);
-
-            // When
-            var actual = userRepository.existsByEmailAndUuidNot(email, uuid);
-
-            // Then
-            assertThat(actual).isTrue();
-            verify(jpaRepository).existsByEmailAndUuidNot(email, uuid);
-
-            assertNoMoreInteractions();
-        }
-
-        @Test
-        void should_return_false_when_user_not_found() {
-            // Given
-            var email = "test_user@email.com";
-            var uuid = "uuid";
-
-            when(jpaRepository.existsByEmailAndUuidNot(any(), any()))
-                .thenReturn(Boolean.FALSE);
-
-            // When
-            var actual = userRepository.existsByEmailAndUuidNot(email, uuid);
-
-            // Then
-            assertThat(actual).isFalse();
-            verify(jpaRepository).existsByEmailAndUuidNot(email, uuid);
-
-            assertNoMoreInteractions();
-        }
-    }
-
-    @Nested
+    @DisplayName("find the enabled users of a role for update")
     class FindEnabledByRoleNameForUpdate {
         @Test
-        void should_return_the_enabled_users_of_the_role() {
-            var userEntity = ConnectorUserTestFixtures.createDefaultUserWithRolesEntity();
-            when(jpaRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN"))
-                .thenReturn(List.of(userEntity));
+        void should_return_only_the_enabled_users_holding_the_role() {
+            var admin = givenRole("ROLE_ADMIN_TEST");
+            var other = givenRole("ROLE_OTHER");
+            givenUser("enabled_admin", admin);
+            givenUser("disabled_admin", false, admin);
+            givenUser("enabled_other", other);
+            givenUser("both", admin, other);
+            flushAndClear();
 
-            var users = userRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN");
-
-            assertThat(users).hasSize(1);
-            assertThat(users.getFirst().uuid()).isEqualTo(userEntity.getUuid());
-            verify(jpaRepository).findEnabledByRoleNameForUpdate("ROLE_ADMIN");
-            assertNoMoreInteractions();
+            assertThat(repository.findEnabledByRoleNameForUpdate("ROLE_ADMIN_TEST"))
+                .extracting(ConnectorUser::username)
+                .containsExactlyInAnyOrder("enabled_admin", "both");
         }
 
         @Test
-        void should_return_an_empty_list_when_no_user_has_the_role() {
-            when(jpaRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN"))
-                .thenReturn(List.of());
+        void should_return_an_empty_list_when_no_user_holds_the_role() {
+            givenRole("ROLE_EMPTY");
+            flushAndClear();
 
-            assertThat(userRepository.findEnabledByRoleNameForUpdate("ROLE_ADMIN")).isEmpty();
+            assertThat(repository.findEnabledByRoleNameForUpdate("ROLE_EMPTY")).isEmpty();
+            assertThat(repository.findEnabledByRoleNameForUpdate("ROLE_UNKNOWN")).isEmpty();
         }
 
         @Test
         void should_throw_when_the_role_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> userRepository.findEnabledByRoleNameForUpdate(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findEnabledByRoleNameForUpdate(null));
         }
     }
 }

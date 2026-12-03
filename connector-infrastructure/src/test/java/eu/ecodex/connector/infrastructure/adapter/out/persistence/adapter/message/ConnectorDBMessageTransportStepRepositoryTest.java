@@ -10,11 +10,14 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -23,16 +26,21 @@ import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransp
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStepStatus;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAs4Properties;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithTransportStepData;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @SuppressWarnings("DataFlowIssue")
 @DisplayName("ConnectorDBMessageTransportStepRepository")
@@ -47,6 +55,10 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
     @Autowired
     private ConnectorMessageTransportStepRepository repository;
+
+    private static Arguments npe(String call, Consumer<ConnectorMessageTransportStepRepository> consumer) {
+        return arguments(call, consumer);
+    }
 
     private ConnectorMessageTransportStep generateTransportStep() {
         return generateTransportStep(null);
@@ -70,66 +82,29 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
             .build();
     }
 
-    /**
-     * Reference data plus a seeded message and its AS4 properties.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-    })
-    private @interface WithMessageData {
-    }
-
-    /**
-     * Message data plus seeded transport steps and their statuses.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/message-transport-step.sql",
-        "classpath:sql/message-transport-step-statuses.sql",
-    })
-    private @interface WithTransportStepData {
-    }
-
     @Nested
     @DisplayName("save a transport step")
     class Save {
         @Test
         void should_throw_when_the_transport_step_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_create_a_new_transport_step() {
             var transportStep = repository.save(generateTransportStep());
+            flushAndClear();
 
             assertThat(transportStep).isNotNull();
             assertThat(transportStep.identifier()).isEqualTo(STEP_IDENTIFIER);
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_persist_the_transport_step_fields() {
             var transportStep = repository.save(generateTransportStep());
+            flushAndClear();
 
             assertThat(transportStep.numberOfAttempts()).isEqualTo(0);
             assertThat(transportStep.linkPartnerName()).isEqualTo("default_test_backend");
@@ -138,9 +113,10 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_persist_the_transported_message() {
             var transportStep = repository.save(generateTransportStep());
+            flushAndClear();
 
             assertThat(transportStep.transportedMessage())
                 .isNotNull()
@@ -148,9 +124,10 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_record_the_initial_status_in_the_status_history() {
             var transportStep = repository.save(generateTransportStep());
+            flushAndClear();
 
             assertThat(transportStep.statuses())
                 .extracting(ConnectorMessageTransportStepStatus::status)
@@ -158,9 +135,10 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_make_the_saved_transport_step_findable_by_identifier() {
             repository.save(generateTransportStep());
+            flushAndClear();
 
             var found = repository.findByIdentifier(STEP_IDENTIFIER);
 
@@ -172,42 +150,30 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     @Nested
     @DisplayName("update a transport step")
     class Update {
-        @Test
-        void should_throw_when_the_transport_step_status_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.update(STEP_IDENTIFIER, null, 2)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageTransportStepRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.update(null, ConnectorMessageTransportStatus.DELIVERED, 2)
-            );
-        }
-
-        @Test
-        void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.update(null, null, 1)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("update(STEP_IDENTIFIER, null, 2)",
+                    repo -> repo.update(STEP_IDENTIFIER, null, 2)),
+                npe("update(null, ConnectorMessageTransportStatus.DELIVERED, 2)",
+                    repo -> repo.update(null, ConnectorMessageTransportStatus.DELIVERED, 2)),
+                npe("update(null, null, 1)", repo -> repo.update(null, null, 1))
             );
         }
 
         @Test
         void should_throw_when_no_transport_step_matches_the_identifier() {
-            var exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> repository.update(
-                    "unknown-identifier",
-                    ConnectorMessageTransportStatus.PULLED,
-                    1
-                )
-            );
-
-            assertThat(exception.getMessage()).contains("unknown-identifier");
+            assertThatThrownBy(() -> repository.update(
+                "unknown-identifier", ConnectorMessageTransportStatus.PULLED, 1))
+                .isInstanceOf(ConnectorMessageTransportStepNotFoundException.class)
+                .hasMessageContaining("unknown-identifier");
         }
 
         @Test
@@ -218,6 +184,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 ConnectorMessageTransportStatus.PULLED,
                 2
             );
+            flushAndClear();
 
             assertThat(updatedStep).isNotNull();
             assertThat(updatedStep.identifier()).isEqualTo(STEP_IDENTIFIER);
@@ -232,6 +199,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 ConnectorMessageTransportStatus.PULLED,
                 2
             );
+            flushAndClear();
 
             assertThat(updatedStep.status()).isEqualTo(ConnectorMessageTransportStatus.PULLED);
             assertThat(updatedStep.numberOfAttempts()).isEqualTo(2);
@@ -245,6 +213,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 ConnectorMessageTransportStatus.PULLED,
                 2
             );
+            flushAndClear();
 
             assertThat(updatedStep.statuses())
                 .extracting(ConnectorMessageTransportStepStatus::status)
@@ -257,32 +226,27 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     class UpdateRemoteSystemIdentifier {
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateRemoteSystemIdentifier(null, "remote-id")
-            );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateRemoteSystemIdentifier(STEP_IDENTIFIER, null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateRemoteSystemIdentifier(null, "remote-id"));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateRemoteSystemIdentifier(STEP_IDENTIFIER, null));
         }
 
         @Test
         void should_throw_when_no_transport_step_matches_the_identifier() {
-            var exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> repository.updateRemoteSystemIdentifier("unknown-identifier", "remote-id")
-            );
-
-            assertThat(exception.getMessage()).contains("unknown-identifier");
+            assertThatThrownBy(
+                () -> repository.updateRemoteSystemIdentifier("unknown-identifier", "remote-id"))
+                .isInstanceOf(ConnectorMessageTransportStepNotFoundException.class)
+                .hasMessageContaining("unknown-identifier");
         }
 
         @Test
         @WithTransportStepData
         void should_set_the_remote_system_identifier_and_keep_the_rest() {
-            var before = repository.findByIdentifier(STEP_IDENTIFIER);
+            final var before = repository.findByIdentifier(STEP_IDENTIFIER);
 
             repository.updateRemoteSystemIdentifier(STEP_IDENTIFIER, "backend-assigned-id");
+            flushAndClear();
 
             var after = repository.findByIdentifier(STEP_IDENTIFIER);
             assertThat(after.remoteSystemIdentifier()).isEqualTo("backend-assigned-id");
@@ -296,27 +260,21 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     @Nested
     @DisplayName("update the status")
     class UpdateStatus {
-        @Test
-        void should_throw_when_the_identifiers_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateStatus(null, ConnectorMessageTransportStatus.PULLED)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageTransportStepRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_throw_when_the_status_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateStatus(List.of(PENDING_STEP_IDENTIFIER), null)
-            );
-        }
-
-        @Test
-        void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateStatus(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateStatus(null, ConnectorMessageTransportStatus.PULLED)",
+                    repo -> repo.updateStatus(null, ConnectorMessageTransportStatus.PULLED)),
+                npe("updateStatus(List.of(PENDING_STEP_IDENTIFIER), null)",
+                    repo -> repo.updateStatus(List.of(PENDING_STEP_IDENTIFIER), null)),
+                npe("updateStatus(null, null)", repo -> repo.updateStatus(null, null))
             );
         }
 
@@ -327,6 +285,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 List.of(PENDING_STEP_IDENTIFIER),
                 ConnectorMessageTransportStatus.PULLED
             );
+            flushAndClear();
 
             var updatedTransportStep = repository.findByIdentifier(PENDING_STEP_IDENTIFIER);
 
@@ -345,6 +304,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
                 List.of(PENDING_STEP_IDENTIFIER),
                 ConnectorMessageTransportStatus.PULLED
             );
+            flushAndClear();
 
             var statusAfter = repository.findByIdentifier(STEP_IDENTIFIER).status();
             assertThat(statusAfter).isEqualTo(statusBefore);
@@ -374,10 +334,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findByIdentifier(null));
         }
     }
 
@@ -404,10 +361,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByStepOrMessageOrRemoteSystemIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByStepOrMessageOrRemoteSystemIdentifier(null));
         }
     }
 
@@ -434,10 +389,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByTransportedMessageIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByTransportedMessageIdentifier(null));
         }
     }
 
@@ -446,10 +399,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     class FindPendingMessagesIds {
         @Test
         void should_throw_when_the_backend_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findReadyToDownloadTransportSteps(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findReadyToDownloadTransportSteps(null));
         }
 
         @Test
@@ -485,10 +436,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     class FindReadyToDownloadTransportStepsIds {
         @Test
         void should_throw_when_the_backend_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findReadyToDownloadTransportStepsIds(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findReadyToDownloadTransportStepsIds(null));
         }
 
         @Test
@@ -517,12 +466,14 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
     @DisplayName("delete by transported message identifier")
     class DeleteByTransportedMessageIdentifier {
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_delete_the_transport_steps_of_the_message() {
             repository.save(generateTransportStep(MESSAGE_IDENTIFIER));
+            flushAndClear();
             assertThat(repository.findByIdentifier(STEP_IDENTIFIER)).isNotNull();
 
             repository.deleteByTransportedMessageIdentifier(MESSAGE_IDENTIFIER);
+            flushAndClear();
 
             assertThat(repository.findByIdentifier(STEP_IDENTIFIER)).isNull();
         }
@@ -530,17 +481,14 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
         @Test
         @WithTransportStepData
         void should_not_fail_when_the_message_has_no_transport_steps() {
-            assertDoesNotThrow(
-                () -> repository.deleteByTransportedMessageIdentifier("unknown-message")
-            );
+            assertThatCode(() -> repository.deleteByTransportedMessageIdentifier("unknown-message"))
+                .doesNotThrowAnyException();
         }
 
         @Test
         void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.deleteByTransportedMessageIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.deleteByTransportedMessageIdentifier(null));
         }
     }
 
@@ -563,10 +511,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifierForUpdate(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByIdentifierForUpdate(null));
         }
     }
 
@@ -589,10 +535,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByTransportedMessageIdentifierForUpdate(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByTransportedMessageIdentifierForUpdate(null));
         }
     }
 
@@ -641,10 +585,8 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByStepOrMessageOrRemoteSystemIdentifierForUpdate(null));
         }
     }
 
@@ -709,6 +651,68 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
 
             assertThat(result.content()).isEmpty();
             assertThat(result.totalElements()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("when the stored transported message cannot be read (the step is returned as null)")
+    class WhenTheStoredMessageIsInvalid {
+        private void storeTransportedMessage(String json) {
+            jdbcTemplate.update(
+                "UPDATE connector_message_transport_steps SET transported_message = ?"
+                    + " WHERE identifier = ?",
+                json, STEP_IDENTIFIER);
+            flushAndClear();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"not json", "{}", "{\"businessContent\": null}"})
+        @WithTransportStepData
+        void should_return_null_instead_of_failing(String json) {
+            storeTransportedMessage(json);
+
+            assertThat(repository.findByIdentifier(STEP_IDENTIFIER)).isNull();
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_return_null_when_looking_the_transport_step_up_for_update() {
+            storeTransportedMessage("not json");
+
+            assertThat(repository.findByIdentifierForUpdate(STEP_IDENTIFIER)).isNull();
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_not_fail_when_listing_but_return_null_for_the_unreadable_step() {
+            storeTransportedMessage("not json");
+
+            var result = repository.findAll(
+                ConnectorTransportStepsListFilter.builder()
+                    .pageRequest(ConnectorPageRequest.builder().page(0).size(20).build())
+                    .build());
+
+            assertThat(result.content()).containsNull();
+            assertThat(result.content()).filteredOn(Objects::nonNull).isNotEmpty();
+        }
+
+        @Test
+        @WithTransportStepData
+        void should_leave_the_other_transport_steps_readable() {
+            storeTransportedMessage("not json");
+
+            assertThat(repository.findByIdentifier(PENDING_STEP_IDENTIFIER)).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("when the database refuses the transport step")
+    class WhenTheDatabaseRefusesTheStep {
+        @Test
+        @WithTransportStepData
+        void should_throw_when_the_identifier_is_already_used() {
+            assertThatThrownBy(() -> repository.save(generateTransportStep(MESSAGE_IDENTIFIER)))
+                .isInstanceOf(DataIntegrityViolationException.class);
         }
     }
 }

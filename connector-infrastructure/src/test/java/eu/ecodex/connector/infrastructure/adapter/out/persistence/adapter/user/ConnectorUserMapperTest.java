@@ -11,22 +11,19 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorRoleEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorUserEntity;
-import java.time.Instant;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings("ALL")
 @DisplayName("ConnectorUserMapper")
 class ConnectorUserMapperTest {
-    private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
-    private static final Instant UPDATED_AT = Instant.parse("2026-02-01T10:00:00Z");
-
     private ConnectorRoleEntity roleEntity() {
         var role = new ConnectorRoleEntity();
         role.setUuid("role-uuid");
@@ -91,7 +88,7 @@ class ConnectorUserMapperTest {
 
         @Test
         void should_throw_when_the_entity_is_null() {
-            assertThrows(NullPointerException.class, () -> ConnectorUserMapper.toDomain(null));
+            assertThatNullPointerException().isThrownBy(() -> ConnectorUserMapper.toDomain(null));
         }
     }
 
@@ -116,10 +113,8 @@ class ConnectorUserMapperTest {
 
         @Test
         void should_throw_when_the_entity_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> ConnectorUserMapper.toDomainRoles(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> ConnectorUserMapper.toDomainRoles(null));
         }
     }
 }

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import eu.ecodex.connector.BusinessDomainTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorBusinessDomainRepository;
@@ -59,6 +59,7 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
             var domain = BusinessDomainTestFixtures.createDefaultBusinessDomain();
 
             var savedDomain = repository.save(domain);
+            flushAndClear();
 
             assertThat(savedDomain).isNotNull();
             assertThat(domain.uuid()).isNull();
@@ -76,6 +77,7 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
             var domain = domainWithIdentifier("disabled_domain", false);
 
             var savedDomain = repository.save(domain);
+            flushAndClear();
 
             assertThat(savedDomain.enabled()).isFalse();
             assertThat(savedDomain.identifier().messageLaneIdentifier())
@@ -85,17 +87,16 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
         @Test
         void should_save_several_business_domains() {
             repository.save(domainWithIdentifier("first_domain", true));
+            flushAndClear();
             repository.save(domainWithIdentifier("second_domain", true));
+            flushAndClear();
 
             assertThat(repository.findAll()).hasSize(2);
         }
 
         @Test
         void should_throw_when_the_business_domain_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
     }
 
@@ -106,6 +107,7 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
         void should_find_the_business_domain() {
             var domain = BusinessDomainTestFixtures.createDefaultBusinessDomain();
             repository.save(domain);
+            flushAndClear();
 
             var foundDomain = repository.findByIdentifier(domain.identifier());
 
@@ -123,7 +125,9 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
             var first = domainWithIdentifier("first_domain", true);
             var second = domainWithIdentifier("second_domain", false);
             repository.save(first);
+            flushAndClear();
             repository.save(second);
+            flushAndClear();
 
             var foundDomain = repository.findByIdentifier(second.identifier());
 
@@ -143,10 +147,7 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findByIdentifier(null));
         }
     }
 
@@ -157,6 +158,7 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
         void should_return_all_the_business_domains() {
             var domain = BusinessDomainTestFixtures.createDefaultBusinessDomain();
             repository.save(domain);
+            flushAndClear();
 
             var domains = repository.findAll();
 
@@ -174,8 +176,11 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
         @Test
         void should_return_the_business_domains_sorted_by_identifier_ascending() {
             repository.save(domainWithIdentifier("b_domain", true));
+            flushAndClear();
             repository.save(domainWithIdentifier("c_domain", true));
+            flushAndClear();
             repository.save(domainWithIdentifier("a_domain", true));
+            flushAndClear();
 
             var identifiers = repository.findAll()
                                         .stream()
@@ -233,10 +238,8 @@ public class ConnectorDBBusinessDomainRepositoryTest extends AbstractRepositoryT
 
         @Test
         void should_throw_when_the_business_domain_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> ConnectorDBBusinessDomainRepository.toEntity(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> ConnectorDBBusinessDomainRepository.toEntity(null));
         }
     }
 }

@@ -10,8 +10,9 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -22,55 +23,38 @@ import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeSer
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithProcessingModeData;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithServiceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.pmode.ConnectorProcessingModeEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.pmode.ConnectorProcessingModeServiceJpaRepository;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorServiceRepository")
 @SuppressWarnings({"checkstyle:MissingJavadocType", "DataFlowIssue", "checkstyle:LineLength"})
 public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepositoryTest {
     private static final ConnectorBusinessDomainIdentifier DEFAULT_BUSINESS_DOMAIN =
         BusinessDomainIdentifierTestFixtures.createDefaultBusinessDomainIdentifier();
+
     @Autowired
     private ConnectorProcessingModeServiceRepository repository;
+
+    private static Arguments npe(String call, Consumer<ConnectorProcessingModeServiceRepository> consumer) {
+        return arguments(call, consumer);
+    }
+
     @MockitoSpyBean
     private ConnectorProcessingModeServiceJpaRepository jpaRepository;
-
-    /**
-     * Reference data (business domain + processing mode), without services.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-    })
-    private @interface WithProcessingModeData {
-    }
-
-    /**
-     * Reference data plus seeded services.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-service.sql",
-    })
-    private @interface WithServiceData {
-    }
 
     @Nested
     @DisplayName("save all")
@@ -81,6 +65,7 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
             var service = ServiceTestFixtures.createService();
 
             var savedServices = repository.saveAll(List.of(service), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedServices).isNotNull();
             assertThat(savedServices).hasSize(1);
@@ -94,6 +79,7 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
             var service = ServiceTestFixtures.createService();
 
             var savedServices = repository.saveAll(List.of(service), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedServices)
                 .usingRecursiveComparison()
@@ -105,6 +91,7 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
         void should_make_the_saved_service_findable_by_name() {
             var service = ServiceTestFixtures.createService();
             repository.saveAll(List.of(service), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             var found = repository.findByNameAndBusinessDomain(
                 service.name(), DEFAULT_BUSINESS_DOMAIN
@@ -118,31 +105,26 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
         @WithProcessingModeData
         void should_return_an_empty_list_when_there_are_no_services_to_save() {
             var savedServices = repository.saveAll(List.of(), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedServices).isEmpty();
         }
 
-        @Test
-        void should_fail_when_the_services_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(null, DEFAULT_BUSINESS_DOMAIN)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModeServiceRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(List.of(ServiceTestFixtures.createService()), null)
-            );
-        }
-
-        @Test
-        void should_fail_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("saveAll(null, DEFAULT_BUSINESS_DOMAIN)",
+                    repo -> repo.saveAll(null, DEFAULT_BUSINESS_DOMAIN)),
+                npe("saveAll(List.of(ServiceTestFixtures.createService()), null)",
+                    repo -> repo.saveAll(List.of(ServiceTestFixtures.createService()), null)),
+                npe("saveAll(null, null)", repo -> repo.saveAll(null, null))
             );
         }
     }
@@ -178,27 +160,22 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
             assertThat(service).isNull();
         }
 
-        @Test
-        void should_fail_when_the_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByNameAndBusinessDomain(null, DEFAULT_BUSINESS_DOMAIN)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModeServiceRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByNameAndBusinessDomain("Connector-TEST", null)
-            );
-        }
-
-        @Test
-        void should_fail_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByNameAndBusinessDomain(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("findByNameAndBusinessDomain(null, DEFAULT_BUSINESS_DOMAIN)",
+                    repo -> repo.findByNameAndBusinessDomain(null, DEFAULT_BUSINESS_DOMAIN)),
+                npe("findByNameAndBusinessDomain(\"Connector-TEST\", null)",
+                    repo -> repo.findByNameAndBusinessDomain("Connector-TEST", null)),
+                npe("findByNameAndBusinessDomain(null, null)",
+                    repo -> repo.findByNameAndBusinessDomain(null, null))
             );
         }
     }
@@ -236,10 +213,8 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
 
         @Test
         void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findAllByBusinessDomainIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findAllByBusinessDomainIdentifier(null));
         }
     }
 

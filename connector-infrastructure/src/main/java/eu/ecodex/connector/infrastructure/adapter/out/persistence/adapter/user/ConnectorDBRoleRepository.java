@@ -77,6 +77,7 @@ public class ConnectorDBRoleRepository implements ConnectorRoleRepository {
     public void deleteByUuid(@NonNull String identifier) {
         try {
             jpaRepository.deleteByUuid(identifier);
+            jpaRepository.flush();
         } catch (DataIntegrityViolationException e) {
             throw new ConnectorRoleReferencedException(e.getMessage());
         }

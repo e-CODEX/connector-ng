@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -180,7 +181,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorBusinessMessage updateGatewayName(
         @NonNull String identifier,
         @NonNull String name) {
-        var message = this.messageJpaRepository.findByIdentifier(identifier);
+        var message = findRequired(identifier);
         message.setGatewayName(name);
         var updated = this.messageJpaRepository.save(message);
 
@@ -192,7 +193,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorBusinessMessage updateBackendName(
         @NonNull String identifier,
         @NonNull String name) {
-        var message = this.messageJpaRepository.findByIdentifier(identifier);
+        var message = findRequired(identifier);
         message.setBackendName(name);
         var updated = this.messageJpaRepository.save(message);
 
@@ -205,6 +206,10 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
         @NonNull String identifier,
         @NonNull String ebmsIdentifier) {
         var as4Properties = as4PropertiesJpaRepository.findByMessageIdentifier(identifier);
+
+        if (as4Properties == null) {
+            throw notFound(identifier);
+        }
         // TODO if the value is <> null, dont update an raise an exception
         as4Properties.setEbmsMessageIdentifier(ebmsIdentifier);
         var updated = as4PropertiesJpaRepository.save(as4Properties);
@@ -217,7 +222,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorBusinessMessage updateBackendIdentifier(
         @NonNull String identifier,
         @NonNull String backendIdentifier) {
-        var message = this.messageJpaRepository.findByIdentifier(identifier);
+        var message = findRequired(identifier);
         message.setBackendMessageIdentifier(backendIdentifier);
         var updated = this.messageJpaRepository.save(message);
 
@@ -228,7 +233,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorBusinessMessage updateStatus(
         @NonNull String identifier,
         @NonNull ConnectorBusinessMessageStatus status) {
-        var message = this.messageJpaRepository.findByIdentifier(identifier);
+        var message = findRequired(identifier);
         message.setStatus(status);
         var updated = this.messageJpaRepository.save(message);
 
@@ -239,9 +244,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     public ConnectorPageResult<ConnectorBusinessMessage> findAll(
         @NonNull @Nonnull ConnectorMessagesListFilter filter) {
         var pageable = paginationMapper.toPageable(filter.pageRequest());
-
         var specification = MessageSpecification.withFilters(filter);
-
         var messages = messageJpaRepository.findAll(specification, pageable).map(this::toDomain);
 
         return paginationMapper.toPageResult(messages);
@@ -318,7 +321,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     @Override
     @Transactional
     public ConnectorBusinessMessage setAsRejected(@NonNull String identifier) {
-        var foundMessage = this.messageJpaRepository.findByIdentifier(identifier);
+        var foundMessage = findRequired(identifier);
         foundMessage.setRejectedAt(Instant.now());
         foundMessage.setStatus(ConnectorBusinessMessageStatus.REJECTED);
         var updatedMessage = this.messageJpaRepository.save(foundMessage);
@@ -329,7 +332,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     @Override
     @Transactional
     public ConnectorBusinessMessage setAsConfirmed(@NonNull String identifier) {
-        var foundMessage = this.messageJpaRepository.findByIdentifier(identifier);
+        var foundMessage = findRequired(identifier);
         foundMessage.setConfirmedAt(Instant.now());
         foundMessage.setStatus(ConnectorBusinessMessageStatus.CONFIRMED);
         var updatedMessage = this.messageJpaRepository.save(foundMessage);
@@ -346,7 +349,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     @Override
     @Transactional
     public ConnectorBusinessMessage setDeliveredToLinkPartnerAt(@NonNull String identifier) {
-        var foundMessage = this.messageJpaRepository.findByIdentifier(identifier);
+        var foundMessage = findRequired(identifier);
         foundMessage.setDeliveredToLinkPartnerAt(Instant.now());
         var updatedMessage = this.messageJpaRepository.save(foundMessage);
 
@@ -360,6 +363,19 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
         this.messageBusinessContentRepository.deleteByMessageIdentifier(identifier);
         this.as4PropertiesJpaRepository.deleteByMessageIdentifier(identifier);
         this.messageJpaRepository.deleteByIdentifier(identifier);
+    }
+
+    private ConnectorMessageEntity findRequired(String identifier) {
+        var message = this.messageJpaRepository.findByIdentifier(identifier);
+        if (message == null) {
+            throw notFound(identifier);
+        }
+        return message;
+    }
+
+    private ConnectorMessageNotFoundException notFound(String identifier) {
+        return new ConnectorMessageNotFoundException(
+            "No message found for identifier: " + identifier);
     }
 
     private ConnectorMessageEntity toEntity(ConnectorBusinessMessage message) {

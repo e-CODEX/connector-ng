@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.api.message.ConnectorCleanupUnresolvedMessages;
 import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -42,6 +43,8 @@ public interface ConnectorMessageRepository {
      * @param name       the new gateway name (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage updateGatewayName(@Nonnull String identifier, @Nonnull String name);
 
@@ -52,6 +55,8 @@ public interface ConnectorMessageRepository {
      * @param name       the new backend name (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage updateBackendName(@Nonnull String identifier, @Nonnull String name);
 
@@ -62,6 +67,8 @@ public interface ConnectorMessageRepository {
      * @param ebmsIdentifier the new ebMS message identifier (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage updateEbmsIdentifier(
         @Nonnull String identifier,
@@ -74,6 +81,8 @@ public interface ConnectorMessageRepository {
      * @param backendIdentifier the new backend message identifier (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage updateBackendIdentifier(
         @Nonnull String identifier,
@@ -87,6 +96,8 @@ public interface ConnectorMessageRepository {
      *                   null)
      *
      * @return the updated {@link ConnectorBusinessMessage}, reflecting the new status
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage updateStatus(
         @Nonnull String identifier,
@@ -181,6 +192,8 @@ public interface ConnectorMessageRepository {
      * @param identifier the unique identifier of the message to mark (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}, reflecting the rejected status
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage setAsRejected(@Nonnull String identifier);
 
@@ -190,6 +203,8 @@ public interface ConnectorMessageRepository {
      * @param identifier the unique identifier of the message to mark (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}, reflecting the confirmed status
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage setAsConfirmed(@Nonnull String identifier);
 
@@ -213,6 +228,8 @@ public interface ConnectorMessageRepository {
      * @param identifier the unique identifier of the message (must not be null)
      *
      * @return the updated {@link ConnectorBusinessMessage}
+     *
+     * @throws ConnectorMessageNotFoundException if no message has the identifier
      */
     ConnectorBusinessMessage setDeliveredToLinkPartnerAt(@Nonnull String identifier);
 

@@ -10,8 +10,9 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.ProcessingModeTestFixtures;
@@ -20,15 +21,18 @@ import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainId
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithBusinessDomain;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithPartyAndActionData;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithProcessingModeData;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorProcessingModeRepository")
 @SuppressWarnings({"checkstyle:MissingJavadocType", "checkstyle:LineLength", "DataFlowIssue"})
@@ -36,33 +40,12 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
     private static final String PROCESSING_MODE_UUID = "4f10aed9-2e5f-4780-87f7-5fe1070d5ccf";
     private static final ConnectorBusinessDomainIdentifier DEFAULT_BUSINESS_DOMAIN =
         BusinessDomainIdentifierTestFixtures.createDefaultBusinessDomainIdentifier();
+
     @Autowired
     private ConnectorProcessingModeRepository repository;
 
-    /**
-     * Reference data plus a seeded processing mode.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-    })
-    private @interface WithProcessingModeData {
-    }
-
-    /**
-     * Reference data plus a seeded processing mode with its parties and actions.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-action.sql",
-    })
-    private @interface WithPartiesAndActionData {
+    private static Arguments npe(String call, Consumer<ConnectorProcessingModeRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     /**
@@ -82,25 +65,27 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
     @DisplayName("save a processing mode")
     class Save {
         @Test
-        @Sql("classpath:sql/business-domain.sql")
+        @WithBusinessDomain
         void should_save_the_processing_mode() {
             var processingMode = ProcessingModeTestFixtures.createWithBusinessDomain();
 
             var savedProcessingMode = repository.save(
                 processingMode, processingMode.businessDomain().identifier()
             );
+            flushAndClear();
 
             assertThat(savedProcessingMode).isNotNull();
         }
 
         @Test
-        @Sql("classpath:sql/business-domain.sql")
+        @WithBusinessDomain
         void should_persist_the_processing_mode_fields() {
             var processingMode = ProcessingModeTestFixtures.createWithBusinessDomain();
 
             var savedProcessingMode = repository.save(
                 processingMode, processingMode.businessDomain().identifier()
             );
+            flushAndClear();
 
             assertThat(savedProcessingMode.description()).isEqualTo(processingMode.description());
             assertThat(savedProcessingMode.content()).isEqualTo(processingMode.content());
@@ -108,13 +93,14 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
         }
 
         @Test
-        @Sql("classpath:sql/business-domain.sql")
+        @WithBusinessDomain
         void should_persist_the_truststore() {
             var processingMode = ProcessingModeTestFixtures.createWithBusinessDomain();
 
             var savedProcessingMode = repository.save(
                 processingMode, processingMode.businessDomain().identifier()
             );
+            flushAndClear();
 
             assertThat(savedProcessingMode.truststore())
                 .usingRecursiveComparison()
@@ -122,36 +108,31 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
         }
 
         @Test
-        @Sql("classpath:sql/business-domain.sql")
+        @WithBusinessDomain
         void should_make_the_processing_mode_available_through_find_all() {
             var processingMode = ProcessingModeTestFixtures.createWithBusinessDomain();
 
             repository.save(processingMode, processingMode.businessDomain().identifier());
+            flushAndClear();
 
             assertThat(repository.findAll()).hasSize(1);
         }
 
-        @Test
-        void should_fail_when_the_processing_mode_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, DEFAULT_BUSINESS_DOMAIN)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModeRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(ProcessingModeTestFixtures.createWithBusinessDomain(), null)
-            );
-        }
-
-        @Test
-        void should_fail_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("save(null, DEFAULT_BUSINESS_DOMAIN)",
+                    repo -> repo.save(null, DEFAULT_BUSINESS_DOMAIN)),
+                npe("save(ProcessingModeTestFixtures.createWithBusinessDomain(), null)",
+                    repo -> repo.save(ProcessingModeTestFixtures.createWithBusinessDomain(), null)),
+                npe("save(null, null)", repo -> repo.save(null, null))
             );
         }
     }
@@ -165,6 +146,7 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
             var truststore = createTruststore("truststore.jks", "secret");
 
             var updated = repository.updateTruststore(PROCESSING_MODE_UUID, truststore);
+            flushAndClear();
 
             assertThat(updated).isNotNull();
             assertThat(updated.truststore())
@@ -178,8 +160,10 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
             var initial = createTruststore("initial.jks", "initial-secret");
             var replacement = createTruststore("replacement.jks", "replacement-secret");
             repository.updateTruststore(PROCESSING_MODE_UUID, initial);
+            flushAndClear();
 
             var updated = repository.updateTruststore(PROCESSING_MODE_UUID, replacement);
+            flushAndClear();
 
             assertThat(updated.truststore())
                 .usingRecursiveComparison()
@@ -193,6 +177,7 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
                 PROCESSING_MODE_UUID,
                 createTruststore("truststore.jks", "secret")
             );
+            flushAndClear();
 
             assertThat(updated.uuid()).isEqualTo(PROCESSING_MODE_UUID);
             assertThat(updated.description()).isEqualTo("test processing mode");
@@ -204,6 +189,7 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
         void should_expose_the_new_truststore_when_the_processing_mode_is_found_again() {
             var truststore = createTruststore("truststore.jks", "secret");
             repository.updateTruststore(PROCESSING_MODE_UUID, truststore);
+            flushAndClear();
 
             var found = repository.findByUuid(PROCESSING_MODE_UUID);
 
@@ -212,27 +198,21 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
                 .isEqualTo(truststore);
         }
 
-        @Test
-        void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateTruststore(null, createTruststore("t.jks", "secret"))
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModeRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_truststore_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateTruststore(PROCESSING_MODE_UUID, null)
-            );
-        }
-
-        @Test
-        void should_fail_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateTruststore(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateTruststore(null, createTruststore(\"t.jks\", \"secret\"))",
+                    repo -> repo.updateTruststore(null, createTruststore("t.jks", "secret"))),
+                npe("updateTruststore(PROCESSING_MODE_UUID, null)",
+                    repo -> repo.updateTruststore(PROCESSING_MODE_UUID, null)),
+                npe("updateTruststore(null, null)", repo -> repo.updateTruststore(null, null))
             );
         }
     }
@@ -274,7 +254,7 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
         }
 
         @Test
-        @WithPartiesAndActionData
+        @WithPartyAndActionData
         void should_map_the_parties_and_the_actions() {
             var processingMode = repository.findByUuid(PROCESSING_MODE_UUID);
 
@@ -291,10 +271,7 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
 
         @Test
         void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByUuid(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findByUuid(null));
         }
     }
 
@@ -331,10 +308,8 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
 
         @Test
         void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByBusinessDomainIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByBusinessDomainIdentifier(null));
         }
     }
 

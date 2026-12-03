@@ -16,60 +16,38 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.application.port.api.auth.ConnectorLoginUser;
-import eu.ecodex.connector.application.port.api.auth.ConnectorLogoutUser;
-import eu.ecodex.connector.application.port.api.auth.refreshtoken.ConnectorRefreshUserRefreshToken;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorUpdateUserPasswordAtFirstLogin;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorRefreshTokenRequest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorAuthenticationController.class)
-class ConnectorRefreshTokenControllerTest extends AbstractWebMvcTest {
-    @MockitoBean
-    ConnectorUpdateUserPasswordAtFirstLogin updateUserPasswordAtFirstLogin;
-    @MockitoBean
-    ConnectorLoginUser loginUser;
-    @MockitoBean
-    ConnectorLogoutUser logoutUser;
-    @MockitoBean
-    ConnectorRefreshUserRefreshToken userRefreshToken;
-
-    @Autowired
-    RestTestClient apiClient;
-
+class ConnectorRefreshTokenControllerTest extends AbstractConnectorAuthenticationControllerTest {
     @Test
-    void refresh_should_refresh_the_token() {
+    void should_refresh_the_token() {
         // Given
         var accessToken = "access-token";
         var refreshToken = "refresh-token";
         var request = ConnectorRefreshTokenRequest.builder()
-            .refreshToken(refreshToken)
-            .build();
+                                                  .refreshToken(refreshToken)
+                                                  .build();
         var expected = ConnectorUserAuthenticationResult.builder()
-            .accessToken(accessToken)
-            .refreshToken(refreshToken)
-            .build();
+                                                        .accessToken(accessToken)
+                                                        .refreshToken(refreshToken)
+                                                        .build();
 
         when(userRefreshToken.execute(any())).thenReturn(expected);
 
         // When
         var result = apiClient.post()
-            .uri("/api/v1/auth/refresh")
-            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(request)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(ConnectorUserAuthenticationResult.class);
+                              .uri("/api/v1/auth/refresh")
+                              .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                              .contentType(MediaType.APPLICATION_JSON)
+                              .body(request)
+                              .exchange()
+                              .expectStatus()
+                              .isOk()
+                              .returnResult(ConnectorUserAuthenticationResult.class);
 
         // Then
         assertThat(result).isNotNull();
@@ -77,7 +55,9 @@ class ConnectorRefreshTokenControllerTest extends AbstractWebMvcTest {
         assertThat(result.getResponseBody()).isEqualTo(expected);
 
         verify(userRefreshToken).execute(refreshToken);
-        verifyNoMoreInteractions(loginUser, logoutUser, userRefreshToken,
-            updateUserPasswordAtFirstLogin);
+        verifyNoMoreInteractions(
+            loginUser, logoutUser, userRefreshToken,
+            updateUserPasswordAtFirstLogin
+        );
     }
 }

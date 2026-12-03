@@ -16,7 +16,6 @@ import eu.ecodex.connector.FileTestFixtures;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorCertificateInfoDto;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.mapper.ConnectorTruststoreEntryMapper;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

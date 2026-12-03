@@ -31,13 +31,11 @@ import java.nio.file.Files;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ConnectorAttachmentController.class)
 @DisplayName("ConnectorAttachmentController")
@@ -48,9 +46,6 @@ public class ConnectorAttachmentControllerTest extends AbstractWebMvcTest {
     private ConnectorUploadAttachments uploadAttachments;
     @MockitoBean
     private ConnectorTempFilesHelper tempFilesHelper;
-
-    @Autowired
-    private MockMvc mockMvc;
 
     @Test
     void should_return_201_when_uploading_attachments() throws Exception {

@@ -12,57 +12,29 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorListUsers;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRegisterUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRemoveUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByIdentifier;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorUserAdminController.class)
-class ConnectorListUsersAdminControllerTest extends AbstractWebMvcTest {
-    private static final String URL = "/api/v1/admin/users";
-
-    @MockitoBean
-    private ConnectorRetrieveUserByIdentifier connectorRetrieveUserByIdentifier;
-    @MockitoBean
-    private ConnectorRegisterUser connectorRegisterUser;
-    @MockitoBean
-    private ConnectorEditUser connectorEditUser;
-    @MockitoBean
-    private ConnectorRemoveUser connectorRemoveUser;
-    @MockitoBean
-    private ConnectorListUsers connectorListUsers;
-
-    @Autowired
-    private RestTestClient apiClient;
-
+class ConnectorListUsersAdminControllerTest extends AbstractConnectorUserAdminControllerTest {
     @Test
-    void getAll_should_return_all_users() {
+    void should_return_all_the_users() {
         // Given
         var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
         when(connectorListUsers.execute()).thenReturn(List.of(connectorUser));
 
         // When
         var response = apiClient.get()
-            .uri(URL)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(new ParameterizedTypeReference<List<ConnectorUserDto>>() {
-            });
+                                .uri(URL)
+                                .exchange()
+                                .expectStatus()
+                                .isOk()
+                                .returnResult(new ParameterizedTypeReference<List<ConnectorUserDto>>() {
+                                });
 
         // Then
         var responseBody = response.getResponseBody();
@@ -72,8 +44,6 @@ class ConnectorListUsersAdminControllerTest extends AbstractWebMvcTest {
             .isEqualTo(List.of(ConnectorUserTestFixtures.createUserDto()));
 
         verify(connectorListUsers).execute();
-        verifyNoMoreInteractions(connectorRegisterUser, connectorRetrieveUserByIdentifier,
-            connectorEditUser, connectorRemoveUser, connectorListUsers
-        );
+        assertNoMoreInteractions();
     }
 }

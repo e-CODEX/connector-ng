@@ -10,16 +10,13 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.TransportStepFixtures;
@@ -32,15 +29,17 @@ import eu.ecodex.connector.application.port.api.transport.ConnectorRetryTranspor
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.transport.ConnectorMessageTransportStepAdminController;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 
 @DisplayName("ConnectorMessageTransportStepAdminController")
 @WebMvcTest(ConnectorMessageTransportStepAdminController.class)
@@ -58,9 +57,6 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
     @MockitoBean
     private ConnectorRetryTransportStep retryTransportStep;
 
-    @Autowired
-    private MockMvc mockMvc;
-
     @Nested
     @DisplayName("Retry a transport step")
     class RetryTransportStep {
@@ -68,34 +64,37 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
             "1c544c2e-7e60-4647-a4b2-c3c89958b2a7@connector.ecodex.eu";
 
         @Test
-        void should_return_404_when_not_found_transport_step() throws Exception {
+        void should_return_404_when_not_found_transport_step() {
             doThrow(ConnectorMessageTransportStepNotFoundException.class)
                 .when(retryTransportStep).execute(TRANSPORT_ID);
 
-            mockMvc.perform(post(RETRY_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            apiClient.post()
+                     .uri(RETRY_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isNotFound()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON);
         }
 
         @Test
-        void should_return_409_when_not_transport_step_is_not_retryable() throws Exception {
+        void should_return_409_when_not_transport_step_is_not_retryable() {
             doThrow(ConnectorMessageTransportStepRetryException.class)
                 .when(retryTransportStep).execute(TRANSPORT_ID);
 
-            mockMvc.perform(post(RETRY_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isConflict())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            apiClient.post()
+                     .uri(RETRY_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON);
         }
 
         @Test
-        void should_return_200_when_retry_transport_step_is_successful() throws Exception {
+        void should_return_200_when_retry_transport_step_is_successful() {
             doNothing().when(retryTransportStep).execute(anyString());
 
-            mockMvc.perform(post(RETRY_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk());
+            apiClient.post()
+                     .uri(RETRY_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isOk();
         }
     }
 
@@ -103,24 +102,28 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
     @DisplayName("list transport steps")
     class ListTransportSteps {
         @Test
-        void should_return_200_with_the_paged_transport_steps() throws Exception {
+        void should_return_200_with_the_paged_transport_steps() {
             var pageResult = new ConnectorPageResult<>(
                 List.of(TransportStepFixtures.createTransportStepWithEvidenceMessage()), 1, 1, 1
             );
 
             when(listTransportSteps.execute(any())).thenReturn(pageResult);
 
-            mockMvc.perform(get(URL)
-                    .param("page", "0")
-                    .param("size", "20")
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.totalPages").value(1))
-                .andExpect(jsonPath("$.size").value(1))
-                .andExpect(jsonPath("$.content").isArray())
-                .andExpect(jsonPath("$.content.length()").value(1));
+            apiClient.get()
+                     .uri(uri -> uri.path(URL)
+                                    .queryParam("page", "0")
+                                    .queryParam("size", "20")
+                                    .build())
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(new ParameterizedTypeReference<ConnectorPageResult<ConnectorMessageTransportStepDto>>() { })
+                     .value(page -> {
+                         assertThat(page.totalElements()).isEqualTo(1);
+                         assertThat(page.totalPages()).isEqualTo(1);
+                         assertThat(page.size()).isEqualTo(1);
+                         assertThat(page.content()).hasSize(1);
+                     });
         }
     }
 
@@ -133,44 +136,51 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
             "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
 
         @Test
-        void should_return_200_with_found_transport_step_transported_evidence_message()
-            throws Exception {
+        void should_return_200_with_found_transport_step_transported_evidence_message() {
             when(retrieveTransportStep.execute(TRANSPORT_ID))
                 .thenReturn(TransportStepFixtures.createTransportStepWithEvidenceMessage());
 
-            mockMvc.perform(get(RETRIEVE_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.identifier").value(TRANSPORTED_MESSAGE_ID))
-                .andExpect(jsonPath("$.isBusiness").value(false));
+            apiClient.get()
+                     .uri(RETRIEVE_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageDetailDto.class)
+                     .value(message -> {
+                         assertThat(message.identifier()).isEqualTo(TRANSPORTED_MESSAGE_ID);
+                         assertThat(message.isBusiness()).isFalse();
+                     });
         }
 
         @Test
-        void should_return_200_with_found_transport_step_transported_business_message()
-            throws Exception {
+        void should_return_200_with_found_transport_step_transported_business_message() {
             when(retrieveTransportStep.execute(TRANSPORT_ID))
                 .thenReturn(TransportStepFixtures.createTransportStepWithBusinessMessage());
             when(retrieveMessage.execute(any()))
                 .thenReturn(BusinessMessageTestFixtures.createValidatedInboundMessage());
 
-            mockMvc.perform(get(RETRIEVE_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.identifier").value(TRANSPORTED_MESSAGE_ID))
-                .andExpect(jsonPath("$.isBusiness").value(true));
+            apiClient.get()
+                     .uri(RETRIEVE_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageDetailDto.class)
+                     .value(message -> {
+                         assertThat(message.identifier()).isEqualTo(TRANSPORTED_MESSAGE_ID);
+                         assertThat(message.isBusiness()).isTrue();
+                     });
         }
 
         @Test
-        void should_return_404_with_not_found_transport_step() throws Exception {
+        void should_return_404_with_not_found_transport_step() {
             doThrow(ConnectorMessageTransportStepNotFoundException.class)
                 .when(retrieveTransportStep).execute(TRANSPORT_ID);
 
-            mockMvc.perform(get(RETRIEVE_URL.formatted(TRANSPORT_ID))
-                    .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            apiClient.get()
+                     .uri(RETRIEVE_URL.formatted(TRANSPORT_ID))
+                     .exchange()
+                     .expectStatus().isNotFound()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON);
         }
     }
 }

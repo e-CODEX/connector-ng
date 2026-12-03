@@ -16,56 +16,34 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.application.port.api.auth.ConnectorLoginUser;
-import eu.ecodex.connector.application.port.api.auth.ConnectorLogoutUser;
-import eu.ecodex.connector.application.port.api.auth.refreshtoken.ConnectorRefreshUserRefreshToken;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorUpdateUserPasswordAtFirstLogin;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorAuthenticationController.class)
-class ConnectorLoginControllerTest extends AbstractWebMvcTest {
-    @MockitoBean
-    ConnectorUpdateUserPasswordAtFirstLogin updateUserPasswordAtFirstLogin;
-    @MockitoBean
-    ConnectorLoginUser loginUser;
-    @MockitoBean
-    ConnectorLogoutUser logoutUser;
-    @MockitoBean
-    ConnectorRefreshUserRefreshToken userRefreshToken;
-
-    @Autowired
-    RestTestClient apiClient;
-
+class ConnectorLoginControllerTest extends AbstractConnectorAuthenticationControllerTest {
     @Test
-    void login_should_return_200() {
+    void should_return_the_tokens_of_the_user() {
         // Given
         var username = "username";
         var password = "pwd";
         var request = ConnectorLoginRequest.builder().username(username).password(password).build();
         var expected = ConnectorUserAuthenticationResult.builder()
-            .accessToken("access-token")
-            .refreshToken("refresh-token")
-            .build();
+                                                        .accessToken("access-token")
+                                                        .refreshToken("refresh-token")
+                                                        .build();
 
         when(loginUser.execute(any(), any())).thenReturn(expected);
 
         // When
         var result = apiClient.post()
-            .uri("/api/v1/auth/login")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(request)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(ConnectorUserAuthenticationResult.class);
+                              .uri("/api/v1/auth/login")
+                              .contentType(MediaType.APPLICATION_JSON)
+                              .body(request)
+                              .exchange()
+                              .expectStatus()
+                              .isOk()
+                              .returnResult(ConnectorUserAuthenticationResult.class);
 
         // Then
         assertThat(result).isNotNull();
@@ -73,7 +51,9 @@ class ConnectorLoginControllerTest extends AbstractWebMvcTest {
         assertThat(result.getResponseBody()).isEqualTo(expected);
 
         verify(loginUser).execute(username, password);
-        verifyNoMoreInteractions(loginUser, logoutUser, userRefreshToken,
-            updateUserPasswordAtFirstLogin);
+        verifyNoMoreInteractions(
+            loginUser, logoutUser, userRefreshToken,
+            updateUserPasswordAtFirstLogin
+        );
     }
 }

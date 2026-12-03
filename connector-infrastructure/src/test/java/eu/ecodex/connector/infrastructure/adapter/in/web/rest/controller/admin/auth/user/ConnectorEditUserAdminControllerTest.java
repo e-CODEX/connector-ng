@@ -15,66 +15,38 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUser;
 import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUserCommand;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorListUsers;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRegisterUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRemoveUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByIdentifier;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorUserAdminController.class)
-class ConnectorEditUserAdminControllerTest extends AbstractWebMvcTest {
-    private static final String URL = "/api/v1/admin/users";
-
-    @MockitoBean
-    private ConnectorRetrieveUserByIdentifier connectorRetrieveUserByIdentifier;
-    @MockitoBean
-    private ConnectorRegisterUser connectorRegisterUser;
-    @MockitoBean
-    private ConnectorEditUser connectorEditUser;
-    @MockitoBean
-    private ConnectorRemoveUser connectorRemoveUser;
-    @MockitoBean
-    private ConnectorListUsers connectorListUsers;
-
-    @Autowired
-    private RestTestClient apiClient;
-
+class ConnectorEditUserAdminControllerTest extends AbstractConnectorUserAdminControllerTest {
     @Test
     void should_edit_user_successfully() {
         // Given
         var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
         var connectorUserRequest = ConnectorUserTestFixtures.createDefaultPatchUserRequest();
         var editUserCommand = ConnectorEditUserCommand.builder()
-            .uuid(connectorUser.uuid())
-            .email("test_user@email.com")
-            .enabled(Boolean.TRUE)
-            .build();
+                                                      .uuid(connectorUser.uuid())
+                                                      .email("test_user@email.com")
+                                                      .enabled(Boolean.TRUE)
+                                                      .build();
 
         when(connectorEditUser.execute(anyString(), any())).thenReturn(connectorUser);
 
         // When
         var response = apiClient.patch()
-            .uri(URL + "/" + connectorUser.uuid())
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(connectorUserRequest)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(ConnectorUserDto.class);
+                                .uri(URL + "/" + connectorUser.uuid())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(connectorUserRequest)
+                                .exchange()
+                                .expectStatus()
+                                .isOk()
+                                .returnResult(ConnectorUserDto.class);
 
         // Then
         var responseBody = response.getResponseBody();
@@ -89,8 +61,6 @@ class ConnectorEditUserAdminControllerTest extends AbstractWebMvcTest {
             editUserCommand
         );
 
-        verifyNoMoreInteractions(connectorEditUser,
-                                 connectorListUsers, connectorRemoveUser,
-                                 connectorRegisterUser, connectorRetrieveUserByIdentifier);
+        assertNoMoreInteractions();
     }
 }

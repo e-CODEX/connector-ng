@@ -40,6 +40,7 @@ import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.message.ConnectorMessageController;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorEvidenceMessageDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.parser.ConnectorRestOutboundMessageParser;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.evidence.ConnectorEvidenceTriggerMessageRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.outbound.ConnectorOutboundMessageBusinessContent;
@@ -56,7 +57,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
@@ -107,8 +107,6 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
     private ConnectorRestOutboundMessageParser restOutboundMessageParser;
     @Autowired
     private ObjectMapper objectMapper;
-    @Autowired
-    private MockMvc mockMvc;
 
     /**
      * Stubs every collaborator the controller calls while building the outbound command: the
@@ -318,18 +316,19 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
     @DisplayName("POST (submit an evidence trigger message)")
     class SubmitEvidenceTrigger {
         @Test
-        void should_return_201_when_the_trigger_is_submitted() throws Exception {
+        void should_return_201_when_the_trigger_is_submitted() {
             when(outboundEvidenceMessageReceiver.execute(any()))
                 .thenReturn(TriggeredEvidenceMessageTestFixtures.createDeliveryTriggeredEvidenceMessage());
             when(backendClientVerifier.getAuthenticatedBackendClient()).thenReturn(BACKEND_NAME);
 
-            mockMvc.perform(
-                       post(EVIDENCE_TRIGGER_URL)
-                           .contentType(MediaType.APPLICATION_JSON)
-                           .content(objectMapper.writeValueAsString(buildValidEvidenceTriggerRequest()))
-                   )
-                   .andExpect(status().isCreated())
-                   .andExpect(jsonPath("$.identifier").isNotEmpty());
+            apiClient.post()
+                     .uri(EVIDENCE_TRIGGER_URL)
+                     .contentType(MediaType.APPLICATION_JSON)
+                     .body(buildValidEvidenceTriggerRequest())
+                     .exchange()
+                     .expectStatus().isCreated()
+                     .expectBody(ConnectorEvidenceMessageDto.class)
+                     .value(evidence -> assertThat(evidence.identifier()).isNotEmpty());
 
             var captor = ArgumentCaptor.forClass(ConnectorOutboundEvidenceMessageCommand.class);
             verify(outboundEvidenceMessageReceiver).execute(captor.capture());
@@ -342,17 +341,19 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
         }
 
         @Test
-        void should_return_400_when_the_payload_is_invalid() throws Exception {
+        void should_return_400_when_the_payload_is_invalid() {
             var request = ConnectorEvidenceTriggerMessageRequest
                 .builder()
                 .evidenceType(null)
                 .referenceToMessageIdentifier(buildValidEvidenceTriggerRequest().referenceToMessageIdentifier())
                 .build();
 
-            mockMvc.perform(post(EVIDENCE_TRIGGER_URL)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                   .andExpect(status().isBadRequest());
+            apiClient.post()
+                     .uri(EVIDENCE_TRIGGER_URL)
+                     .contentType(MediaType.APPLICATION_JSON)
+                     .body(request)
+                     .exchange()
+                     .expectStatus().isBadRequest();
 
             verifyNoInteractions(
                 outboundBusinessMessageReceiver,

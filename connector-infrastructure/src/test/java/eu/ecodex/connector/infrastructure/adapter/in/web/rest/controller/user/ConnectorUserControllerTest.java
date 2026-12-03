@@ -16,10 +16,6 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
@@ -30,19 +26,14 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorUpdateUserPasswordRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditSelfRequest;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(ConnectorUserController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -57,48 +48,42 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
     @MockitoBean
     private ConnectorRetrieveUserByIdentifier retrieveUser;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-    @Autowired
-    private MockMvc mockMvc;
-
-    @AfterEach
-    void clearSecurityContext() {
-        SecurityContextHolder.clearContext();
-    }
-
     @Test
-    void update_password_should_edit_user_password() throws Exception {
+    void should_edit_the_password_of_the_user() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
         var userPrincipal = ConnectorUserTestFixtures.createUserDetails();
         var userPasswordRequest =
             ConnectorUserTestFixtures.createDefaultUpdateUserPasswordRequest();
-        var userPasswordCommand = ConnectorUpdateUserPasswordRequest.from(connectorUser.uuid(),
-            userPrincipal.accessToken(), userPasswordRequest);
 
         doNothing().when(updateUserPassword).execute(any());
 
         // When
-        mockMvc.perform(post(URL.concat("/change-password"))
-                .with(authenticatedAs(userPrincipal))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(userPasswordRequest))
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNoContent());
+        authenticateAs(userPrincipal);
+        apiClient.post()
+                 .uri(URL.concat("/change-password"))
+                 .contentType(MediaType.APPLICATION_JSON)
+                 .accept(MediaType.APPLICATION_JSON)
+                 .body(userPasswordRequest)
+                 .exchange()
+                 .expectStatus().isNoContent();
 
         // Then
+        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var userPasswordCommand = ConnectorUpdateUserPasswordRequest.from(
+            connectorUser.uuid(),
+            userPrincipal.accessToken(), userPasswordRequest
+        );
         verify(updateUserPassword).execute(userPasswordCommand);
 
         assertNoMoreInteractions();
     }
 
     @Test
-    void patch_should_edit_user_data() throws Exception {
+    void should_edit_the_user_data() {
         // Given
         var newEmail = "test_user_new@email.com";
         var connectorUser = ConnectorUserTestFixtures.createDefaultUser()
-            .toBuilder().email(newEmail).build();
+                                                     .toBuilder().email(newEmail).build();
         var userPrincipal = ConnectorUserTestFixtures.createUserDetails();
         var editSelfRequest = ConnectorUserTestFixtures.createDefaultPatchMeUserRequest();
         var expected =
@@ -107,18 +92,18 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
         when(editUser.execute(any(), any())).thenReturn(connectorUser);
 
         // When
-        var mvcResult = mockMvc.perform(patch(URL)
-                .with(authenticatedAs(userPrincipal))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(editSelfRequest))
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andReturn();
+        authenticateAs(userPrincipal);
+        var actual = apiClient.patch()
+                              .uri(URL)
+                              .contentType(MediaType.APPLICATION_JSON)
+                              .accept(MediaType.APPLICATION_JSON)
+                              .body(editSelfRequest)
+                              .exchange()
+                              .expectStatus().isOk()
+                              .returnResult(ConnectorUserDto.class)
+                              .getResponseBody();
 
         // Then
-        assertThat(mvcResult).isNotNull();
-        var json = mvcResult.getResponse().getContentAsString();
-        var actual = objectMapper.readValue(json, ConnectorUserDto.class);
         assertThat(actual).isEqualTo(expected);
 
         var editUserCommand =
@@ -129,7 +114,7 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
     }
 
     @Test
-    void getByIdentifier_should_return_user_found() throws Exception {
+    void should_return_the_user_found() {
         // Given
         var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
         var connectorUserDto = ConnectorUserTestFixtures.createUserDto();
@@ -138,17 +123,16 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
         when(retrieveUser.execute(any())).thenReturn(connectorUser);
 
         // When
-        var mvcResult = mockMvc.perform(get(URL)
-                .with(authenticatedAs(userPrincipal))
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andReturn();
+        authenticateAs(userPrincipal);
+        var actual = apiClient.get()
+                              .uri(URL)
+                              .accept(MediaType.APPLICATION_JSON)
+                              .exchange()
+                              .expectStatus().isOk()
+                              .returnResult(ConnectorUserDto.class)
+                              .getResponseBody();
 
         // Then
-        assertThat(mvcResult).isNotNull();
-        var json = mvcResult.getResponse().getContentAsString();
-        var actual = objectMapper.readValue(json, ConnectorUserDto.class);
         assertThat(actual).isEqualTo(connectorUserDto);
 
         verify(retrieveUser).execute(connectorUser.uuid());
@@ -156,17 +140,19 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
     }
 
     @Test
-    void getByIdentifier_should_returns_404_when_user_not_found() throws Exception {
+    void should_return_404_when_the_user_is_not_found() {
         var userPrincipal = ConnectorUserTestFixtures.createUserDetails();
 
         when(retrieveUser.execute(any())).thenThrow(ConnectorUserNotFoundException.class);
 
         // When
         // Then
-        mockMvc.perform(get(URL)
-                .with(authenticatedAs(userPrincipal))
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotFound());
+        authenticateAs(userPrincipal);
+        apiClient.get()
+                 .uri(URL)
+                 .accept(MediaType.APPLICATION_JSON)
+                 .exchange()
+                 .expectStatus().isNotFound();
     }
 
     private void assertNoMoreInteractions() {

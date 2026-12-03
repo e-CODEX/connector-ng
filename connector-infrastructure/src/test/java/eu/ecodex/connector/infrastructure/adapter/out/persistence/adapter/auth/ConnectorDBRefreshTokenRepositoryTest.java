@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
@@ -21,7 +22,6 @@ import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractUserDataRepositoryTest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.NoSuchElementException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -105,7 +105,7 @@ class ConnectorDBRefreshTokenRepositoryTest extends AbstractUserDataRepositoryTe
                 .build();
 
             assertThatThrownBy(() -> repository.save(token))
-                .isInstanceOf(NoSuchElementException.class);
+                .isInstanceOf(ConnectorUserNotFoundException.class);
         }
 
         @Test

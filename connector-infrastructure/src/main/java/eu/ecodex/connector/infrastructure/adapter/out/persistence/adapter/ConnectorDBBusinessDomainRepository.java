@@ -16,6 +16,7 @@ import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainId
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.ConnectorBusinessDomainEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.ConnectorBusinessDomainJpaRepository;
 import java.util.List;
+import lombok.NonNull;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -90,7 +91,7 @@ public class ConnectorDBBusinessDomainRepository implements ConnectorBusinessDom
     }
 
     @Override
-    public ConnectorBusinessDomain save(ConnectorBusinessDomain businessDomain) {
+    public ConnectorBusinessDomain save(@NonNull ConnectorBusinessDomain businessDomain) {
 
         var savedEntity = businessDomainJpaRepository.save(toEntity(businessDomain));
 
@@ -98,7 +99,8 @@ public class ConnectorDBBusinessDomainRepository implements ConnectorBusinessDom
     }
 
     @Override
-    public ConnectorBusinessDomain findByIdentifier(ConnectorBusinessDomainIdentifier identifier) {
+    public ConnectorBusinessDomain findByIdentifier(
+        @NonNull ConnectorBusinessDomainIdentifier identifier) {
         var entity = businessDomainJpaRepository.findByIdentifier(
             identifier.messageLaneIdentifier()
         );

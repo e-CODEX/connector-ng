@@ -131,7 +131,7 @@ public interface ConnectorMessageRepository {
      * @return the unresolved {@link ConnectorBusinessMessage} objects created before the threshold;
      *     never {@code null}, and empty if there are none
      */
-    List<ConnectorBusinessMessage> findAllUnresolved(Instant threshold);
+    List<ConnectorBusinessMessage> findAllUnresolved(@Nonnull Instant threshold);
 
     /**
      * Retrieves all messages whose identifier is in the given list.
@@ -161,7 +161,8 @@ public interface ConnectorMessageRepository {
      * @return the matching {@link ConnectorBusinessMessage}, or {@code null} if none exists
      */
     ConnectorBusinessMessage findByEbmsMessageIdentifierAndDirection(
-        @Nonnull String ebmsMessageIdentifier, @Nonnull ConnectorMessageDirection direction);
+        @Nonnull String ebmsMessageIdentifier,
+        @Nonnull ConnectorMessageDirection direction);
 
     /**
      * Finds the business message referenced by an evidence trigger.
@@ -173,7 +174,8 @@ public interface ConnectorMessageRepository {
      * @return the referenced {@link ConnectorBusinessMessage}, or {@code null} if none exists
      */
     ConnectorBusinessMessage findReferencedBusinessMessage(
-        String referenceToMessageIdentifier, ConnectorMessageDirection triggerDirection);
+        @Nonnull String referenceToMessageIdentifier,
+        @Nonnull ConnectorMessageDirection triggerDirection);
 
     /**
      * Retrieves the messages belonging to the given conversation.
@@ -218,7 +220,6 @@ public interface ConnectorMessageRepository {
      *
      * @param identifier the unique identifier of the message to mark as deleted (must not be null)
      */
-
     void setAsDeleted(@Nonnull String identifier);
 
     /**

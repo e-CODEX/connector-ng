@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModePartyRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
@@ -101,6 +102,12 @@ public class ConnectorDBProcessingModePartyRepository
         var processingMode = this.processingModeJpaRepository.findByBusinessDomainIdentifier(
             businessDomainIdentifier.messageLaneIdentifier()
         );
+
+        if (processingMode == null) {
+            throw new ConnectorProcessingModeNotFoundException(
+                "No processing mode found for business domain: "
+                    + businessDomainIdentifier.messageLaneIdentifier());
+        }
 
         var savedParties = this.partyJpaRepository.saveAll(
             parties.stream().map(party -> toEntity(party, processingMode)).toList()

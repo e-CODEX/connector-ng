@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -251,7 +252,7 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     }
 
     @Override
-    public List<ConnectorBusinessMessage> findAllUnresolved(Instant threshold) {
+    public List<ConnectorBusinessMessage> findAllUnresolved(@NonNull Instant threshold) {
         var messages = messageJpaRepository.findUnresolveToDelete(threshold);
 
         return messages.stream().map(this::toDomain).toList();
@@ -286,8 +287,8 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
 
     @Override
     public ConnectorBusinessMessage findReferencedBusinessMessage(
-        String referenceToMessageIdentifier,
-        ConnectorMessageDirection triggerDirection) {
+        @NonNull String referenceToMessageIdentifier,
+        @NonNull ConnectorMessageDirection triggerDirection) {
         var invertedDirection = ConnectorMessageDirection.revert(triggerDirection);
         var relatedBusinessMessage = messageJpaRepository
             .findByAs4PropertiesEbmsMessageIdentifierAndDirection(
@@ -379,9 +380,15 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     }
 
     private ConnectorMessageEntity toEntity(ConnectorBusinessMessage message) {
+        var businessDomainIdentifier = message.businessDomainIdentifier().messageLaneIdentifier();
         var businessDomain = this.businessDomainJpaRepository.findByIdentifier(
-            message.businessDomainIdentifier().messageLaneIdentifier()
+            businessDomainIdentifier
         );
+
+        if (businessDomain == null) {
+            throw new ConnectorBusinessDomainNotFoundException(
+                "No business domain found for identifier: " + businessDomainIdentifier);
+        }
 
         return ConnectorMessageEntity
             .builder()

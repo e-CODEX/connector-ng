@@ -17,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
@@ -69,6 +71,11 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             assertThat(savedAttachment.contentType()).isEqualTo("text/plain");
             assertThat(savedAttachment.description()).isNotBlank();
             assertThat(savedAttachment.storage()).isEqualTo(ConnectorAttachmentStorage.S3_BUCKET);
+        }
+
+        @Test
+        void should_fail_if_the_attachment_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
     }
 
@@ -226,8 +233,9 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @Test
         @WithMessageAndAttachmentData
         void should_fail_when_the_attachment_is_already_attached() {
-            assertThatThrownBy(() -> repository.attachToMessage("6aeef356-d580-4b94-a569-250435ac3ec5_fake_file", MESSAGE_ID))
-                .isInstanceOf(RuntimeException.class);
+            assertThatThrownBy(() -> repository.attachToMessage(
+                "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file", MESSAGE_ID))
+                .isInstanceOf(IllegalStateException.class);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -309,6 +317,12 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             var orphans = repository.findAllOrphaned(Instant.now().plus(Duration.ofDays(1)));
 
             assertThat(orphans).isEmpty();
+        }
+
+        @Test
+        void should_fail_if_the_threshold_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findAllOrphaned(null));
         }
     }
 
@@ -632,6 +646,35 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
                 .isThrownBy(() -> repository.updateType(null, ConnectorAttachmentType.PDF_TOKEN));
             assertThatNullPointerException()
                 .isThrownBy(() -> repository.updateType(IDENTIFIER, null));
+        }
+    }
+
+    @Nested
+    @DisplayName("when the referenced row does not exist")
+    class WhenTheReferencedRowDoesNotExist {
+        @Test
+        @WithMessageAndAttachmentData
+        void should_throw_a_not_found_exception_when_attaching_an_unknown_attachment() {
+            assertThatThrownBy(() -> repository.attachToMessage("unknown-attachment", "any"))
+                .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class)
+                .hasMessageContaining("unknown-attachment");
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_throw_a_not_found_exception_when_attaching_to_an_unknown_message() {
+            assertThatThrownBy(() -> repository.attachToMessage(
+                "d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file", "unknown-message"))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown-message");
+        }
+
+        @Test
+        void should_throw_a_not_found_exception_when_updating_the_type_of_an_unknown_attachment() {
+            assertThatThrownBy(
+                () -> repository.updateType("unknown-attachment", ConnectorAttachmentType.PDF_TOKEN))
+                .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class)
+                .hasMessageContaining("unknown-attachment");
         }
     }
 }

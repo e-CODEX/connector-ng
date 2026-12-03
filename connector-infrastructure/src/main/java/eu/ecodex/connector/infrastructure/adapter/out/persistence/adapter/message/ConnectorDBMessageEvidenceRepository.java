@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageEntity;
@@ -67,6 +69,12 @@ public class ConnectorDBMessageEvidenceRepository implements ConnectorMessageEvi
         @NonNull ConnectorMessageEvidence evidence,
         @NonNull String messageIdentifier) {
         var message = messageJpaRepository.findByIdentifier(messageIdentifier);
+
+        if (message == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No message found for identifier: " + messageIdentifier);
+        }
+
         var evidenceToSave = toEntity(evidence, message);
         var savedEvidence = evidenceJpaRepository.save(evidenceToSave);
 
@@ -74,7 +82,7 @@ public class ConnectorDBMessageEvidenceRepository implements ConnectorMessageEvi
     }
 
     @Override
-    public ConnectorMessageEvidence findByUuid(String uuid) {
+    public ConnectorMessageEvidence findByUuid(@NonNull String uuid) {
         var evidence = this.evidenceJpaRepository.findByUuid(uuid);
         return toDomain(evidence);
     }
@@ -82,6 +90,12 @@ public class ConnectorDBMessageEvidenceRepository implements ConnectorMessageEvi
     @Override
     public void setDeliveredToLinkPartnerAt(@NonNull String uuid) {
         var evidence = evidenceJpaRepository.findByUuid(uuid);
+
+        if (evidence == null) {
+            throw new ConnectorEvidenceNotFoundException(
+                "No evidence found for uuid: " + uuid);
+        }
+
         evidence.setDeliveredToLinkPartnerAt(Instant.now());
         evidenceJpaRepository.save(evidence);
     }

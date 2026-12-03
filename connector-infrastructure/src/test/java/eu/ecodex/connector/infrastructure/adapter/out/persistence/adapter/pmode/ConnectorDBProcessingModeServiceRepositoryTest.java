@@ -12,6 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.anyList;
 import static org.mockito.Mockito.mock;
@@ -19,6 +20,7 @@ import static org.mockito.Mockito.verify;
 
 import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.ServiceTestFixtures;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeServiceRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
@@ -256,6 +258,19 @@ public class ConnectorDBProcessingModeServiceRepositoryTest extends AbstractRepo
             assertThat(entity.getName()).isEqualTo(service.name());
             assertThat(entity.getType()).isEqualTo(service.type());
             assertThat(entity.getProcessingMode()).isSameAs(processingMode);
+        }
+    }
+
+    @Nested
+    @DisplayName("when the processing mode does not exist")
+    class WhenTheProcessingModeDoesNotExist {
+        @Test
+        void should_throw_a_not_found_exception_when_saving() {
+            var unknown = ConnectorBusinessDomainIdentifier.builder().messageLaneIdentifier("unknown").build();
+
+            assertThatThrownBy(() -> repository.saveAll(List.of(ServiceTestFixtures.createService()), unknown))
+                .isInstanceOf(ConnectorProcessingModeNotFoundException.class)
+                .hasMessageContaining("unknown");
         }
     }
 }

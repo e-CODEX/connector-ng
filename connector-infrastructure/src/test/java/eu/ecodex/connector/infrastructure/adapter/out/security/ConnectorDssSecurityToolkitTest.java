@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.security;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,15 +33,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
 public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
@@ -68,6 +71,28 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
             }
             return null;
         });
+    }
+
+    /**
+     * Loads the message the container is built for. It has to run after {@link #setUp()}, which
+     * empties the tables, so it cannot be an {@code @Sql} annotation.
+     */
+    private void givenStoredMessage() {
+        var populator = new ResourceDatabasePopulator(
+            new ClassPathResource("sql/business-domain.sql"),
+            new ClassPathResource("sql/processing-mode.sql"),
+            new ClassPathResource("sql/message.sql")
+        );
+        populator.execute(Objects.requireNonNull(jdbcTemplate.getDataSource()));
+    }
+
+    /**
+     * Loads the attachments of the stored message: two of them, linked to the first message, share
+     * the name {@code fake_file.pdf}.
+     */
+    private void givenStoredAttachments() {
+        var populator = new ResourceDatabasePopulator(new ClassPathResource("sql/attachment.sql"));
+        populator.execute(Objects.requireNonNull(jdbcTemplate.getDataSource()));
     }
 
     private ConnectorBusinessMessage createMessage() {
@@ -125,7 +150,11 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
             when(tempFilesHelper.create(anyString(), anyString()))
                 .thenAnswer(invocation -> Files.createTempFile("connector", ".tmp"));
 
-            var message = createMessage();
+            givenStoredMessage();
+            var message = createMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
 
             var outputMessage = securityToolkit.buildContainer(message);
 
@@ -141,6 +170,7 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
             when(tempFilesHelper.create(anyString(), anyString()))
                 .thenAnswer(invocation -> Files.createTempFile("connector", ".tmp"));
 
+            givenStoredMessage();
             var message = createMessageWithAttachment();
 
             var outputMessage = securityToolkit.buildContainer(message);
@@ -153,19 +183,17 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
     @DisplayName("When the container cannot be built")
     class BuildContainerFailures {
         @Test
-        @Sql({
-            "classpath:sql/business-domain.sql",
-            "classpath:sql/processing-mode.sql",
-            "classpath:sql/message.sql",
-            "classpath:sql/attachment.sql"
-        })
         void should_fail_when_message_has_duplicate_attachment_names() {
-            var message = createMessageWithIdenticalAttachmentNames();
+            givenStoredMessage();
+            givenStoredAttachments();
+            var message = createMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
 
-            assertThrows(
-                ConnectorContainerException.class,
-                () -> securityToolkit.buildContainer(message)
-            );
+            assertThatThrownBy(() -> securityToolkit.buildContainer(message))
+                .isInstanceOf(ConnectorContainerException.class)
+                .hasMessageContaining("Duplicate attachment name [fake_file.pdf]");
         }
 
         @Test

@@ -21,8 +21,8 @@ public interface ConnectorMessageErrorRepository {
     /**
      * Persists the given errors for the message identified by the given identifier.
      *
-     * @param messageIdentifier the unique identifier of the message the errors belong to (must
-     *                          not be null)
+     * @param messageIdentifier the unique identifier of the message the errors belong to (must not
+     *                          be null)
      * @param errors            the {@link ConnectorMessageError} objects to persist (must not be
      *                          null)
      *

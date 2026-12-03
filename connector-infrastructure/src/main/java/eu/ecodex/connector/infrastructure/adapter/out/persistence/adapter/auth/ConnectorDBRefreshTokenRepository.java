@@ -11,6 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.auth;
 
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.user.ConnectorUserMapper;
@@ -46,7 +47,9 @@ public class ConnectorDBRefreshTokenRepository implements ConnectorRefreshTokenR
 
     @Override
     public ConnectorRefreshToken save(@NonNull ConnectorRefreshToken refreshToken) {
-        var user = userRepository.findByUuid(refreshToken.user().uuid()).orElseThrow();
+        var userUuid = refreshToken.user().uuid();
+        var user = userRepository.findByUuid(userUuid).orElseThrow(
+            () -> new ConnectorUserNotFoundException("No user found by identifier " + userUuid));
         var refreshTokenEntity = toEntity(refreshToken, user);
         var saved = jpaRepository.save(refreshTokenEntity);
         return toDomain(saved);

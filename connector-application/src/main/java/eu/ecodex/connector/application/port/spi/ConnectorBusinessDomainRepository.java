@@ -12,6 +12,7 @@ package eu.ecodex.connector.application.port.spi;
 
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
+import jakarta.annotation.Nonnull;
 import java.util.List;
 
 /**
@@ -29,7 +30,7 @@ public interface ConnectorBusinessDomainRepository {
      * @return the persisted {@link ConnectorBusinessDomain}, reflecting the state stored in the
      *     repository
      */
-    ConnectorBusinessDomain save(ConnectorBusinessDomain businessDomain);
+    ConnectorBusinessDomain save(@Nonnull ConnectorBusinessDomain businessDomain);
 
     /**
      * Retrieves a business domain by its identifier.
@@ -39,7 +40,7 @@ public interface ConnectorBusinessDomainRepository {
      * @return the {@link ConnectorBusinessDomain} associated with the given identifier, or
      *     {@code null} if no matching business domain exists
      */
-    ConnectorBusinessDomain findByIdentifier(ConnectorBusinessDomainIdentifier identifier);
+    ConnectorBusinessDomain findByIdentifier(@Nonnull ConnectorBusinessDomainIdentifier identifier);
 
     /**
      * Retrieves all business domains stored in the repository.

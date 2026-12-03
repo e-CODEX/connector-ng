@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
@@ -79,7 +81,7 @@ public class ConnectorDBMessageAttachmentRepository implements
 
     @Override
     @Transactional
-    public ConnectorMessageAttachment save(ConnectorMessageAttachment attachment) {
+    public ConnectorMessageAttachment save(@NonNull ConnectorMessageAttachment attachment) {
         var attachmentToSave = toEntity(attachment);
         var savedAttachment = attachmentJpaRepository.save(attachmentToSave);
 
@@ -137,7 +139,7 @@ public class ConnectorDBMessageAttachmentRepository implements
     }
 
     @Override
-    public List<ConnectorMessageAttachment> findAllOrphaned(Instant threshold) {
+    public List<ConnectorMessageAttachment> findAllOrphaned(@NonNull Instant threshold) {
         return attachmentJpaRepository.findOrphansToDelete(threshold)
             .stream()
             .map(ConnectorDBMessageAttachmentRepository::toDomain)
@@ -149,13 +151,19 @@ public class ConnectorDBMessageAttachmentRepository implements
     public void attachToMessage(
         @NonNull String attachmentIdentifier,
         @NonNull String messageIdentifier) {
-        var attachment = attachmentJpaRepository.findByIdentifier(attachmentIdentifier);
+        var attachment = findRequired(attachmentIdentifier);
 
         if (attachment.getMessage() != null) {
             throw new IllegalStateException("attachment already assigned to a message");
         }
 
         var message = messageJpaRepository.findByIdentifier(messageIdentifier);
+
+        if (message == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No message found for identifier: " + messageIdentifier);
+        }
+
         attachment.setMessage(message);
         attachmentJpaRepository.save(attachment);
     }
@@ -164,7 +172,7 @@ public class ConnectorDBMessageAttachmentRepository implements
     @Transactional
     public void updateType(
         @NonNull String attachmentIdentifier, @NonNull ConnectorAttachmentType type) {
-        var attachment = this.attachmentJpaRepository.findByIdentifier(attachmentIdentifier);
+        var attachment = findRequired(attachmentIdentifier);
         attachment.setType(type);
         this.attachmentJpaRepository.save(attachment);
     }
@@ -195,6 +203,15 @@ public class ConnectorDBMessageAttachmentRepository implements
             var batch = list.subList(from, Math.min(from + BATCH_SIZE, list.size()));
             attachmentJpaRepository.deleteAllByIdentifiers(batch);
         }
+    }
+
+    private ConnectorMessageAttachmentEntity findRequired(String identifier) {
+        var attachment = this.attachmentJpaRepository.findByIdentifier(identifier);
+        if (attachment == null) {
+            throw new ConnectorMessageAttachmentNotFoundException(
+                "No attachment found for identifier: " + identifier);
+        }
+        return attachment;
     }
 
     private ConnectorMessageAttachmentEntity toEntity(ConnectorMessageAttachment attachment) {

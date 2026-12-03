@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessDocument;
@@ -96,6 +98,12 @@ public class ConnectorDBMessageBusinessContentRepository implements
         @NonNull ConnectorMessageBusinessContent businessContent,
         @NonNull String messageIdentifier) {
         var message = this.messageJpaRepository.findByIdentifier(messageIdentifier);
+
+        if (message == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No message found for identifier: " + messageIdentifier);
+        }
+
         var contentToSave = toEntity(businessContent, message);
         var savedContent = this.businessContentJpaRepository.save(contentToSave);
 
@@ -115,6 +123,10 @@ public class ConnectorDBMessageBusinessContentRepository implements
         @NonNull String uuid,
         @NonNull ConnectorMessageBusinessDocument document) {
         var content = this.businessContentJpaRepository.findByUuid(uuid);
+        if (content == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No business content found for uuid: " + uuid);
+        }
         var businessDocumentToSave = toEntity(document, content);
 
         var savedBusinessDocument = this.businessDocumentJpaRepository.save(businessDocumentToSave);
@@ -131,10 +143,18 @@ public class ConnectorDBMessageBusinessContentRepository implements
         this.businessContentJpaRepository.deleteByMessageIdentifier(messageIdentifier);
     }
 
+    private ConnectorMessageAttachmentEntity findAttachment(String identifier) {
+        var attachment = this.attachmentJpaRepository.findByIdentifier(identifier);
+        if (attachment == null) {
+            throw new ConnectorMessageAttachmentNotFoundException(
+                "No attachment found for identifier: " + identifier);
+        }
+        return attachment;
+    }
+
     private ConnectorMessageBusinessContentEntity toEntity(
         ConnectorMessageBusinessContent content, ConnectorMessageEntity message) {
-        var xmlContent = this.attachmentJpaRepository.findByIdentifier(
-            content.xmlContent().identifier());
+        var xmlContent = findAttachment(content.xmlContent().identifier());
 
         return ConnectorMessageBusinessContentEntity
             .builder()
@@ -146,15 +166,12 @@ public class ConnectorDBMessageBusinessContentRepository implements
     private ConnectorMessageBusinessDocumentEntity toEntity(
         ConnectorMessageBusinessDocument businessDocument,
         ConnectorMessageBusinessContentEntity businessContent) {
-        var documentContent = this.attachmentJpaRepository.findByIdentifier(
-            businessDocument.content().identifier());
+        var documentContent = findAttachment(businessDocument.content().identifier());
 
         var detachedSignature = businessDocument.detachedSignature();
         ConnectorMessageAttachmentEntity savedDetachedSignature = null;
         if (detachedSignature != null) {
-            savedDetachedSignature = this.attachmentJpaRepository.findByIdentifier(
-                detachedSignature.identifier()
-            );
+            savedDetachedSignature = findAttachment(detachedSignature.identifier());
         }
 
         return ConnectorMessageBusinessDocumentEntity

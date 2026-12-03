@@ -12,10 +12,15 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.messa
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeServiceNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceDataAndMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -59,6 +64,33 @@ public class ConnectorDBMessageAS4PropertiesRepositoryTest extends AbstractRepos
         @Test
         void should_not_save_message_as4_properties_with_null_message() {
             assertThatNullPointerException().isThrownBy(() -> repository.save(null));
+        }
+    }
+
+    @Nested
+    @DisplayName("when a referenced row does not exist")
+    class WhenAReferencedRowDoesNotExist {
+        @Test
+        @WithReferenceData
+        void should_throw_a_not_found_exception_when_the_message_is_unknown() {
+            var message = BusinessMessageTestFixtures.createOutboundMessage()
+                .toBuilder().identifier("unknown@connector.ecodex.eu").build();
+
+            assertThatThrownBy(() -> repository.save(message))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown@connector.ecodex.eu");
+        }
+
+        @Test
+        @WithMessage
+        void should_throw_a_not_found_exception_when_the_service_is_unknown() {
+            var message = BusinessMessageTestFixtures.createOutboundMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
+
+            assertThatThrownBy(() -> repository.save(message))
+                .isInstanceOf(ConnectorProcessingModeServiceNotFoundException.class);
         }
     }
 }

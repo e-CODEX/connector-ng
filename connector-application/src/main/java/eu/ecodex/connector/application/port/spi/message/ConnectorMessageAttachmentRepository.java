@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.message;
 
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageAttachmentLinker;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
@@ -39,7 +40,7 @@ public interface ConnectorMessageAttachmentRepository {
      * @return the saved {@link ConnectorMessageAttachment}, including any values generated during
      *     persistence, such as an identifier
      */
-    ConnectorMessageAttachment save(ConnectorMessageAttachment attachment);
+    ConnectorMessageAttachment save(@Nonnull ConnectorMessageAttachment attachment);
 
     /**
      * Retrieves an attachment by its unique identifier.
@@ -52,7 +53,7 @@ public interface ConnectorMessageAttachmentRepository {
     ConnectorMessageAttachment findByIdentifier(@Nonnull String identifier);
 
     /**
-     * Verifies if any attachment exists and matched by it identifier.
+     * Verifies if any attachment exists and matched by its identifier.
      *
      * @param identifier the unique identifier to check
      *
@@ -88,7 +89,8 @@ public interface ConnectorMessageAttachmentRepository {
      *     empty if there are none
      */
     List<ConnectorMessageAttachment> findByMessageIdentifierAndTypes(
-        @Nonnull String messageIdentifier, @Nonnull List<ConnectorAttachmentType> types);
+        @Nonnull String messageIdentifier,
+        @Nonnull List<ConnectorAttachmentType> types);
 
     /**
      * Retrieves a page of {@link ConnectorMessageAttachment} objects based on the pagination
@@ -118,7 +120,7 @@ public interface ConnectorMessageAttachmentRepository {
      * @return the orphaned {@link ConnectorMessageAttachment} objects created before the threshold;
      *     never {@code null}, and empty if there are none
      */
-    List<ConnectorMessageAttachment> findAllOrphaned(Instant threshold);
+    List<ConnectorMessageAttachment> findAllOrphaned(@Nonnull Instant threshold);
 
     /**
      * Associates an attachment with a message.
@@ -130,6 +132,8 @@ public interface ConnectorMessageAttachmentRepository {
      *                             or blank)
      * @param messageIdentifier    the unique identifier of the message the attachment is associated
      *                             with (must not be null or blank)
+     *
+     * @throws ConnectorMessageAttachmentNotFoundException if no attachment has the identifier
      */
     void attachToMessage(@Nonnull String attachmentIdentifier, @Nonnull String messageIdentifier);
 
@@ -139,6 +143,8 @@ public interface ConnectorMessageAttachmentRepository {
      * @param attachmentIdentifier the unique identifier of the attachment to update (must not be
      *                             null)
      * @param type                 the new {@link ConnectorAttachmentType} (must not be null)
+     *
+     * @throws ConnectorMessageAttachmentNotFoundException if no attachment has the identifier
      */
     void updateType(@Nonnull String attachmentIdentifier, @Nonnull ConnectorAttachmentType type);
 

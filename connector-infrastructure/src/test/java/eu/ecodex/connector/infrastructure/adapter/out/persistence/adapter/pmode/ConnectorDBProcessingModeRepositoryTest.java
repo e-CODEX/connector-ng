@@ -12,11 +12,15 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.ProcessingModeTestFixtures;
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
+import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
@@ -330,6 +334,33 @@ public class ConnectorDBProcessingModeRepositoryTest extends AbstractRepositoryT
             var processingModes = repository.findAll();
 
             assertThat(processingModes).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("when the referenced row does not exist")
+    class WhenTheReferencedRowDoesNotExist {
+        @Test
+        void should_throw_a_not_found_exception_when_updating_the_truststore() {
+            assertThatThrownBy(() -> repository.updateTruststore(
+                "unknown-uuid", createTruststore("t.jks", "secret")))
+                .isInstanceOf(ConnectorProcessingModeNotFoundException.class)
+                .hasMessageContaining("unknown-uuid");
+        }
+
+        @Test
+        void should_throw_a_not_found_exception_when_the_business_domain_is_unknown() {
+            var processingMode = ProcessingModeTestFixtures.createWithBusinessDomain();
+            var unknown = ConnectorBusinessDomain.builder()
+                .identifier(ConnectorBusinessDomainIdentifier.builder()
+                    .messageLaneIdentifier("unknown").build())
+                .build();
+
+            assertThatThrownBy(() -> repository.save(
+                processingMode.toBuilder().businessDomain(unknown).build(),
+                unknown.identifier()))
+                .isInstanceOf(ConnectorBusinessDomainNotFoundException.class)
+                .hasMessageContaining("unknown");
         }
     }
 }

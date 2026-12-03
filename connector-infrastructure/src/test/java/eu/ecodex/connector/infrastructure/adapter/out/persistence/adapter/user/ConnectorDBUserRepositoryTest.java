@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import eu.ecodex.connector.application.exception.role.ConnectorRoleNotFoundException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
@@ -94,17 +95,18 @@ class ConnectorDBUserRepositoryTest extends AbstractUserDataRepositoryTest {
         }
 
         @Test
-        void should_ignore_the_roles_that_do_not_exist() {
+        void should_throw_when_a_role_does_not_exist() {
             givenRole("ROLE_KNOWN");
             flushAndClear();
 
-            var saved = repository.save(user("someone").roles(Set.of(
+            var user = user("someone").roles(Set.of(
                 ConnectorRole.builder().name("ROLE_KNOWN").build(),
-                ConnectorRole.builder().name("ROLE_UNKNOWN").build())).build());
-            flushAndClear();
+                ConnectorRole.builder().name("ROLE_UNKNOWN").build())).build();
 
-            assertThat(roleNames(repository.findByUuid(saved.uuid()).orElseThrow()))
-                .containsExactly("ROLE_KNOWN");
+            assertThatThrownBy(() -> repository.save(user))
+                .isInstanceOf(ConnectorRoleNotFoundException.class)
+                .hasMessageContaining("ROLE_UNKNOWN")
+                .hasMessageNotContaining("ROLE_KNOWN");
         }
 
         @Test

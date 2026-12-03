@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageErrorRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageEntity;
@@ -65,6 +66,12 @@ public class ConnectorDBMessageErrorRepository implements ConnectorMessageErrorR
         }
 
         var message = messageJpaRepository.findByIdentifier(messageIdentifier);
+
+        if (message == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No message found for identifier: " + messageIdentifier);
+        }
+
         var entities = toEntities(errors, message);
         var savedErrors = errorJpaRepository.saveAll(entities);
 

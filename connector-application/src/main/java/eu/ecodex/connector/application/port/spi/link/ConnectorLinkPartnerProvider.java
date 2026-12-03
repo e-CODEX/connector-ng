@@ -24,7 +24,6 @@ import java.util.List;
  * in-memory collection.
  */
 public interface ConnectorLinkPartnerProvider {
-
     /**
      * Finds a link partner by its unique name.
      *

@@ -13,10 +13,13 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.messa
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
 import eu.ecodex.connector.MessageContentTestFixtures;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
@@ -256,6 +259,35 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
                 .isThrownBy(() -> repository.assignBusinessDocument(null, ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()));
             assertThatNullPointerException()
                 .isThrownBy(() -> repository.assignBusinessDocument("uuid", null));
+        }
+    }
+
+    @Nested
+    @DisplayName("when the referenced row does not exist")
+    class WhenTheReferencedRowDoesNotExist {
+        @Test
+        @WithContentAndDocumentData
+        void should_throw_a_not_found_exception_when_the_message_is_unknown() {
+            assertThatThrownBy(() -> repository.save(
+                MessageContentTestFixtures.createContent(), "unknown-message"))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown-message");
+        }
+
+        @Test
+        @WithMessage
+        void should_throw_a_not_found_exception_when_the_xml_attachment_is_unknown() {
+            assertThatThrownBy(() -> repository.save(MessageContentTestFixtures.createContent(), MESSAGE_ID))
+                .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class);
+        }
+
+        @Test
+        void should_throw_a_not_found_exception_when_assigning_a_document_to_an_unknown_content() {
+            var document = ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature();
+
+            assertThatThrownBy(() -> repository.assignBusinessDocument("unknown-uuid", document))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown-uuid");
         }
     }
 }

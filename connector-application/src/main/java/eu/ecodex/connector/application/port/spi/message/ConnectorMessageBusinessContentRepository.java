@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessDocument;
@@ -47,10 +48,12 @@ public interface ConnectorMessageBusinessContentRepository {
      *
      * @return the updated {@link ConnectorMessageBusinessContent} with the assigned business
      *     document
+     *
+     * @throws ConnectorMessageNotFoundException if no business content has the uuid
      */
     ConnectorMessageBusinessContent assignBusinessDocument(
-        @Nonnull String uuid, @Nonnull ConnectorMessageBusinessDocument document);
-
+        @Nonnull String uuid,
+        @Nonnull ConnectorMessageBusinessDocument document);
 
     /**
      * Deletes the business content of the message identified by the given identifier, together with
@@ -65,6 +68,5 @@ public interface ConnectorMessageBusinessContentRepository {
      * @param messageIdentifier the unique identifier of the message whose business content is
      *                          deleted (must not be null)
      */
-
     void deleteByMessageIdentifier(@Nonnull String messageIdentifier);
 }

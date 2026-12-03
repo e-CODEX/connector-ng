@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.pmode;
 
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
@@ -47,6 +48,8 @@ public interface ConnectorProcessingModeRepository {
      *                   (must not be null)
      *
      * @return the updated {@link ConnectorProcessingMode}
+     *
+     * @throws ConnectorProcessingModeNotFoundException if no processing mode has the uuid
      */
     ConnectorProcessingMode updateTruststore(
         @Nonnull String pmodeUuid,

@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageErrorRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
@@ -156,5 +157,17 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
                                     .details("error-details")
                                     .source("error-source")
                                     .build();
+    }
+
+    @Nested
+    @DisplayName("when the message does not exist")
+    class WhenTheMessageDoesNotExist {
+        @Test
+        @WithMessageAs4Properties
+        void should_throw_a_not_found_exception() {
+            assertThatThrownBy(() -> repository.save("unknown-message", errors()))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown-message");
+        }
     }
 }

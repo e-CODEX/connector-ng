@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode;
 
+import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
@@ -78,6 +80,11 @@ public class ConnectorDBProcessingModeRepository implements ConnectorProcessingM
         @NonNull String pmodeUuid,
         @NonNull ConnectorTruststore truststore) {
         var processingModeEntity = processingModeJpaRepository.findByUuid(pmodeUuid);
+        
+        if (processingModeEntity == null) {
+            throw new ConnectorProcessingModeNotFoundException(
+                "No processing mode found for uuid: " + pmodeUuid);
+        }
 
         var truststoreEntity = processingModeEntity.getTruststore();
 
@@ -123,10 +130,16 @@ public class ConnectorDBProcessingModeRepository implements ConnectorProcessingM
     }
 
     private ConnectorProcessingModeEntity toEntity(ConnectorProcessingMode processingMode) {
+        var businessDomainIdentifier = Objects.requireNonNull(processingMode.businessDomain())
+                                              .identifier().messageLaneIdentifier();
         var businessDomain = businessDomainJpaRepository.findByIdentifier(
-            Objects.requireNonNull(processingMode.businessDomain())
-                   .identifier().messageLaneIdentifier()
+            businessDomainIdentifier
         );
+
+        if (businessDomain == null) {
+            throw new ConnectorBusinessDomainNotFoundException(
+                "No business domain found for identifier: " + businessDomainIdentifier);
+        }
 
         return ConnectorProcessingModeEntity.builder()
                                             .description(processingMode.description())

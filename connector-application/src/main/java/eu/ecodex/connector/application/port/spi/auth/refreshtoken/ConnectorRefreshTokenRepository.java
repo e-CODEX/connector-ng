@@ -10,8 +10,10 @@
 
 package eu.ecodex.connector.application.port.spi.auth.refreshtoken;
 
+import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.refreshtoken.ConnectorRefreshUserRefreshToken;
 import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
+import jakarta.annotation.Nonnull;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +32,7 @@ public interface ConnectorRefreshTokenRepository {
      * @return an {@link Optional} containing the {@link ConnectorRefreshToken} if it exists; an
      *     empty {@link Optional} if no matching tokenHashed is found.
      */
-    Optional<ConnectorRefreshToken> findByTokenHashed(String tokenHashed);
+    Optional<ConnectorRefreshToken> findByTokenHashed(@Nonnull String tokenHashed);
 
     /**
      * Persists the provided {@link ConnectorRefreshToken} entity into the persistence layer. Saves
@@ -42,8 +44,10 @@ public interface ConnectorRefreshTokenRepository {
      *                     expiration timestamp, and creation timestamp.
      *
      * @return a {@link ConnectorRefreshUserRefreshToken} instance representing the persisted token.
+     *
+     * @throws ConnectorUserNotFoundException if the user of the token does not exist
      */
-    ConnectorRefreshToken save(ConnectorRefreshToken refreshToken);
+    ConnectorRefreshToken save(@Nonnull ConnectorRefreshToken refreshToken);
 
     /**
      * Deletes the specified {@link ConnectorRefreshToken} from the persistence layer. This
@@ -54,7 +58,7 @@ public interface ConnectorRefreshTokenRepository {
      *                     information about the token to be removed, including its unique
      *                     identifier and associated details.
      */
-    void delete(ConnectorRefreshToken refreshToken);
+    void delete(@Nonnull ConnectorRefreshToken refreshToken);
 
     /**
      * Retrieves a list of {@link ConnectorRefreshToken} entities based on the provided user UUID
@@ -69,7 +73,7 @@ public interface ConnectorRefreshTokenRepository {
      * @return a list of {@link ConnectorRefreshToken} entities matching the provided user UUID and
      *     revocation status. The list may be empty if no matching tokens are found.
      */
-    List<ConnectorRefreshToken> findByUserUuidAndRevoked(String uuid, boolean revoked);
+    List<ConnectorRefreshToken> findByUserUuidAndRevoked(@Nonnull String uuid, boolean revoked);
 
     /**
      * Revokes all refresh tokens associated with the specified user UUID. This operation marks all
@@ -82,7 +86,7 @@ public interface ConnectorRefreshTokenRepository {
      *
      * @return the number of refresh tokens that were successfully revoked.
      */
-    int revokeByUserUuid(String uuid, Instant revokedAt);
+    int revokeByUserUuid(@Nonnull String uuid, @Nonnull Instant revokedAt);
 
     /**
      * Deletes all refresh tokens associated with the specified user UUID.
@@ -92,7 +96,7 @@ public interface ConnectorRefreshTokenRepository {
      *
      * @return the number of refresh tokens that were successfully revoked.
      */
-    int deleteByUserUuid(String uuid);
+    int deleteByUserUuid(@Nonnull String uuid);
 
     /**
      * Delete all expired refresh tokens before the specified date.
@@ -101,7 +105,7 @@ public interface ConnectorRefreshTokenRepository {
      *
      * @return the number of refresh tokens that were successfully deleted
      */
-    int deleteByExpiryDateBefore(Instant expiryDate);
+    int deleteByExpiryDateBefore(@Nonnull Instant expiryDate);
 
     /**
      * Delete all revoked refresh tokens before the specified date.
@@ -110,5 +114,5 @@ public interface ConnectorRefreshTokenRepository {
      *
      * @return the number of refresh tokens that were successfully deleted
      */
-    int deleteByRevokedAndExpiryDateBefore(Instant expiryDate);
+    int deleteByRevokedAndExpiryDateBefore(@Nonnull Instant expiryDate);
 }

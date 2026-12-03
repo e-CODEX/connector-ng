@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.user;
 
+import eu.ecodex.connector.application.exception.role.ConnectorRoleNotFoundException;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.domain.model.user.ConnectorRole;
@@ -24,7 +25,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * RDBMS implementation of {@link ConnectorUserRepository}.
  */
-@Slf4j
 @Service
 public class ConnectorDBUserRepository implements ConnectorUserRepository {
     private final ConnectorUserJpaRepository jpaRepository;
@@ -197,6 +196,20 @@ public class ConnectorDBUserRepository implements ConnectorUserRepository {
             .map(ConnectorRole::name)
             .collect(Collectors.toUnmodifiableSet());
 
-        return roleRepository.findByNameIn(rolesNames);
+        var roles = roleRepository.findByNameIn(rolesNames);
+
+        var foundNames = roles.stream()
+            .map(ConnectorRoleEntity::getName)
+            .collect(Collectors.toSet());
+        var missingNames = rolesNames.stream()
+            .filter(name -> !foundNames.contains(name))
+            .sorted()
+            .toList();
+
+        if (!missingNames.isEmpty()) {
+            throw new ConnectorRoleNotFoundException("No role found by name " + missingNames);
+        }
+
+        return roles;
     }
 }

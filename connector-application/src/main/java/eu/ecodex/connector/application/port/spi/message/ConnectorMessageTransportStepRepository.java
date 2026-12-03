@@ -72,7 +72,7 @@ public interface ConnectorMessageTransportStepRepository {
      * @param numberOfAttempts the new number of transport attempts made so far
      *
      * @throws ConnectorMessageTransportStepNotFoundException if no transport step has the
-     *     identifier
+     *                                                        identifier
      */
     ConnectorMessageTransportStep update(
         @Nonnull String identifier,
@@ -82,12 +82,12 @@ public interface ConnectorMessageTransportStepRepository {
     /**
      * Sets the identifier given by the remote system to the transport step.
      *
-     * @param identifier             the unique identifier of the transport step to update (must
-     *                               not be null)
+     * @param identifier             the unique identifier of the transport step to update (must not
+     *                               be null)
      * @param remoteSystemIdentifier the identifier given by the remote system (must not be null)
      *
      * @throws ConnectorMessageTransportStepNotFoundException if no transport step has the
-     *     identifier
+     *                                                        identifier
      */
     void updateRemoteSystemIdentifier(
         @Nonnull String identifier,

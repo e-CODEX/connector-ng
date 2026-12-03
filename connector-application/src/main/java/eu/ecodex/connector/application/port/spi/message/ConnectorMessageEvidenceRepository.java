@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.message;
 
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import jakarta.annotation.Nonnull;
 
@@ -48,6 +49,8 @@ public interface ConnectorMessageEvidenceRepository {
      *
      * @param uuid the unique identifier of the evidence that has been delivered to the link partner
      *             (must not be null)
+     *
+     * @throws ConnectorEvidenceNotFoundException if no evidence has the uuid
      */
     void setDeliveredToLinkPartnerAt(@Nonnull String uuid);
 }

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.auth.user;
 
+import eu.ecodex.connector.application.exception.role.ConnectorRoleNotFoundException;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
 import java.util.List;
@@ -27,6 +28,8 @@ public interface ConnectorUserRepository {
      * @param user the ConnectorUser entity to be saved; must not be null
      *
      * @return the saved ConnectorUser entity
+     *
+     * @throws ConnectorRoleNotFoundException if a role of the user does not exist
      */
     ConnectorUser save(@Nonnull ConnectorUser user);
 

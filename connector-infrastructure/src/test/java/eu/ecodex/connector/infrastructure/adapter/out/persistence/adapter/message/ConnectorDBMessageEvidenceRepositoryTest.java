@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.EvidenceTestFixtures;
+import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
@@ -143,6 +145,12 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
 
             assertThat(found).isNull();
         }
+
+        @Test
+        void should_throw_when_the_uuid_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByUuid(null));
+        }
     }
 
     @Nested
@@ -195,6 +203,26 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
             assertThat(evidence.content())
                 .isEqualTo("<evidence/>".getBytes(StandardCharsets.UTF_8));
             assertThat(evidence.type()).isEqualTo(type);
+        }
+    }
+
+    @Nested
+    @DisplayName("when the referenced row does not exist")
+    class WhenTheReferencedRowDoesNotExist {
+        @Test
+        @WithMessage
+        void should_throw_a_not_found_exception_when_the_message_is_unknown() {
+            assertThatThrownBy(() -> repository.save(
+                EvidenceTestFixtures.createSubmissionAcceptanceEvidence(), "unknown-message"))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining("unknown-message");
+        }
+
+        @Test
+        void should_throw_a_not_found_exception_when_the_evidence_is_unknown() {
+            assertThatThrownBy(() -> repository.setDeliveredToLinkPartnerAt("unknown-uuid"))
+                .isInstanceOf(ConnectorEvidenceNotFoundException.class)
+                .hasMessageContaining("unknown-uuid");
         }
     }
 }

@@ -10,9 +10,14 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeActionNotFoundException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeException;
+import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeServiceNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageAS4Properties;
+import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode.ConnectorDBProcessingModeActionRepository;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode.ConnectorDBProcessingModePartyRepository;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode.ConnectorDBProcessingModeServiceRepository;
@@ -68,26 +73,33 @@ public class ConnectorDBMessageAS4PropertiesRepository
     public ConnectorMessageAS4Properties save(@NonNull ConnectorBusinessMessage message) {
         var as4Properties = message.as4Properties();
         var businessDomainIdentifier = message.businessDomainIdentifier().messageLaneIdentifier();
+        var savedMessage = this.messageJpaRepository.findByIdentifier(message.identifier());
+
+        if (savedMessage == null) {
+            throw new ConnectorMessageNotFoundException(
+                "No message found for identifier: " + message.identifier());
+        }
+
         var service = this.serviceJpaRepository.findByNameAndProcessingModeBusinessDomainIdentifier(
             as4Properties.service().name(), businessDomainIdentifier
         );
+
+        if (service == null) {
+            throw new ConnectorProcessingModeServiceNotFoundException(
+                "No processing mode service found for name: " + as4Properties.service().name());
+        }
+
         var action = this.actionJpaRepository.findByNameAndProcessingModeBusinessDomainIdentifier(
             as4Properties.action().name(), businessDomainIdentifier
         );
-        var fromParty = this.partyJpaRepository
-            .findByIdentifierAndRoleTypeAndProcessingModeBusinessDomainIdentifier(
-                as4Properties.fromParty().identifier(),
-                as4Properties.fromParty().roleType(),
-                businessDomainIdentifier
-            );
-        var toParty = this.partyJpaRepository
-            .findByIdentifierAndRoleTypeAndProcessingModeBusinessDomainIdentifier(
-                as4Properties.toParty().identifier(),
-                as4Properties.toParty().roleType(),
-                businessDomainIdentifier
-            );
 
-        var savedMessage = this.messageJpaRepository.findByIdentifier(message.identifier());
+        if (action == null) {
+            throw new ConnectorProcessingModeActionNotFoundException(
+                "No processing mode action found for name: " + as4Properties.action().name());
+        }
+
+        var fromParty = findParty(as4Properties.fromParty(), businessDomainIdentifier);
+        var toParty = findParty(as4Properties.toParty(), businessDomainIdentifier);
 
         var as4PropertiesToSave = toEntity(
             as4Properties,
@@ -97,10 +109,27 @@ public class ConnectorDBMessageAS4PropertiesRepository
             fromParty,
             toParty
         );
-
         var savedAS4Properties = this.as4PropertiesJpaRepository.save(as4PropertiesToSave);
 
         return toDomain(savedAS4Properties);
+    }
+
+    private ConnectorProcessingModePartyEntity findParty(
+        ConnectorProcessingModeParty party,
+        String businessDomainIdentifier) {
+        var found = this.partyJpaRepository
+            .findByIdentifierAndRoleTypeAndProcessingModeBusinessDomainIdentifier(
+                party.identifier(),
+                party.roleType(),
+                businessDomainIdentifier
+            );
+
+        if (found == null) {
+            throw new ConnectorProcessingModeException(
+                "No processing mode party found for identifier: " + party.identifier());
+        }
+
+        return found;
     }
 
     private ConnectorMessageAS4PropertiesEntity toEntity(

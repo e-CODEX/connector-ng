@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.link;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -63,20 +63,16 @@ public class ConnectorLinkPartnerVerifierServiceTest {
     class WhenVerificationFails {
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> verifierService.verify(null)
-            );
+            assertThatThrownBy(() -> verifierService.verify(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_link_partner_does_not_exist() {
             when(linkPartnerRepository.findByName(any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorLinkPartnerSubmissionException.class,
-                () -> verifierService.verify(BusinessMessageTestFixtures.createOutboundMessage())
-            );
+            assertThatThrownBy(() -> verifierService.verify(BusinessMessageTestFixtures.createOutboundMessage()))
+                .isInstanceOf(ConnectorLinkPartnerSubmissionException.class);
 
             verify(linkPartnerRepository).findByName(any());
         }
@@ -86,10 +82,8 @@ public class ConnectorLinkPartnerVerifierServiceTest {
             when(linkPartnerRepository.findByName(any()))
                 .thenReturn(LinkPartnerTestFixtures.createDefaultBackendLinkPartner());
 
-            assertThrows(
-                ConnectorLinkPartnerSubmissionException.class,
-                () -> verifierService.verify(BusinessMessageTestFixtures.createOutboundMessage())
-            );
+            assertThatThrownBy(() -> verifierService.verify(BusinessMessageTestFixtures.createOutboundMessage()))
+                .isInstanceOf(ConnectorLinkPartnerSubmissionException.class);
         }
 
         @Test
@@ -97,10 +91,8 @@ public class ConnectorLinkPartnerVerifierServiceTest {
             when(linkPartnerRepository.findByName(any()))
                 .thenReturn(LinkPartnerTestFixtures.createDefaultGatewayLinkPartner());
 
-            assertThrows(
-                ConnectorLinkPartnerSubmissionException.class,
-                () -> verifierService.verify(BusinessMessageTestFixtures.createInboundMessage())
-            );
+            assertThatThrownBy(() -> verifierService.verify(BusinessMessageTestFixtures.createInboundMessage()))
+                .isInstanceOf(ConnectorLinkPartnerSubmissionException.class);
         }
     }
 }

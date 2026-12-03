@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.evidence;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -58,20 +58,16 @@ public class ConnectorRetrieveEvidenceServiceTest {
     class WhenRetrievalFails {
         @Test
         void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceService.execute(null)
-            );
+            assertThatThrownBy(() -> evidenceService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_evidence_does_not_exist() {
             when(evidenceRepository.findByUuid(any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorEvidenceNotFoundException.class,
-                () -> evidenceService.execute("non-existing-uuid")
-            );
+            assertThatThrownBy(() -> evidenceService.execute("non-existing-uuid"))
+                .isInstanceOf(ConnectorEvidenceNotFoundException.class);
         }
     }
 }

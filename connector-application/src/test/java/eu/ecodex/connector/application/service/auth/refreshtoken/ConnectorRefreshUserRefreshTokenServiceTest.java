@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.refreshtoken;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -63,8 +63,8 @@ class ConnectorRefreshUserRefreshTokenServiceTest {
             ConnectorUserBadCredentialsException.class);
 
         // When
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> service.execute(refreshToken));
+        assertThatThrownBy(() -> service.execute(refreshToken))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(verifyUserRefreshTokenService).execute(refreshToken);

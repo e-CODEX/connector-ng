@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.domain.routing;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -52,9 +52,7 @@ public class ConnectorExpressionParserTest {
     @ParameterizedTest
     @ValueSource(strings = {"", })
     void should_throw_illegal_argument_exception_when_routing_expression_pattern_is_empty_or_null(String pattern) {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new ConnectorExpressionParser(pattern)
-        );
+        assertThatThrownBy(() -> new ConnectorExpressionParser(pattern))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

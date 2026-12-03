@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message.inbound.pipeline.step;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -72,9 +72,7 @@ public class ConnectorInboundMessageAcceptanceStepTest {
 
     @Test
     void should_fail_when_the_message_is_null() {
-        assertThrows(
-            NullPointerException.class,
-            () -> acceptanceCreationStep.execute(null)
-        );
+        assertThatThrownBy(() -> acceptanceCreationStep.execute(null))
+            .isInstanceOf(NullPointerException.class);
     }
 }

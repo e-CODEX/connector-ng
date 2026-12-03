@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message.outbound;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -77,10 +77,8 @@ public class ConnectorOutboundEvidenceMessageReceiverServiceTest {
     class WhenInputIsInvalid {
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceMessageReceiverService.execute(null)
-            );
+            assertThatThrownBy(() -> evidenceMessageReceiverService.execute(null))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(evidenceTriggerPublisher, verifyTriggeredEvidenceService);
         }
@@ -102,10 +100,8 @@ public class ConnectorOutboundEvidenceMessageReceiverServiceTest {
 
             var evidenceMessageCommand = createEvidenceMessageCommand();
 
-            assertThrows(
-                exceptionClass,
-                () -> evidenceMessageReceiverService.execute(evidenceMessageCommand)
-            );
+            assertThatThrownBy(() -> evidenceMessageReceiverService.execute(evidenceMessageCommand))
+                .isInstanceOf(exceptionClass);
 
             verifyNoInteractions(evidenceTriggerPublisher);
         }

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.pmode;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -62,18 +62,14 @@ public class ConnectorRetrieveProcessingModeServiceTest {
     class WhenRetrievalFails {
         @Test
         void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> retrieveProcessingModeService.execute(null)
-            );
+            assertThatThrownBy(() -> retrieveProcessingModeService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_processing_mode_does_not_exist() {
-            assertThrows(
-                ConnectorProcessingModeNotFoundException.class,
-                () -> retrieveProcessingModeService.execute("non-existing-uuid")
-            );
+            assertThatThrownBy(() -> retrieveProcessingModeService.execute("non-existing-uuid"))
+                .isInstanceOf(ConnectorProcessingModeNotFoundException.class);
         }
     }
 }

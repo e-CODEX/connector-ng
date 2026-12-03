@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.attachment;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -107,18 +107,14 @@ public class ConnectorUploadAttachmentsServiceTest {
                 "test_message"
             ));
 
-            assertThrows(
-                ConnectorMessageAttachmentException.class,
-                () -> uploadAttachmentsService.execute(commands)
-            );
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
+                .isInstanceOf(ConnectorMessageAttachmentException.class);
         }
 
         @Test
         void should_fail_when_the_upload_commands_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> uploadAttachmentsService.execute(null)
-            );
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

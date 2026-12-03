@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.link;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.linkpartner.ConnectorLinkPartnerException;
@@ -59,10 +59,8 @@ public class ConnectorFindLinkPartnerServiceTest {
         void should_fail_when_no_link_partner_matches() {
             when(linkPartnerProvider.findByCertificateDn("cn=alice")).thenReturn(null);
 
-            assertThrows(
-                ConnectorLinkPartnerException.class,
-                () -> findLinkPartnerService.findByCertificateDn("cn=alice")
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByCertificateDn("cn=alice"))
+                .isInstanceOf(ConnectorLinkPartnerException.class);
         }
 
         @Test
@@ -73,18 +71,14 @@ public class ConnectorFindLinkPartnerServiceTest {
                                                   .build();
             when(linkPartnerProvider.findByCertificateDn("cn=alice")).thenReturn(disabled);
 
-            assertThrows(
-                ConnectorLinkPartnerException.class,
-                () -> findLinkPartnerService.findByCertificateDn("cn=alice")
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByCertificateDn("cn=alice"))
+                .isInstanceOf(ConnectorLinkPartnerException.class);
         }
 
         @Test
         void should_fail_when_the_certificate_dn_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> findLinkPartnerService.findByCertificateDn(null)
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByCertificateDn(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -112,10 +106,8 @@ public class ConnectorFindLinkPartnerServiceTest {
             when(linkPartnerProvider.findByApiKeySha256(sha256Of("my-api-key")))
                 .thenReturn(null);
 
-            assertThrows(
-                ConnectorLinkPartnerException.class,
-                () -> findLinkPartnerService.findByApiKey("my-api-key")
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByApiKey("my-api-key"))
+                .isInstanceOf(ConnectorLinkPartnerException.class);
         }
 
         @Test
@@ -124,10 +116,8 @@ public class ConnectorFindLinkPartnerServiceTest {
                 .thenReturn(LinkPartnerTestFixtures.createAliceBackendLinkPartner()
                                                    .toBuilder().enabled(false).build());
 
-            assertThrows(
-                ConnectorLinkPartnerException.class,
-                () -> findLinkPartnerService.findByApiKey("my-api-key")
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByApiKey("my-api-key"))
+                .isInstanceOf(ConnectorLinkPartnerException.class);
         }
 
         @Test
@@ -138,10 +128,8 @@ public class ConnectorFindLinkPartnerServiceTest {
                                                    .type(ConnectorLinkType.GATEWAY)
                                                    .build());
 
-            assertThrows(
-                ConnectorLinkPartnerException.class,
-                () -> findLinkPartnerService.findByApiKey("my-api-key")
-            );
+            assertThatThrownBy(() -> findLinkPartnerService.findByApiKey("my-api-key"))
+                .isInstanceOf(ConnectorLinkPartnerException.class);
         }
     }
 }

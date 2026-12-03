@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -123,13 +123,10 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
             doThrow(new IllegalStateException("JMS unavailable"))
                 .when(attachmentCleanupPublisher).publish(any());
 
-            var exception = assertThrows(
-                IllegalStateException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.DELIVERY, message)
-            );
-
-            assertThat(exception.getMessage()).isEqualTo("JMS unavailable");
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.DELIVERY, message))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("JMS unavailable");
         }
     }
 
@@ -258,12 +255,9 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
             var message = BusinessMessageTestFixtures.createRejectedMessage();
             when(messageRepository.findByIdentifier(any())).thenReturn(message);
 
-            var exception = assertThrows(
-                ConnectorEvidenceNotRelevantException.class,
-                () -> messageEvidenceVerifierService.verify(evidenceType, message)
-            );
-
-            assertThat(exception.getMessage()).contains(ALREADY_REJECTED_MESSAGE);
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(evidenceType, message))
+                .isInstanceOf(ConnectorEvidenceNotRelevantException.class)
+                .hasMessageContaining(ALREADY_REJECTED_MESSAGE);
         }
 
         @ParameterizedTest
@@ -273,10 +267,8 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
             var message = BusinessMessageTestFixtures.createRejectedMessage();
             when(messageRepository.findByIdentifier(any())).thenReturn(message);
 
-            assertThrows(
-                ConnectorEvidenceNotRelevantException.class,
-                () -> messageEvidenceVerifierService.verify(evidenceType, message)
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(evidenceType, message))
+                .isInstanceOf(ConnectorEvidenceNotRelevantException.class);
 
             verify(messageRepository, never()).setAsConfirmed(any());
             verify(messageRepository, never()).setAsRejected(any());
@@ -287,26 +279,22 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
         void should_fail_when_the_evidence_priority_is_lower_than_the_current_highest() {
             var message = BusinessMessageTestFixtures.createRejectedMessage();
 
-            assertThrows(
-                ConnectorEvidenceNotRelevantException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                    message
-                )
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                message
+            ))
+                .isInstanceOf(ConnectorEvidenceNotRelevantException.class);
         }
 
         @Test
         void should_not_update_nor_publish_when_the_evidence_priority_is_lower_than_the_current_highest() {
             var message = BusinessMessageTestFixtures.createRejectedMessage();
 
-            assertThrows(
-                ConnectorEvidenceNotRelevantException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                    message
-                )
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                message
+            ))
+                .isInstanceOf(ConnectorEvidenceNotRelevantException.class);
 
             verifyNoInteractions(messageRepository, attachmentCleanupPublisher);
         }
@@ -322,13 +310,11 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
                                                      .transportedEvidences(null)
                                                      .build();
 
-            assertThrows(
-                ConnectorEvidenceException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                    message
-                )
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                message
+            ))
+                .isInstanceOf(ConnectorEvidenceException.class);
 
             verifyNoInteractions(messageRepository, attachmentCleanupPublisher);
         }
@@ -340,13 +326,11 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
                                                      .transportedEvidences(List.of())
                                                      .build();
 
-            assertThrows(
-                ConnectorEvidenceException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                    message
-                )
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                message
+            ))
+                .isInstanceOf(ConnectorEvidenceException.class);
 
             verifyNoInteractions(messageRepository, attachmentCleanupPublisher);
         }
@@ -355,23 +339,19 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
         void should_fail_when_the_evidence_type_is_null() {
             var message = BusinessMessageTestFixtures.createOutboundMessage();
 
-            assertThrows(
-                NullPointerException.class,
-                () -> messageEvidenceVerifierService.verify(null, message)
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(null, message))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(messageRepository, attachmentCleanupPublisher);
         }
 
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> messageEvidenceVerifierService.verify(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                    null
-                )
-            );
+            assertThatThrownBy(() -> messageEvidenceVerifierService.verify(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                null
+            ))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(messageRepository, attachmentCleanupPublisher);
         }

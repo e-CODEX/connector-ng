@@ -13,7 +13,6 @@ package eu.ecodex.connector.application.service.message.transport;
 import static eu.ecodex.connector.message.TransportStepTestFixtures.TRANSPORT_STEP_ID;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -438,10 +437,8 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             ConnectorMessageTransportStatus status) {
             var message = message();
 
-            assertThrows(
-                IllegalArgumentException.class,
-                () -> service.execute(message, status)
-            );
+            assertThatThrownBy(() -> service.execute(message, status))
+                .isInstanceOf(IllegalArgumentException.class);
 
             verifyNoInteractions(
                 transportStepRepository,

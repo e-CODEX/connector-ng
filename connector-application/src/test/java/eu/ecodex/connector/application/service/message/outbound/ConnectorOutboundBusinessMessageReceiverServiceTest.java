@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.message.outbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -126,10 +126,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
     class WhenInputIsInvalid {
         @Test
         void should_fail_when_the_command_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> outboundBusinessMessageReceiver.execute(null)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(null))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(
                 businessDomainVerifierService,
@@ -153,10 +151,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                ConnectorBusinessDomainNotFoundException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(ConnectorBusinessDomainNotFoundException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -177,10 +173,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                ConnectorBusinessDomainNotEnabledException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(ConnectorBusinessDomainNotEnabledException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -201,10 +195,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                ConnectorProcessingModeNotFoundException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(ConnectorProcessingModeNotFoundException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -226,10 +218,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                ConnectorProcessingModeInvalidTruststoreException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(ConnectorProcessingModeInvalidTruststoreException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -259,10 +249,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
                 .build();
 
 
-            assertThrows(
-                ConnectorMessageAttachmentNotFoundException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommandWithAttachment)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommandWithAttachment))
+                .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -291,10 +279,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(businessDomainVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
@@ -315,10 +301,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> outboundBusinessMessageReceiver.execute(outboundMessageCommand)
-            );
+            assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
+                .isInstanceOf(IllegalStateException.class);
 
             verify(messageVerifierService).verify(any(), eq(ProcessingModeVerificationMode.STRICT));
             verify(stagingEventPublisher).publish(any());

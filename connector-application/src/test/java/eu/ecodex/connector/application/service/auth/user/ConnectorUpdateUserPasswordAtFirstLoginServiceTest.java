@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
@@ -98,8 +98,8 @@ class ConnectorUpdateUserPasswordAtFirstLoginServiceTest {
             .newPassword("current-password")
             .build();
 
-        assertThrows(ConnectorUserInvalidPasswordException.class,
-            () -> userPasswordAtFirstLoginService.execute(updateData));
+        assertThatThrownBy(() -> userPasswordAtFirstLoginService.execute(updateData))
+            .isInstanceOf(ConnectorUserInvalidPasswordException.class);
 
         // Then
         var captor = ArgumentCaptor.forClass(ConnectorUpdateUserPasswordCommand.class);
@@ -130,8 +130,8 @@ class ConnectorUpdateUserPasswordAtFirstLoginServiceTest {
             .newPassword("new-password")
             .build();
 
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> userPasswordAtFirstLoginService.execute(updateData));
+        assertThatThrownBy(() -> userPasswordAtFirstLoginService.execute(updateData))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(retrieveUserByIdentifier).execute(user.uuid());
@@ -166,8 +166,8 @@ class ConnectorUpdateUserPasswordAtFirstLoginServiceTest {
             .newPassword("new-password")
             .build();
 
-        assertThrows(ConnectorUserInvalidPasswordException.class,
-            () -> userPasswordAtFirstLoginService.execute(updateData));
+        assertThatThrownBy(() -> userPasswordAtFirstLoginService.execute(updateData))
+            .isInstanceOf(ConnectorUserInvalidPasswordException.class);
 
         // Then
         verify(retrieveUserByIdentifier).execute(user.uuid());

@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.message.outbound.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -116,10 +116,8 @@ public class ConnectorOutboundMessagePipelineTest {
             when(validationStep.execute(any())).thenReturn(outboundMessage);
             doThrow(RuntimeException.class).when(securityStep).execute(any());
 
-            assertThrows(
-                ConnectorGatewaySubmissionException.class,
-                () -> outboundMessagePipeline.process(outboundMessage)
-            );
+            assertThatThrownBy(() -> outboundMessagePipeline.process(outboundMessage))
+                .isInstanceOf(ConnectorGatewaySubmissionException.class);
 
             verify(validationStep).execute(outboundMessage);
             verify(securityStep).execute(outboundMessage);
@@ -141,10 +139,8 @@ public class ConnectorOutboundMessagePipelineTest {
             when(acceptanceStep.execute(any())).thenReturn(outboundMessage);
             doThrow(RuntimeException.class).when(linkSubmissionStep).execute(any());
 
-            assertThrows(
-                ConnectorGatewaySubmissionException.class,
-                () -> outboundMessagePipeline.process(outboundMessage)
-            );
+            assertThatThrownBy(() -> outboundMessagePipeline.process(outboundMessage))
+                .isInstanceOf(ConnectorGatewaySubmissionException.class);
 
             verify(rejectionService).reject(outboundMessage);
         }
@@ -159,12 +155,9 @@ public class ConnectorOutboundMessagePipelineTest {
             doThrow(new IllegalArgumentException("rejection failed"))
                 .when(rejectionService).reject(any());
 
-            var thrown = assertThrows(
-                ConnectorGatewaySubmissionException.class,
-                () -> outboundMessagePipeline.process(outboundMessage)
-            );
-
-            assertThat(thrown.getCause()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> outboundMessagePipeline.process(outboundMessage))
+                .isInstanceOf(ConnectorGatewaySubmissionException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
             verify(rejectionService).reject(outboundMessage);
         }
 
@@ -175,10 +168,8 @@ public class ConnectorOutboundMessagePipelineTest {
             doThrow(new ConnectorGatewaySubmissionException("already rejected", null))
                 .when(rejectionGuardStep).execute(outboundMessage);
 
-            assertThrows(
-                ConnectorGatewaySubmissionException.class,
-                () -> outboundMessagePipeline.process(outboundMessage)
-            );
+            assertThatThrownBy(() -> outboundMessagePipeline.process(outboundMessage))
+                .isInstanceOf(ConnectorGatewaySubmissionException.class);
 
             verify(validationStep, never()).execute(any());
             verify(rejectionService, never()).reject(any());
@@ -187,10 +178,8 @@ public class ConnectorOutboundMessagePipelineTest {
 
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> outboundMessagePipeline.process(null)
-            );
+            assertThatThrownBy(() -> outboundMessagePipeline.process(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

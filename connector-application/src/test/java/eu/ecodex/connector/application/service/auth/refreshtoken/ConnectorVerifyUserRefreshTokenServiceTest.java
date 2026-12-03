@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.refreshtoken;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,8 +65,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
             Optional.of(expectedRefreshToken));
 
         // When
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verifyNoMoreInteractions(refreshTokenRepository, authenticationTokenProvider, clock);
@@ -90,8 +90,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
 
         // When
         // Then
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         verifyNoMoreInteractions(refreshTokenRepository, authenticationTokenProvider, clock);
     }
@@ -111,8 +111,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
 
         // When
         // Then
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         verify(refreshTokenRepository, never()).revokeByUserUuid(any(), any());
     }
@@ -132,8 +132,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
 
         // When
         // Then
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         verify(refreshTokenRepository).revokeByUserUuid("uuid", now);
     }
@@ -151,8 +151,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
 
         // When
         // Then
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         verify(refreshTokenRepository).revokeByUserUuid("uuid", now);
     }
@@ -175,8 +175,8 @@ class ConnectorVerifyUserRefreshTokenServiceTest {
         when(refreshTokenRepository.findByTokenHashed(any())).thenReturn(Optional.empty());
 
         // When
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> verifyUserTokenService.execute(token));
+        assertThatThrownBy(() -> verifyUserTokenService.execute(token))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(refreshTokenRepository).findByTokenHashed(

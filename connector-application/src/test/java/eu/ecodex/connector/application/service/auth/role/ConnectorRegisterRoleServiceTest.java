@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.auth.role;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -50,7 +50,7 @@ class ConnectorRegisterRoleServiceTest {
         var registered = service.execute(role);
 
         // Then
-        assertNotNull(registered);
+        assertThat(registered).isNotNull();
         verify(roleRepository).save(role);
         verify(roleRepository).findByName(newRole);
 
@@ -65,7 +65,8 @@ class ConnectorRegisterRoleServiceTest {
 
         // When
         // Then
-        assertThrows(ConnectorRoleIdentifierException.class, () -> service.execute(role));
+        assertThatThrownBy(() -> service.execute(role))
+            .isInstanceOf(ConnectorRoleIdentifierException.class);
         verifyNoMoreInteractions(roleRepository);
     }
 
@@ -81,7 +82,8 @@ class ConnectorRegisterRoleServiceTest {
         when(roleRepository.findByName(anyString())).thenReturn(Optional.of(existingRole));
 
         // When
-        assertThrows(ConnectorRoleAlreadyExistsException.class, () -> service.execute(role));
+        assertThatThrownBy(() -> service.execute(role))
+            .isInstanceOf(ConnectorRoleAlreadyExistsException.class);
 
         // Then
         verify(roleRepository).findByName(newRole);

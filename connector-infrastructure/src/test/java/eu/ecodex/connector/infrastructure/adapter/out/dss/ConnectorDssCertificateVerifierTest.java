@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.dss;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.infrastructure.config.property.certificate.ConnectorCertificateVerifierProperties;
@@ -50,12 +50,10 @@ public class ConnectorDssCertificateVerifierTest extends BaseDssTest {
 
         verifier.setIgnoreStoreEnabled(true);
 
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> certificateVerifier.createCommonCertificateVerifier(
-                verifier
-            )
-        );
+        assertThatThrownBy(() -> certificateVerifier.createCommonCertificateVerifier(
+            verifier
+        ))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -63,11 +61,9 @@ public class ConnectorDssCertificateVerifierTest extends BaseDssTest {
         var verifier = new ConnectorCertificateVerifierProperties();
         assertThat(verifier).isNotNull();
 
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> certificateVerifier.createCommonCertificateVerifier(
-                verifier
-            )
-        );
+        assertThatThrownBy(() -> certificateVerifier.createCommonCertificateVerifier(
+            verifier
+        ))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

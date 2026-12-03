@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.ProviderContextConfiguration;
 import eu.ecodex.connector.WithUploadTempDirectory;
@@ -60,10 +60,8 @@ public class ConnectorLinkPartnerProviderTest {
 
         @Test
         void should_throw_when_the_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByName(null)
-            );
+            assertThatThrownBy(() -> repository.findByName(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -80,10 +78,8 @@ public class ConnectorLinkPartnerProviderTest {
 
         @Test
         void should_throw_when_the_certificate_dn_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByCertificateDn(null)
-            );
+            assertThatThrownBy(() -> repository.findByCertificateDn(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -115,10 +111,8 @@ public class ConnectorLinkPartnerProviderTest {
 
         @Test
         void should_throw_when_the_hash_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByApiKeySha256(null)
-            );
+            assertThatThrownBy(() -> repository.findByApiKeySha256(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

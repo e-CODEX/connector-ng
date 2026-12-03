@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -57,20 +57,16 @@ public class ConnectorRetrieveMessageServiceTest {
     class WhenRetrievalFails {
         @Test
         void should_fail_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> retrieveMessageService.execute(null)
-            );
+            assertThatThrownBy(() -> retrieveMessageService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_message_is_not_found() {
             when(messageRepository.findByIdentifier(any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorMessageNotFoundException.class,
-                () -> retrieveMessageService.execute("message-identifier")
-            );
+            assertThatThrownBy(() -> retrieveMessageService.execute("message-identifier"))
+                .isInstanceOf(ConnectorMessageNotFoundException.class);
         }
     }
 }

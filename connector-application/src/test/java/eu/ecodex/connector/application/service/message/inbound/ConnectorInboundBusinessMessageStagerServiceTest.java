@@ -12,7 +12,6 @@ package eu.ecodex.connector.application.service.message.inbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -176,10 +175,8 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
     class WhenTheMessageCannotBeStaged {
         @Test
         void should_fail_if_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> inboundMessageStagerService.execute(null)
-            );
+            assertThatThrownBy(() -> inboundMessageStagerService.execute(null))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(
                 inboundMessagePipelinePublisher,
@@ -213,10 +210,8 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
             var message = createMessage();
             doThrow(RuntimeException.class).when(messageRepository).save(any());
 
-            assertThrows(
-                RuntimeException.class,
-                () -> inboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> inboundMessageStagerService.execute(message))
+                .isInstanceOf(RuntimeException.class);
 
             verify(messageRepository).save(message);
             verifyNoInteractions(
@@ -265,10 +260,8 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
             doThrow(IllegalStateException.class)
                 .when(attachmentLinkerService).execute(any(), any(), any());
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> inboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> inboundMessageStagerService.execute(message))
+                .isInstanceOf(IllegalStateException.class);
 
             verify(messageRepository).save(message);
             verify(attachmentLinkerService).execute(any(), any(), any());
@@ -286,10 +279,8 @@ public class ConnectorInboundBusinessMessageStagerServiceTest {
             doThrow(IllegalStateException.class)
                 .when(evidenceRepository).save(any(), any());
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> inboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> inboundMessageStagerService.execute(message))
+                .isInstanceOf(IllegalStateException.class);
 
             verify(messageRepository).save(message);
             for (var attachment : message.attachments()) {

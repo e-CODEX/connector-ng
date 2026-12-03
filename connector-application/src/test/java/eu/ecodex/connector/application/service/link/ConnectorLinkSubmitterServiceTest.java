@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.service.link;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
@@ -55,6 +55,7 @@ class ConnectorLinkSubmitterServiceTest {
 
     @Test
     void should_throw_exception_when_message_is_null() {
-        assertThrows(NullPointerException.class, () -> linkSubmissionService.submit(null));
+        assertThatThrownBy(() -> linkSubmissionService.submit(null))
+            .isInstanceOf(NullPointerException.class);
     }
 }

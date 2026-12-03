@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.application.exception.message.ConnectorMessagePartyException;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessagePartiesVerifier;
@@ -49,20 +49,16 @@ public class ConnectorMessagePartiesVerifierServiceTest {
         void should_fail_when_the_from_party_is_incorrect() {
             var message = BusinessMessageTestFixtures.createInvalidFromPartyOutboundMessage();
 
-            assertThrows(
-                ConnectorMessagePartyException.class,
-                () -> partiesVerifierService.verify(message)
-            );
+            assertThatThrownBy(() -> partiesVerifierService.verify(message))
+                .isInstanceOf(ConnectorMessagePartyException.class);
         }
 
         @Test
         void should_fail_when_the_to_party_is_incorrect() {
             var message = BusinessMessageTestFixtures.createInvalidToPartyOutboundMessage();
 
-            assertThrows(
-                ConnectorMessagePartyException.class,
-                () -> partiesVerifierService.verify(message)
-            );
+            assertThatThrownBy(() -> partiesVerifierService.verify(message))
+                .isInstanceOf(ConnectorMessagePartyException.class);
         }
     }
 
@@ -71,10 +67,8 @@ public class ConnectorMessagePartiesVerifierServiceTest {
     class WhenNotVerifiable {
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> partiesVerifierService.verify(null)
-            );
+            assertThatThrownBy(() -> partiesVerifierService.verify(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
@@ -84,10 +78,8 @@ public class ConnectorMessagePartiesVerifierServiceTest {
                                                      .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
                                                      .build();
 
-            assertThrows(
-                UnsupportedOperationException.class,
-                () -> partiesVerifierService.verify(message)
-            );
+            assertThatThrownBy(() -> partiesVerifierService.verify(message))
+                .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 }

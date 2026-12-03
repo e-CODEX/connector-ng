@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.evidence;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -67,22 +67,18 @@ public class ConnectorMessageEvidenceCreatorServiceTest {
 
         @Test
         void should_fail_when_the_evidence_type_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceService.createSuccess(
-                    null,
-                    BusinessMessageTestFixtures.createOutboundMessage()
-                )
-            );
+            assertThatThrownBy(() -> evidenceService.createSuccess(
+                null,
+                BusinessMessageTestFixtures.createOutboundMessage()
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceService.createSuccess(
-                    ConnectorEvidenceType.SUBMISSION_ACCEPTANCE, null)
-            );
+            assertThatThrownBy(() -> evidenceService.createSuccess(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE, null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -112,26 +108,22 @@ public class ConnectorMessageEvidenceCreatorServiceTest {
 
         @Test
         void should_fail_when_the_evidence_type_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceService.createFailure(
-                    null,
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ConnectorMessageRejectionReason.OTHER
-                )
-            );
+            assertThatThrownBy(() -> evidenceService.createFailure(
+                null,
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ConnectorMessageRejectionReason.OTHER
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceService.createFailure(
-                    ConnectorEvidenceType.RELAY_REMMD_REJECTION,
-                    null,
-                    ConnectorMessageRejectionReason.OTHER
-                )
-            );
+            assertThatThrownBy(() -> evidenceService.createFailure(
+                ConnectorEvidenceType.RELAY_REMMD_REJECTION,
+                null,
+                ConnectorMessageRejectionReason.OTHER
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

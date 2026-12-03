@@ -12,9 +12,9 @@ package eu.ecodex.connector.application.service.attachment;
 
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -103,13 +103,11 @@ class ConnectorListAttachmentsServiceTest {
         @ParameterizedTest
         @ValueSource(ints = {0, -1, 101})
         void should_fail_when_the_size_is_out_of_bounds(int size) {
-            assertThrows(
-                IllegalArgumentException.class,
-                () -> {
-                    var request = pageRequest(0, size);
-                    listAttachmentsService.execute(ConnectorAttachmentsListFilter.of(request));
-                }
-            );
+            assertThatThrownBy(() -> {
+                var request = pageRequest(0, size);
+                listAttachmentsService.execute(ConnectorAttachmentsListFilter.of(request));
+            })
+                .isInstanceOf(IllegalArgumentException.class);
             verifyNoInteractions(attachmentRepository);
         }
 

@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.role;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.doThrow;
@@ -67,8 +67,8 @@ class ConnectorEditUserRolesServiceTest {
         // When
         when(userRepository.findByUuid(userId)).thenReturn(Optional.empty());
 
-        assertThrows(ConnectorUserNotFoundException.class,
-            () -> editUserRolesService.execute(userId, requestedNames));
+        assertThatThrownBy(() -> editUserRolesService.execute(userId, requestedNames))
+            .isInstanceOf(ConnectorUserNotFoundException.class);
 
         assertNoMoreInteractions();
     }
@@ -86,8 +86,8 @@ class ConnectorEditUserRolesServiceTest {
         when(retrieveRoleByName.execute(any())).thenThrow(ConnectorRoleNotFoundException.class);
 
         // Then
-        assertThrows(ConnectorRoleNotFoundException.class,
-            () -> editUserRolesService.execute(userId, Set.of()));
+        assertThatThrownBy(() -> editUserRolesService.execute(userId, Set.of()))
+            .isInstanceOf(ConnectorRoleNotFoundException.class);
 
         verify(retrieveRoleByName).execute(ConnectorRoleName.USER.prefixedWithRole());
         assertNoMoreInteractions();
@@ -201,8 +201,8 @@ class ConnectorEditUserRolesServiceTest {
 
         // When
         var requestedNames = Set.of("ROLE_USER");
-        assertThrows(ConnectorLastAdministratorException.class,
-            () -> editUserRolesService.execute(userId, requestedNames));
+        assertThatThrownBy(() -> editUserRolesService.execute(userId, requestedNames))
+            .isInstanceOf(ConnectorLastAdministratorException.class);
 
         // Then
         verify(userRepository, never()).save(any());
@@ -251,8 +251,8 @@ class ConnectorEditUserRolesServiceTest {
         when(userRepository.save(any())).thenReturn(expected);
 
         var requestedNames = Set.of(roleName);
-        assertThrows(ConnectorRoleNotFoundException.class,
-            () -> editUserRolesService.execute(userId, requestedNames));
+        assertThatThrownBy(() -> editUserRolesService.execute(userId, requestedNames))
+            .isInstanceOf(ConnectorRoleNotFoundException.class);
 
         // Then
         verify(userRepository).findByUuid(userId);

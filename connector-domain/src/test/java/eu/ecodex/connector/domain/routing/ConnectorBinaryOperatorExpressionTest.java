@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.domain.routing;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
@@ -157,10 +157,8 @@ public class ConnectorBinaryOperatorExpressionTest {
             var binaryExpression =
                 new ConnectorBinaryOperatorExpression(TokenType.NOT, expression1, expression2);
 
-            assertThrows(
-                RuntimeException.class,
-                () -> binaryExpression.evaluate(message)
-            );
+            assertThatThrownBy(() -> binaryExpression.evaluate(message))
+                .isInstanceOf(RuntimeException.class);
         }
     }
 }

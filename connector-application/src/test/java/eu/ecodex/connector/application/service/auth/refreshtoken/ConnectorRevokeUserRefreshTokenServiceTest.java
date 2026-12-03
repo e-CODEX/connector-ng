@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.service.auth.refreshtoken;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -109,8 +109,8 @@ class ConnectorRevokeUserRefreshTokenServiceTest {
         when(refreshTokenRepository.findByTokenHashed(any())).thenReturn(Optional.empty());
 
         // When
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> service.execute(userId, refreshToken));
+        assertThatThrownBy(() -> service.execute(userId, refreshToken))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(refreshTokenRepository).findByTokenHashed(
@@ -139,8 +139,8 @@ class ConnectorRevokeUserRefreshTokenServiceTest {
             Optional.of(expectedRefreshToken));
 
         // When
-        assertThrows(ConnectorUserBadCredentialsException.class,
-            () -> service.execute("anotherUuid", refreshToken));
+        assertThatThrownBy(() -> service.execute("anotherUuid", refreshToken))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(refreshTokenRepository).findByTokenHashed(

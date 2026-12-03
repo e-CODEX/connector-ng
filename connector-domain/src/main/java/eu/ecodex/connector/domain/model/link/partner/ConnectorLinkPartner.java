@@ -55,7 +55,8 @@ public record ConnectorLinkPartner(
         ConnectorConfigurationSource source,
         String encryptionAlias,
         String certificateDn,
-        URI pushAddress
+        URI pushAddress,
+        String pushProtocol
 ) {
     @Override
     @Nonnull

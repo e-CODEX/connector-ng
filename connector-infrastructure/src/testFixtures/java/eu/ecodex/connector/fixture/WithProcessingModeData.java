@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture;
+package eu.ecodex.connector.fixture;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -17,7 +17,8 @@ import java.lang.annotation.Target;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * Test annotation that loads the business domain only before a test.
+ * Test annotation that loads the business domain and the processing mode, without parties, services
+ * or actions before a test.
  *
  * <p>The fixture annotations of this package are not meant to be combined with each other, as the
  * larger ones already include the smaller ones.
@@ -25,7 +26,8 @@ import org.springframework.test.context.jdbc.Sql;
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Sql({
-    "classpath:sql/business-domain.sql"
+    "classpath:sql/business-domain.sql",
+    "classpath:sql/processing-mode.sql"
 })
-public @interface WithBusinessDomain {
+public @interface WithProcessingModeData {
 }

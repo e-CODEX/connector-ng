@@ -13,9 +13,9 @@ package eu.ecodex.connector.rest.admin.pmode;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithProcessingMode;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.fixture.WithProcessingModeData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 public class ConnectorListProcessingModeIT extends AbstractIntegrationTest {
 
     @Test
-    @WithProcessingMode
+    @WithProcessingModeData
     @WithUsers
     void should_retrieve_processing_modes() {
         var response = apiClient.get()

@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.fixture;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -17,11 +17,11 @@ import java.lang.annotation.Target;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * Test annotation that loads the business domain, its processing mode and the parties, services and actions of the processing mode before a test.
+ * Test annotation that loads the reference data, a message with its AS4 properties, and its
+ * transport steps with their statuses before a test.
  *
- * <p>The fixture groups of this package are not meant to be combined with each other, as the
- * larger ones already include the smaller ones. Only {@link WithUsers} can be added to any of
- * them.
+ * <p>The fixture annotations of this package are not meant to be combined with each other, as the
+ * larger ones already include the smaller ones.
  */
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
@@ -30,7 +30,11 @@ import org.springframework.test.context.jdbc.Sql;
     "classpath:sql/processing-mode.sql",
     "classpath:sql/processing-mode-party.sql",
     "classpath:sql/processing-mode-service.sql",
-    "classpath:sql/processing-mode-action.sql"
+    "classpath:sql/processing-mode-action.sql",
+    "classpath:sql/message.sql",
+    "classpath:sql/message-as4-properties.sql",
+    "classpath:sql/message-transport-step.sql",
+    "classpath:sql/message-transport-step-statuses.sql"
 })
-public @interface WithProcessingModeData {
+public @interface WithTransportStepData {
 }

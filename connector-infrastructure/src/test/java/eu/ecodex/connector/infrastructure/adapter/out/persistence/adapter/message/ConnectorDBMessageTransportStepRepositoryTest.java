@@ -24,9 +24,9 @@ import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransp
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStepStatus;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
+import eu.ecodex.connector.fixture.WithMessageAs4Properties;
+import eu.ecodex.connector.fixture.WithTransportStepData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAs4Properties;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithTransportStepData;
 import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.List;

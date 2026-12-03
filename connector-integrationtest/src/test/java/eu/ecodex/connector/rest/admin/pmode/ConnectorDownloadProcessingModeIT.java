@@ -13,9 +13,9 @@ package eu.ecodex.connector.rest.admin.pmode;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithProcessingModeData;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.fixture.WithReferenceData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
@@ -25,7 +25,7 @@ import org.springframework.core.ParameterizedTypeReference;
 public class ConnectorDownloadProcessingModeIT extends AbstractIntegrationTest {
 
     @Test
-    @WithProcessingModeData
+    @WithReferenceData
     @WithUsers
     void should_download_connector_pmode() {
         var uuid = "4f10aed9-2e5f-4780-87f7-5fe1070d5ccf";

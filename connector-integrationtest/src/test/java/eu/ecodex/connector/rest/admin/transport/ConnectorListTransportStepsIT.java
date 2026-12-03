@@ -14,10 +14,10 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithTransportStepsWithoutAttachments;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.fixture.WithTransportStepData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -129,7 +129,7 @@ public class ConnectorListTransportStepsIT extends AbstractIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("transportStepFilters")
-    @WithTransportStepsWithoutAttachments
+    @WithTransportStepData
     @WithUsers
     void should_list_transport_steps_with_filters(
         String description,

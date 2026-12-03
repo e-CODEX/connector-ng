@@ -8,6 +8,13 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
+-- MySQL only: INSERT IGNORE, ON DUPLICATE KEY UPDATE and SHA2() are not understood by H2, so
+-- this script is used by the integration tests, which run against a MySQL container. The
+-- persistence tests create their users and roles through the JPA repositories instead.
+--
+-- The expiry dates of the refresh tokens are fixed on purpose: the integration tests that read
+-- them mock the clock (2026-08-18 for the refresh and cleanup tests).
+
 INSERT IGNORE INTO connector_roles (id, uuid, name, created_at, updated_at)
 VALUES (2, 'd43bfa931-3c25-47e4-b377-bf4ce7b0d04c_fake_role_test', 'ROLE_TEST', now(), now()),
        (3, '2c7f58331-be5f-463a-8b17-bf4ce7b0d04d_fake_role_load_testor', 'ROLE_LOAD_TESTER', now(), now()),
@@ -42,6 +49,6 @@ INSERT IGNORE INTO connector_refresh_tokens(id, token, user_id, expires_at, revo
 VALUES(1,SHA2('test-refresh-token-1', 256), 1, '2026-08-01 15:37:03.160645', true, now(),now(), now()),
       (2,SHA2('test-refresh-token-2', 256), 1, '2026-08-03 15:37:03.160645', true, now(), now(), now()),
       (3,SHA2('test-refresh-token-3', 256), 1, '2026-08-04 15:37:03.160645', true, now(), now(), now()),
-      (4,SHA2('test-refresh-token-4', 256), 1, '2026-08-18 10:30:03.160645', false, null,now(), now()),
+      (4,SHA2('test-refresh-token-4', 256), 1, '2026-08-18 10:30:03.160645', false, NULL,now(), now()),
       (5,SHA2('test-refresh-token-5', 256), 3, '2026-10-01 15:37:03.160645', true, now(),now(), now()),
-      (6,SHA2('test-refresh-token-6', 256), 3, '2026-10-10 15:37:03.160645', false, null, now(), now());
+      (6,SHA2('test-refresh-token-6', 256), 3, '2026-10-10 15:37:03.160645', false, NULL, now(), now());

@@ -15,10 +15,10 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
-import eu.ecodex.connector.WithBusinessDomain;
-import eu.ecodex.connector.WithProcessingMode;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.fixture.WithBusinessDomain;
+import eu.ecodex.connector.fixture.WithProcessingModeData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeDto;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
@@ -73,7 +73,7 @@ public class ConnectorRegisterProcessingModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @WithProcessingMode
+    @WithProcessingModeData
     @WithUsers
     void should_fail_to_create_a_pmode_if_the_specified_business_domain_has_already_one() {
         apiClient.post()

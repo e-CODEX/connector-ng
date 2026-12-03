@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-insert into connector_message_attachments (
+INSERT INTO connector_message_attachments (
     id,
     identifier,
     content_type,
@@ -21,7 +21,7 @@ insert into connector_message_attachments (
     created_at,
     updated_at
 )
-values
+VALUES
     -- pending attachments
     (
         1,

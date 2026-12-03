@@ -14,10 +14,10 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.JsonTestFixtures;
-import eu.ecodex.connector.WithBusinessDomain;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
+import eu.ecodex.connector.fixture.WithBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorBusinessDomainDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

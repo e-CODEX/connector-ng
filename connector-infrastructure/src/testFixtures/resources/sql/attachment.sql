@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-insert into connector_message_attachments (
+INSERT INTO connector_message_attachments (
     id,
     identifier,
     content_type,
@@ -22,7 +22,7 @@ insert into connector_message_attachments (
     updated_at,
     deleted_at
 )
-values
+VALUES
     (
         1,
         'd98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file',
@@ -32,10 +32,10 @@ values
         157286400,
         'S3_BUCKET',
         'ATTACHMENT',
-        null,
+        NULL,
         now(),
         now(),
-        null
+        NULL
     ),
     (
         2,
@@ -46,10 +46,10 @@ values
         200000000,
         'S3_BUCKET',
         'ATTACHMENT',
-        1,
+        (SELECT id FROM connector_messages WHERE identifier = 'fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         3,
@@ -60,10 +60,10 @@ values
         300000000,
         'S3_BUCKET',
         'ATTACHMENT',
-        1,
+        (SELECT id FROM connector_messages WHERE identifier = 'fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         4,
@@ -74,10 +74,10 @@ values
         400000000,
         'S3_BUCKET',
         'ASICS',
-        2,
+        (SELECT id FROM connector_messages WHERE identifier = '7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         5,
@@ -88,10 +88,10 @@ values
         5282,
         'S3_BUCKET',
         'XML_TOKEN',
-        2,
+        (SELECT id FROM connector_messages WHERE identifier = '7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         6,
@@ -102,10 +102,10 @@ values
         6613,
         'S3_BUCKET',
         'EVIDENCE_XML',
-        2,
+        (SELECT id FROM connector_messages WHERE identifier = '7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     -- Business content
     (
@@ -117,10 +117,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_CONTENT',
-        2,
+        (SELECT id FROM connector_messages WHERE identifier = '7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         8,
@@ -131,10 +131,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_CONTENT',
-        1,
+        (SELECT id FROM connector_messages WHERE identifier = 'fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         9,
@@ -145,10 +145,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_CONTENT',
-        3,
+        (SELECT id FROM connector_messages WHERE identifier = '7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         10,
@@ -159,10 +159,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_CONTENT',
-        4,
+        (SELECT id FROM connector_messages WHERE identifier = '3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     -- Business document
     (
@@ -174,10 +174,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_DOCUMENT',
-        1,
+        (SELECT id FROM connector_messages WHERE identifier = 'fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         12,
@@ -188,10 +188,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_DOCUMENT',
-        2,
+        (SELECT id FROM connector_messages WHERE identifier = '7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         13,
@@ -202,10 +202,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_DOCUMENT',
-        3,
+        (SELECT id FROM connector_messages WHERE identifier = '7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         14,
@@ -216,10 +216,10 @@ values
         6613,
         'S3_BUCKET',
         'BUSINESS_DOCUMENT',
-        4,
+        (SELECT id FROM connector_messages WHERE identifier = '3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu'),
         now(),
         now(),
-        null
+        NULL
     ),
     (
         15,
@@ -230,7 +230,7 @@ values
         300000000,
         'S3_BUCKET',
         'ATTACHMENT',
-        null,
+        NULL,
         now(),
         now(),
         now()

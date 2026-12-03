@@ -14,6 +14,7 @@ import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
 import jakarta.annotation.Nonnull;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Provider (port) giving access to {@link ConnectorLinkPartner} instances.
@@ -52,6 +53,15 @@ public interface ConnectorLinkPartnerProvider {
      * @return the matching {@link ConnectorLinkPartner}, or {@code null} if none exists
      */
     ConnectorLinkPartner findByApiKeySha256(@Nonnull String apiKeySha256);
+
+    /**
+     * Finds a link partner's all api keys.
+     *
+     * @param name link partner name
+     *
+     * @return apiKeys of link partner
+     */
+    Set<String> findLinkPartnerApiKeys(@Nonnull ConnectorLinkPartnerName name);
 
     /**
      * Retrieves all known link partners.

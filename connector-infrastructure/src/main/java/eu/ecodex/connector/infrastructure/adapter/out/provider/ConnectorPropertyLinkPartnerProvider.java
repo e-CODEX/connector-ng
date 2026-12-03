@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -112,6 +114,16 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
         }
 
         return found;
+    }
+
+    @Override
+    public Set<String> findLinkPartnerApiKeys(@NonNull ConnectorLinkPartnerName partner) {
+       var keysByPartner = partnersByApiKeySha256.entrySet().stream()
+            .collect(Collectors.groupingBy(
+                entry -> entry.getValue().name().name(),
+                Collectors.mapping(Map.Entry::getKey, Collectors.toUnmodifiableSet())));
+
+        return keysByPartner.getOrDefault(partner.name(), Set.of());
     }
 
     private void registerApiKeys(
@@ -205,6 +217,7 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
             .encryptionAlias(properties.getProperties().getEncryptionAlias())
             .pushAddress(properties.getProperties().getPushAddress())
             .certificateDn(properties.getProperties().getCertificateDn())
+            .pushProtocol(properties.getProperties().getPushProtocol())
             .build();
     }
 

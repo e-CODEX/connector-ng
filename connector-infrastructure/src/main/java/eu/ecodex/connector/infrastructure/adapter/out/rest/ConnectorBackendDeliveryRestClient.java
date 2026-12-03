@@ -21,11 +21,11 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorApiKeyAuthenti
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /**
- * Implementation of Backend message delivery via REST
+ * Implementation of Backend message delivery via REST.
  */
 @Slf4j
 @Component
@@ -71,8 +71,8 @@ public class ConnectorBackendDeliveryRestClient implements
                 .retrieve()
                 .body(ConnectorAckMessageDelivery.class);
 
-        } catch (ResourceAccessException | ConnectorLinkPartnerException ex) {
-            throw new ConnectorBackendDeliveryException("Backend unreachable.", ex.getCause());
+        } catch (RestClientException | ConnectorLinkPartnerException ex) {
+            throw new ConnectorBackendDeliveryException("Backend is unreachable.", ex.getCause());
         }
     }
 }

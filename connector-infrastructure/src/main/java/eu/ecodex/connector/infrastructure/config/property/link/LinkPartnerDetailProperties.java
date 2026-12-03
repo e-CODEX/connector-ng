@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -37,6 +38,12 @@ public class LinkPartnerDetailProperties {
 
     @NotNull
     private URI pushAddress;
+
+    private String pushProtocol;
+
+    private Duration pushConnectTimeout;
+
+    private Duration pushReadTimeout;
 
     /**
      * SHA-256 hashes (64 hexadecimal characters) of the API keys the backend can present, in the

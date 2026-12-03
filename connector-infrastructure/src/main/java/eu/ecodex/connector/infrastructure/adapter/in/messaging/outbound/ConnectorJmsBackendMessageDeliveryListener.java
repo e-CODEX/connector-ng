@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.messaging.outbound;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
+import eu.ecodex.connector.application.port.spi.ConnectorDeliverMessageToBackend;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -28,7 +29,6 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.infrastructure.adapter.in.ConnectorEventHandler;
-import eu.ecodex.connector.infrastructure.adapter.out.rest.ConnectorBackendDeliveryRestClient;
 import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliveryServiceClient;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
 import jakarta.annotation.Nullable;
@@ -57,7 +57,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
     private final ConnectorLinkPartnerProvider linkPartnerProvider;
     private final LegacyMessageHelper legacyMessageHelper;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
-    private final ConnectorBackendDeliveryRestClient backendDeliveryRestClient;
+    private final ConnectorDeliverMessageToBackend backendDeliveryRestClient;
 
     @Value("${connector.message-processing.auto-trigger-delivery-evidences:false}")
     private boolean autoTriggerDeliveryEvidences;
@@ -90,7 +90,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
         ConnectorLinkPartnerProvider linkPartnerProvider,
         LegacyMessageHelper legacyMessageHelper,
         ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver,
-        ConnectorBackendDeliveryRestClient backendDeliveryRestClient) {
+        ConnectorDeliverMessageToBackend backendDeliveryRestClient) {
         this.registerMessageTransportStep = registerMessageTransportStep;
         this.transportStepRepository = transportStepRepository;
         this.messageRepository = messageRepository;

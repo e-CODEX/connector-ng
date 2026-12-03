@@ -10,7 +10,8 @@
 
 package eu.ecodex.connector.domain.routing;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
@@ -25,9 +26,7 @@ public class ConnectorRoutingRulePatternTest {
     void should_fail_when_attribute_to_extract_is_not_an_as4_attribute() {
         var message = BusinessMessageTestFixtures.createOutboundMessage();
 
-        assertThrows(
-            IllegalStateException.class,
-            () -> ConnectorRoutingRulePattern.extractAs4Value(message, TokenType.OR)
-        );
+        assertThatThrownBy(() -> ConnectorRoutingRulePattern.extractAs4Value(message, TokenType.OR))
+            .isInstanceOf(IllegalStateException.class);
     }
 }

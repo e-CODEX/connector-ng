@@ -11,7 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.out.auth.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
@@ -120,8 +120,8 @@ class ConnectorUserAuthenticationProviderImplTest {
             InsufficientAuthenticationException.class);
 
         // When
-        assertThrows(
-            ConnectorUserBadCredentialsException.class, () -> service.login(username, password));
+        assertThatThrownBy(() -> service.login(username, password))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         var authCaptor = ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
@@ -138,12 +138,9 @@ class ConnectorUserAuthenticationProviderImplTest {
         when(authenticationManager.authenticate(any())).thenThrow(
             new DisabledException("User is disabled"));
 
-        var exception = assertThrows(
-            ConnectorUserBadCredentialsException.class,
-            () -> service.login("test\nforged line", "password")
-        );
-
-        assertThat(exception).hasMessage("Invalid username or password");
+        assertThatThrownBy(() -> service.login("test\nforged line", "password"))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class)
+            .hasMessage("Invalid username or password");
         verifyNoMoreInteractions(authenticationTokenProvider, registerUserRefreshTokenService);
     }
 }

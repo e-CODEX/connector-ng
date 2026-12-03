@@ -12,7 +12,6 @@ package eu.ecodex.connector.infrastructure.adapter.out.security;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -204,18 +203,14 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
 
             var message = createMessage();
 
-            assertThrows(
-                ConnectorContainerException.class,
-                () -> securityToolkit.buildContainer(message)
-            );
+            assertThatThrownBy(() -> securityToolkit.buildContainer(message))
+                .isInstanceOf(ConnectorContainerException.class);
         }
 
         @Test
         void should_fail_when_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> securityToolkit.buildContainer(null)
-            );
+            assertThatThrownBy(() -> securityToolkit.buildContainer(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

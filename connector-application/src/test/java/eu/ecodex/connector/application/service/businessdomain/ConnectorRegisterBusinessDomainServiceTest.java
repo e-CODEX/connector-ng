@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.businessdomain;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -69,18 +69,14 @@ public class ConnectorRegisterBusinessDomainServiceTest {
 
             when(businessDomainRepository.findByIdentifier(any())).thenReturn(businessDomain);
 
-            assertThrows(
-                ConnectorBusinessDomainAlreadyExistsException.class,
-                () -> registerBusinessDomainService.execute(businessDomain)
-            );
+            assertThatThrownBy(() -> registerBusinessDomainService.execute(businessDomain))
+                .isInstanceOf(ConnectorBusinessDomainAlreadyExistsException.class);
         }
 
         @Test
         void should_fail_when_the_business_domain_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> registerBusinessDomainService.execute(null)
-            );
+            assertThatThrownBy(() -> registerBusinessDomainService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

@@ -11,7 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.out.auth.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -64,10 +64,8 @@ class ConnectorUserDetailsServiceImplTest {
             ConnectorUserNotFoundException.class);
 
         // When
-        assertThrows(
-            UsernameNotFoundException.class,
-            () -> service.loadUserByUsername(username)
-        );
+        assertThatThrownBy(() -> service.loadUserByUsername(username))
+            .isInstanceOf(UsernameNotFoundException.class);
 
         // Then
         verify(retrieveUserByUsername).execute(username);

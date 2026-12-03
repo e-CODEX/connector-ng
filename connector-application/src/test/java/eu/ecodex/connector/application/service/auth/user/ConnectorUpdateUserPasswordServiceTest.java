@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -114,10 +114,8 @@ class ConnectorUpdateUserPasswordServiceTest {
                                                            .build();
 
         // When
-        assertThrows(
-            ConnectorUserInvalidPasswordException.class,
-            () -> updateUserPasswordService.execute(updateData)
-        );
+        assertThatThrownBy(() -> updateUserPasswordService.execute(updateData))
+            .isInstanceOf(ConnectorUserInvalidPasswordException.class);
 
         // Then
         assertNoMoreAssertions();
@@ -143,10 +141,8 @@ class ConnectorUpdateUserPasswordServiceTest {
                                                            .currentPassword("current-password")
                                                            .newPassword("new-password")
                                                            .build();
-        assertThrows(
-            ConnectorUserBadCredentialsException.class,
-            () -> updateUserPasswordService.execute(updateData)
-        );
+        assertThatThrownBy(() -> updateUserPasswordService.execute(updateData))
+            .isInstanceOf(ConnectorUserBadCredentialsException.class);
 
         // Then
         verify(retrieveUserByIdentifier).execute(user.uuid());
@@ -180,10 +176,8 @@ class ConnectorUpdateUserPasswordServiceTest {
                                                            .newPassword("new-password")
                                                            .build();
 
-        assertThrows(
-            ConnectorUserInvalidPasswordException.class,
-            () -> updateUserPasswordService.execute(updateData)
-        );
+        assertThatThrownBy(() -> updateUserPasswordService.execute(updateData))
+            .isInstanceOf(ConnectorUserInvalidPasswordException.class);
 
         // Then
         verify(retrieveUserByIdentifier).execute(user.uuid());

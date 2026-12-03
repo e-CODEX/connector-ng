@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.outbound;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -186,10 +186,8 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
     class WhenTheMessageCannotBeStaged {
         @Test
         void should_fail_if_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> outboundMessageStagerService.execute(null)
-            );
+            assertThatThrownBy(() -> outboundMessageStagerService.execute(null))
+                .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(
                 outboundMessagePipelinePublisher,
@@ -205,10 +203,8 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
             doThrow(IllegalStateException.class)
                 .when(attachmentLinkerService).execute(any(), any(), any());
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> outboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> outboundMessageStagerService.execute(message))
+                .isInstanceOf(IllegalStateException.class);
 
             verify(messageRepository).save(message);
             verify(attachmentLinkerService).execute(any(), any(), any());
@@ -229,10 +225,8 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
                 .build();
             when(messageRepository.save(message)).thenReturn(message);
 
-            assertThrows(
-                ConnectorMessageException.class,
-                () -> outboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> outboundMessageStagerService.execute(message))
+                .isInstanceOf(ConnectorMessageException.class);
 
             verify(messageRepository).save(message);
             verifyNoInteractions(attachmentLinkerService, outboundMessagePipelinePublisher);
@@ -253,10 +247,8 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
             doThrow(IllegalStateException.class).when(attachmentLinkerService).execute(
                 any(), any(), eq(ConnectorAttachmentType.DETACHED_SIGNATURE));
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> outboundMessageStagerService.execute(message)
-            );
+            assertThatThrownBy(() -> outboundMessageStagerService.execute(message))
+                .isInstanceOf(IllegalStateException.class);
 
             verifyNoInteractions(outboundMessagePipelinePublisher);
         }

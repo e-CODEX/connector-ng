@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.message;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -74,13 +74,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
         void should_fail_when_the_service_is_not_found() {
             when(serviceRepository.findByNameAndBusinessDomain(any(), any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ProcessingModeVerificationMode.RELAXED
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ProcessingModeVerificationMode.RELAXED
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(serviceRepository).findByNameAndBusinessDomain(any(), any());
             verify(actionRepository, never()).findByNameAndBusinessDomain(any(), any());
@@ -94,13 +92,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
                 .thenReturn(ServiceTestFixtures.createService());
             when(actionRepository.findByNameAndBusinessDomain(any(), any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ProcessingModeVerificationMode.RELAXED
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ProcessingModeVerificationMode.RELAXED
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(serviceRepository).findByNameAndBusinessDomain(any(), any());
             verify(actionRepository).findByNameAndBusinessDomain(any(), any());
@@ -140,13 +136,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
             when(partyRepository.findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any()))
                 .thenReturn(null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ProcessingModeVerificationMode.STRICT
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ProcessingModeVerificationMode.STRICT
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(serviceRepository).findByNameAndBusinessDomain(any(), any());
             verify(actionRepository).findByNameAndBusinessDomain(any(), any());
@@ -163,13 +157,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
             when(partyRepository.findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any()))
                 .thenReturn(null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createEmptyToPartyOutboundMessage(),
-                    ProcessingModeVerificationMode.STRICT
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createEmptyToPartyOutboundMessage(),
+                ProcessingModeVerificationMode.STRICT
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(serviceRepository).findByNameAndBusinessDomain(any(), any());
             verify(actionRepository).findByNameAndBusinessDomain(any(), any());
@@ -186,13 +178,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
             when(partyRepository.findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any()))
                 .thenReturn(PartyTestFixtures.createToParty(), (ConnectorProcessingModeParty) null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ProcessingModeVerificationMode.STRICT
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ProcessingModeVerificationMode.STRICT
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(partyRepository, times(2))
                 .findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any());
@@ -207,13 +197,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
             when(partyRepository.findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any()))
                 .thenReturn(PartyTestFixtures.createToParty(), (ConnectorProcessingModeParty) null);
 
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createEmptyFromPartyOutboundMessage(),
-                    ProcessingModeVerificationMode.STRICT
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createEmptyFromPartyOutboundMessage(),
+                ProcessingModeVerificationMode.STRICT
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
 
             verify(partyRepository, times(2))
                 .findByIdentifierAndRoleTypeAndBusinessDomain(any(), any(), any());
@@ -225,13 +213,11 @@ public class ConnectorBusinessMessageVerifierServiceTest {
     class InCreateMode {
         @Test
         void should_fail_because_the_mode_is_not_supported() {
-            assertThrows(
-                ConnectorProcessingModeVerificationException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    ProcessingModeVerificationMode.CREATE
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                ProcessingModeVerificationMode.CREATE
+            ))
+                .isInstanceOf(ConnectorProcessingModeVerificationException.class);
         }
     }
 
@@ -240,21 +226,17 @@ public class ConnectorBusinessMessageVerifierServiceTest {
     class WhenInputIsInvalid {
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> verifierService.verify(null, ProcessingModeVerificationMode.CREATE)
-            );
+            assertThatThrownBy(() -> verifierService.verify(null, ProcessingModeVerificationMode.CREATE))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_verification_mode_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createOutboundMessage(),
-                    null
-                )
-            );
+            assertThatThrownBy(() -> verifierService.verify(
+                BusinessMessageTestFixtures.createOutboundMessage(),
+                null
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

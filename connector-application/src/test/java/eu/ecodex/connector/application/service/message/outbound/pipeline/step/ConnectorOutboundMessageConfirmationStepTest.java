@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message.outbound.pipeline.step;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -79,10 +79,8 @@ public class ConnectorOutboundMessageConfirmationStepTest {
                                                              .transportedEvidences(null)
                                                              .build();
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> confirmationStep.execute(outboundMessage)
-            );
+            assertThatThrownBy(() -> confirmationStep.execute(outboundMessage))
+                .isInstanceOf(IllegalStateException.class);
         }
 
         @Test
@@ -93,18 +91,14 @@ public class ConnectorOutboundMessageConfirmationStepTest {
                                                              .transportedEvidences(Collections.emptyList())
                                                              .build();
 
-            assertThrows(
-                IllegalStateException.class,
-                () -> confirmationStep.execute(outboundMessage)
-            );
+            assertThatThrownBy(() -> confirmationStep.execute(outboundMessage))
+                .isInstanceOf(IllegalStateException.class);
         }
 
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> confirmationStep.execute(null)
-            );
+            assertThatThrownBy(() -> confirmationStep.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

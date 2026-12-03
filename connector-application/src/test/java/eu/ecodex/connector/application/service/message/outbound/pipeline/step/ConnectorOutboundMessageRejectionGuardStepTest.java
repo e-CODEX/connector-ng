@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.message.outbound.pipeline.step;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.linkpartner.ConnectorGatewaySubmissionException;
@@ -60,13 +60,13 @@ class ConnectorOutboundMessageRejectionGuardStepTest {
         var rejected = message.toBuilder().rejectedAt(Instant.now()).build();
         when(messageRepository.findByIdentifier(message.identifier())).thenReturn(rejected);
 
-        assertThrows(
-            ConnectorGatewaySubmissionException.class, () -> step.execute(message)
-        );
+        assertThatThrownBy(() -> step.execute(message))
+            .isInstanceOf(ConnectorGatewaySubmissionException.class);
     }
 
     @Test
     void should_fail_when_the_message_is_null() {
-        assertThrows(NullPointerException.class, () -> step.execute(null));
+        assertThatThrownBy(() -> step.execute(null))
+            .isInstanceOf(NullPointerException.class);
     }
 }

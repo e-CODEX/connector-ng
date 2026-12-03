@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
@@ -100,26 +100,20 @@ public class ConnectorS3FileStorageProviderTest {
         void should_throw_when_the_path_is_null() {
             var attachment = MessageAttachmentTestFixtures.createAttachment();
 
-            assertThrows(
-                NullPointerException.class,
-                () -> fileStorageProvider.save(attachment, (Path) null)
-            );
+            assertThatThrownBy(() -> fileStorageProvider.save(attachment, (Path) null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_throw_when_the_attachment_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> fileStorageProvider.save(null, provideTemporaryPath())
-            );
+            assertThatThrownBy(() -> fileStorageProvider.save(null, provideTemporaryPath()))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> fileStorageProvider.save(null, (Path) null)
-            );
+            assertThatThrownBy(() -> fileStorageProvider.save(null, (Path) null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -151,10 +145,8 @@ public class ConnectorS3FileStorageProviderTest {
 
         @Test
         void should_failed_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> fileStorageProvider.findByIdentifier(null)
-            );
+            assertThatThrownBy(() -> fileStorageProvider.findByIdentifier(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.pmode;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -63,20 +63,16 @@ public class ConnectorProcessingModeVerifierServiceTest {
     class WhenVerificationFails {
         @Test
         void should_fail_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> processingModeVerifierService.execute(null)
-            );
+            assertThatThrownBy(() -> processingModeVerifierService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_processing_mode_does_not_exist() {
             when(processingModeRepository.findByBusinessDomainIdentifier(any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorProcessingModeNotFoundException.class,
-                () -> processingModeVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER)
-            );
+            assertThatThrownBy(() -> processingModeVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER))
+                .isInstanceOf(ConnectorProcessingModeNotFoundException.class);
         }
 
         @Test
@@ -89,10 +85,8 @@ public class ConnectorProcessingModeVerifierServiceTest {
             when(processingModeRepository.findByBusinessDomainIdentifier(any())).thenReturn(
                 processingMode);
 
-            assertThrows(
-                ConnectorProcessingModeInvalidTruststoreException.class,
-                () -> processingModeVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER)
-            );
+            assertThatThrownBy(() -> processingModeVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER))
+                .isInstanceOf(ConnectorProcessingModeInvalidTruststoreException.class);
         }
     }
 }

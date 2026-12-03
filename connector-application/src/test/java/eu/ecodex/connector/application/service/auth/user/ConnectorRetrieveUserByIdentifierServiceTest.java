@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.service.auth.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -65,8 +65,8 @@ class ConnectorRetrieveUserByIdentifierServiceTest {
         when(repository.findByUuid(any())).thenReturn(Optional.empty());
 
         // When
-        assertThrows(ConnectorUserNotFoundException.class,
-            () -> retrieveUserByIdentifierService.execute(identifier));
+        assertThatThrownBy(() -> retrieveUserByIdentifierService.execute(identifier))
+            .isInstanceOf(ConnectorUserNotFoundException.class);
 
         // Then
         verify(repository).findByUuid(identifier);

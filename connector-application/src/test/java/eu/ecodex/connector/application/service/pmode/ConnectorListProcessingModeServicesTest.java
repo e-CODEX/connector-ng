@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.pmode;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,9 +53,7 @@ public class ConnectorListProcessingModeServicesTest {
 
     @Test
     void should_fail_when_the_business_domain_identifier_is_null() {
-        assertThrows(
-            NullPointerException.class,
-            () -> listProcessingModeServices.execute(null)
-        );
+        assertThatThrownBy(() -> listProcessingModeServices.execute(null))
+            .isInstanceOf(NullPointerException.class);
     }
 }

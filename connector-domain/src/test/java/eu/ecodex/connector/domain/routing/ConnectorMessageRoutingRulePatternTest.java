@@ -11,11 +11,11 @@
 package eu.ecodex.connector.domain.routing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -84,12 +84,10 @@ public class ConnectorMessageRoutingRulePatternTest {
         var expression = "&(equals(ServiceName, 'Connector-TEST'), |(equalss(FromPartyId, 'BL'), "
                          + "equals(FromPartyId, 'gw02')))";
         var message = BusinessMessageTestFixtures.createOutboundMessage();
-        Assertions.assertThrows(
-                ConnectorExpressionParser.ParsingException.class,
-                () -> {
-                    var rulePattern = new ConnectorRoutingRulePattern(expression);
-                    rulePattern.matches(message);
-                }
-        );
+        assertThatThrownBy(() -> {
+            var rulePattern = new ConnectorRoutingRulePattern(expression);
+            rulePattern.matches(message);
+        })
+            .isInstanceOf(ConnectorExpressionParser.ParsingException.class);
     }
 }

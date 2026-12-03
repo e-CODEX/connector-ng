@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message.transport;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -65,10 +65,8 @@ public class ConnectorRetrieveTransportStepByMessageIdentifierServiceTest {
     class WhenRetrievalFails {
         @Test
         void should_fail_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> retrieveTransportStepService.execute(null)
-            );
+            assertThatThrownBy(() -> retrieveTransportStepService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
@@ -76,10 +74,8 @@ public class ConnectorRetrieveTransportStepByMessageIdentifierServiceTest {
             when(transportStepRepository.findByStepOrMessageOrRemoteSystemIdentifier(any()))
                 .thenReturn(null);
 
-            assertThrows(
-                ConnectorMessageTransportStepNotFoundException.class,
-                () -> retrieveTransportStepService.execute(MESSAGE_ID)
-            );
+            assertThatThrownBy(() -> retrieveTransportStepService.execute(MESSAGE_ID))
+                .isInstanceOf(ConnectorMessageTransportStepNotFoundException.class);
         }
     }
 }

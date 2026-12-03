@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.service.attachment;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -86,8 +86,8 @@ class ConnectorAttachmentVerifierServiceTest {
 
         when(attachmentRepository.existsByIdentifier(anyString())).thenReturn(false);
         // When
-        assertThrows(ConnectorMessageAttachmentNotFoundException.class,
-            () -> attachmentVerifierService.execute(attachments));
+        assertThatThrownBy(() -> attachmentVerifierService.execute(attachments))
+            .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class);
 
         // Then
         verify(attachmentRepository).existsByIdentifier("identifier");
@@ -109,8 +109,8 @@ class ConnectorAttachmentVerifierServiceTest {
 
         when(attachmentRepository.existsByIdentifier(anyString())).thenReturn(true);
         // When
-        assertThrows(ConnectorMessageAttachmentException.class,
-            () -> attachmentVerifierService.execute(attachments));
+        assertThatThrownBy(() -> attachmentVerifierService.execute(attachments))
+            .isInstanceOf(ConnectorMessageAttachmentException.class);
 
         // Then
         verify(attachmentRepository).existsByIdentifier("identifier");

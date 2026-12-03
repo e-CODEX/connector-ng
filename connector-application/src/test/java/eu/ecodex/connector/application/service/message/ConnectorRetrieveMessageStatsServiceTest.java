@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -57,9 +57,7 @@ public class ConnectorRetrieveMessageStatsServiceTest {
 
     @Test
     void should_fail_when_date_range_is_null() {
-        assertThrows(
-            NullPointerException.class,
-            () -> service.execute(null, null)
-        );
+        assertThatThrownBy(() -> service.execute(null, null))
+            .isInstanceOf(NullPointerException.class);
     }
 }

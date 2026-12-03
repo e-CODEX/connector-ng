@@ -10,9 +10,8 @@
 
 package eu.ecodex.connector.application.service.message;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -133,13 +132,11 @@ public class ConnectorEvidenceMessageCreatorServiceTest {
         void should_fail_if_a_param_is_null(
             ConnectorBusinessMessage message,
             ConnectorMessageEvidence evidence) {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceMessageCreator.create(
-                    message,
-                    evidence
-                )
-            );
+            assertThatThrownBy(() -> evidenceMessageCreator.create(
+                message,
+                evidence
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -175,7 +172,7 @@ public class ConnectorEvidenceMessageCreatorServiceTest {
                 triggeredMessage
             );
 
-            assertNotNull(evidenceMessage);
+            assertThat(evidenceMessage).isNotNull();
             assertThat(evidenceMessage.businessDomainIdentifier()).isEqualTo(businessMessage.businessDomainIdentifier());
             assertThat(evidenceMessage.identifier()).isEqualTo(IDENTIFIER);
             assertThat(evidenceMessage.backendMessageIdentifier()).isEqualTo(businessMessage.backendMessageIdentifier());
@@ -203,14 +200,12 @@ public class ConnectorEvidenceMessageCreatorServiceTest {
             ConnectorBusinessMessage message,
             ConnectorMessageEvidence evidence,
             ConnectorTriggeredEvidenceMessage triggeredEvidenceMessage) {
-            assertThrows(
-                NullPointerException.class,
-                () -> evidenceMessageCreator.createForTrigger(
-                    message,
-                    evidence,
-                    triggeredEvidenceMessage
-                )
-            );
+            assertThatThrownBy(() -> evidenceMessageCreator.createForTrigger(
+                message,
+                evidence,
+                triggeredEvidenceMessage
+            ))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

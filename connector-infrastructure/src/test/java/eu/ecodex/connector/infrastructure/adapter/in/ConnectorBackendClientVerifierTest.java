@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.port.api.link.ConnectorFindLinkPartner;
@@ -60,10 +60,8 @@ public class ConnectorBackendClientVerifierTest {
 
     @Test
     void should_fail_when_the_certificate_dn_is_null() {
-        assertThrows(
-            NullPointerException.class,
-            () -> verifier.getBackendClient(null)
-        );
+        assertThatThrownBy(() -> verifier.getBackendClient(null))
+            .isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -79,10 +77,8 @@ public class ConnectorBackendClientVerifierTest {
 
     @Test
     void should_fail_when_the_request_is_not_authenticated() {
-        assertThrows(
-            AuthenticationCredentialsNotFoundException.class,
-            () -> verifier.getAuthenticatedBackendClient()
-        );
+        assertThatThrownBy(() -> verifier.getAuthenticatedBackendClient())
+            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
@@ -93,9 +89,7 @@ public class ConnectorBackendClientVerifierTest {
             )
         );
 
-        assertThrows(
-            AuthenticationCredentialsNotFoundException.class,
-            () -> verifier.getAuthenticatedBackendClient()
-        );
+        assertThatThrownBy(() -> verifier.getAuthenticatedBackendClient())
+            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 }

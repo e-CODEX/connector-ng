@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.businessdomain;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -61,20 +61,16 @@ public class ConnectorBusinessDomainVerifierServiceTest {
     class WhenVerificationFails {
         @Test
         void should_fail_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> businessDomainVerifierService.execute(null)
-            );
+            assertThatThrownBy(() -> businessDomainVerifierService.execute(null))
+                .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void should_fail_when_the_business_domain_does_not_exist() {
             when(businessDomainRepository.findByIdentifier(any())).thenReturn(null);
 
-            assertThrows(
-                ConnectorBusinessDomainNotFoundException.class,
-                () -> businessDomainVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER)
-            );
+            assertThatThrownBy(() -> businessDomainVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER))
+                .isInstanceOf(ConnectorBusinessDomainNotFoundException.class);
         }
 
         @Test
@@ -85,10 +81,8 @@ public class ConnectorBusinessDomainVerifierServiceTest {
                                                            .build();
             when(businessDomainRepository.findByIdentifier(any())).thenReturn(businessDomain);
 
-            assertThrows(
-                ConnectorBusinessDomainNotEnabledException.class,
-                () -> businessDomainVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER)
-            );
+            assertThatThrownBy(() -> businessDomainVerifierService.execute(BUSINESS_DOMAIN_IDENTIFIER))
+                .isInstanceOf(ConnectorBusinessDomainNotEnabledException.class);
         }
     }
 }

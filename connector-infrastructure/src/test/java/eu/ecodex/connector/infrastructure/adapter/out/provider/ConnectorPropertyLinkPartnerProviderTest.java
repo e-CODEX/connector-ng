@@ -11,7 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
@@ -110,13 +110,11 @@ class ConnectorPropertyLinkPartnerProviderTest {
 
         @Test
         void should_fail_when_a_partner_name_is_duplicated() {
-            assertThrows(
-                IllegalStateException.class,
-                () -> provider(
-                    partner("backend_alice", true, "cn=alice"),
-                    partner("backend_alice", true, "cn=other")
-                )
-            );
+            assertThatThrownBy(() -> provider(
+                partner("backend_alice", true, "cn=alice"),
+                partner("backend_alice", true, "cn=other")
+            ))
+                .isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -219,21 +217,17 @@ class ConnectorPropertyLinkPartnerProviderTest {
 
         @Test
         void should_fail_when_the_same_hash_belongs_to_two_partners() {
-            assertThrows(
-                IllegalStateException.class,
-                () -> provider(
-                    partner("backend_alice", true, "cn=alice", HASH_A),
-                    partner("backend_bob", true, "cn=bob", HASH_A.toUpperCase())
-                )
-            );
+            assertThatThrownBy(() -> provider(
+                partner("backend_alice", true, "cn=alice", HASH_A),
+                partner("backend_bob", true, "cn=bob", HASH_A.toUpperCase())
+            ))
+                .isInstanceOf(IllegalStateException.class);
         }
 
         @Test
         void should_throw_when_the_hash_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> provider().findByApiKeySha256(null)
-            );
+            assertThatThrownBy(() -> provider().findByApiKeySha256(null))
+                .isInstanceOf(NullPointerException.class);
         }
     }
 }

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.service.message.transport;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
@@ -45,18 +45,16 @@ public class ConnectorListTransportStepsServiceTest {
 
     @Test
     void should_fail_when_the_page_request_is_null() {
-        assertThrows(
-            NullPointerException.class,
-            () -> listTransportStepsService.execute(
-                ConnectorTransportStepsListFilter.of(
-                    null,
-                    null,
-                    null,
-                    null,
-                    null
-                )
+        assertThatThrownBy(() -> listTransportStepsService.execute(
+            ConnectorTransportStepsListFilter.of(
+                null,
+                null,
+                null,
+                null,
+                null
             )
-        );
+        ))
+            .isInstanceOf(NullPointerException.class);
     }
 
     @Test

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi.message;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
 import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
@@ -69,6 +70,9 @@ public interface ConnectorMessageTransportStepRepository {
      * @param status           the new {@link ConnectorMessageTransportStatus} of the transport step
      *                         (must not be null)
      * @param numberOfAttempts the new number of transport attempts made so far
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if no transport step has the
+     *     identifier
      */
     ConnectorMessageTransportStep update(
         @Nonnull String identifier,
@@ -81,6 +85,9 @@ public interface ConnectorMessageTransportStepRepository {
      * @param identifier             the unique identifier of the transport step to update (must
      *                               not be null)
      * @param remoteSystemIdentifier the identifier given by the remote system (must not be null)
+     *
+     * @throws ConnectorMessageTransportStepNotFoundException if no transport step has the
+     *     identifier
      */
     void updateRemoteSystemIdentifier(
         @Nonnull String identifier,

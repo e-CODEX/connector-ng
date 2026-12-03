@@ -24,4 +24,8 @@ public class ConnectorMessageTransportStepException extends RuntimeException {
     public ConnectorMessageTransportStepException(String message) {
         super(message);
     }
+
+    public ConnectorMessageTransportStepException(String message, Throwable cause) {
+        super(message, cause);
+    }
 }

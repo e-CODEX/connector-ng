@@ -11,345 +11,176 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
+import eu.ecodex.connector.domain.model.user.ConnectorRole;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorRefreshTokenEntity;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorUserEntity;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.auth.ConnectorUserJpaRepository;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.auth.ConnectorUserRefreshTokenJpaRepository;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractUserDataRepositoryTest;
 import java.time.Instant;
-import java.util.List;
+import java.time.temporal.ChronoUnit;
 import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
-@SuppressWarnings("ALL")
-@ExtendWith(MockitoExtension.class)
 @DisplayName("ConnectorDBRefreshTokenRepository")
-class ConnectorDBRefreshTokenRepositoryTest {
-    @Mock
-    private ConnectorUserRefreshTokenJpaRepository refreshTokenJpaRepository;
-    @Mock
-    private ConnectorUserJpaRepository userJpaRepository;
+class ConnectorDBRefreshTokenRepositoryTest extends AbstractUserDataRepositoryTest {
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    private static final Instant FUTURE = NOW.plus(1, ChronoUnit.DAYS);
+    private static final Instant PAST = NOW.minus(1, ChronoUnit.DAYS);
 
-    @InjectMocks
-    private ConnectorDBRefreshTokenRepository repository;
+    @Autowired
+    private ConnectorRefreshTokenRepository repository;
 
-    private static ConnectorRefreshToken getExpectedRefreshToken() {
-        var user = ConnectorUser.builder()
-                                .uuid("userId")
-                                .enabled(Boolean.FALSE)
-                                .mustChangePassword(Boolean.FALSE)
-                                .roles(Set.of()).build();
-        return ConnectorRefreshToken.builder().user(user).build();
-    }
-
-    private static ConnectorRefreshTokenEntity getRefreshTokenEntity() {
-        var userEntity = ConnectorUserEntity.builder().uuid("userId").build();
-        return ConnectorRefreshTokenEntity.builder()
-                                          .user(userEntity).build();
+    private static ConnectorUser domainUser(String uuid) {
+        return ConnectorUser.builder().uuid(uuid).username("ignored").build();
     }
 
     @Nested
-    @DisplayName("delete by user uuid")
-    class DeleteByUserUuid {
+    @DisplayName("save a refresh token")
+    class Save {
         @Test
-        void should_delete_all_the_refresh_tokens_of_the_user() {
-            // Given
-            when(refreshTokenJpaRepository.deleteByUser_Uuid(any())).thenReturn(Integer.MIN_VALUE);
+        void should_save_the_refresh_token_of_the_user() {
+            var user = givenUser("someone");
+            flushAndClear();
 
-            // When
-            var deleted = repository.deleteByUserUuid("userId");
+            var saved = repository.save(ConnectorRefreshToken.builder()
+                .token("hashed-token")
+                .user(domainUser(user.getUuid()))
+                .expiresAt(FUTURE)
+                .build());
+            flushAndClear();
 
-            // Then
-            assertThat(deleted).isEqualTo(Integer.MIN_VALUE);
-
-            verify(refreshTokenJpaRepository).deleteByUser_Uuid("userId");
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(saved.token()).isEqualTo("hashed-token");
+            var found = repository.findByTokenHashed("hashed-token").orElseThrow();
+            assertThat(found.user().uuid()).isEqualTo(user.getUuid());
+            assertThat(found.expiresAt()).isEqualTo(FUTURE);
+            assertThat(found.revoked()).isFalse();
+            assertThat(found.revokedAt()).isNull();
         }
 
         @Test
-        void should_fail_when_the_uuid_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.deleteByUserUuid(null));
+        void should_save_a_revoked_refresh_token() {
+            var user = givenUser("someone");
+            flushAndClear();
 
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-    }
+            repository.save(ConnectorRefreshToken.builder()
+                .token("revoked-token")
+                .user(domainUser(user.getUuid()))
+                .expiresAt(FUTURE)
+                .revoked(true)
+                .revokedAt(NOW)
+                .build());
+            flushAndClear();
 
-    @Nested
-    @DisplayName("delete by expiry date before")
-    class DeleteByExpiryDateBefore {
-        @Test
-        void should_delete_all_the_refresh_tokens_before_a_specified_date() {
-            // Given
-            Instant now = Instant.now();
-            when(refreshTokenJpaRepository.deleteByExpiresAtBefore(any())).thenReturn(
-                Integer.MIN_VALUE);
-
-            // When
-            var deleted = repository.deleteByExpiryDateBefore(now);
-
-            // Then
-            assertThat(deleted).isEqualTo(Integer.MIN_VALUE);
-
-            verify(refreshTokenJpaRepository).deleteByExpiresAtBefore(now);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            var found = repository.findByTokenHashed("revoked-token").orElseThrow();
+            assertThat(found.revoked()).isTrue();
+            assertThat(found.revokedAt()).isEqualTo(NOW);
         }
 
         @Test
-        void should_fail_when_the_expiry_date_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.deleteByExpiryDateBefore(null));
+        void should_throw_when_the_token_is_already_stored() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "duplicate", FUTURE);
+            flushAndClear();
 
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-    }
-
-    @Nested
-    @DisplayName("delete by revoked and expiry date before")
-    class DeleteByRevokedAndExpiryDateBefore {
-        @Test
-        void should_delete_all_the_revoked_refresh_tokens_before_a_specified_date() {
-            // Given
-            Instant now = Instant.now();
-            when(refreshTokenJpaRepository.deleteByRevokedTrueAndExpiresAtBefore(any())).thenReturn(
-                Integer.MIN_VALUE);
-
-            // When
-            var deleted = repository.deleteByRevokedAndExpiryDateBefore(now);
-
-            // Then
-            assertThat(deleted).isEqualTo(Integer.MIN_VALUE);
-
-            verify(refreshTokenJpaRepository).deleteByRevokedTrueAndExpiresAtBefore(now);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThatThrownBy(() -> repository.save(ConnectorRefreshToken.builder()
+                .token("duplicate")
+                .user(domainUser(user.getUuid()))
+                .expiresAt(FUTURE)
+                .build())).isInstanceOf(DataIntegrityViolationException.class);
         }
 
         @Test
-        void should_fail_when_the_expiry_date_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.deleteByRevokedAndExpiryDateBefore(null)
-            );
+        void should_throw_when_the_user_is_unknown() {
+            var token = ConnectorRefreshToken.builder()
+                .token("hashed-token")
+                .user(domainUser("unknown"))
+                .expiresAt(FUTURE)
+                .build();
 
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThatThrownBy(() -> repository.save(token))
+                .isInstanceOf(NoSuchElementException.class);
+        }
+
+        @Test
+        void should_throw_when_the_refresh_token_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
     }
 
     @Nested
-    @DisplayName("find by token hashed")
+    @DisplayName("find by hashed token")
     class FindByTokenHashed {
         @Test
-        void should_return_the_refresh_token() {
-            // Given
-            var expected = getExpectedRefreshToken();
-            var expectedEntity = Optional.of(getRefreshTokenEntity());
-            when(refreshTokenJpaRepository.findByToken(any())).thenReturn(expectedEntity);
+        void should_return_the_token_with_its_user_and_the_roles_of_the_user() {
+            var user = givenUser("someone", givenRole("ROLE_ONE"));
+            givenRefreshToken(user, "hashed-token", FUTURE);
+            flushAndClear();
 
-            // When
-            var found = repository.findByTokenHashed("token");
-
-            // Then
-            assertThat(found).isPresent().contains(expected);
-            verify(refreshTokenJpaRepository).findByToken("token");
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-
-        @Test
-        void should_map_all_the_fields_of_the_entity() {
-            // Given
-            var expiresAt = Instant.parse("2030-01-01T00:00:00Z");
-            var revokedAt = Instant.parse("2029-01-01T00:00:00Z");
-            var entity = ConnectorRefreshTokenEntity
-                .builder()
-                .token("hashed-token")
-                .revoked(true)
-                .expiresAt(expiresAt)
-                .revokedAt(revokedAt)
-                .user(ConnectorUserEntity.builder().uuid("userId").build())
-                .build();
-            when(refreshTokenJpaRepository.findByToken(any())).thenReturn(Optional.of(entity));
-
-            // When
             var found = repository.findByTokenHashed("hashed-token");
 
-            // Then
             assertThat(found).isPresent();
-            assertThat(found.get().token()).isEqualTo("hashed-token");
-            assertThat(found.get().revoked()).isTrue();
-            assertThat(found.get().expiresAt()).isEqualTo(expiresAt);
-            assertThat(found.get().revokedAt()).isEqualTo(revokedAt);
-            assertThat(found.get().user().uuid()).isEqualTo("userId");
+            assertThat(found.get().user().username()).isEqualTo("someone");
+            assertThat(found.get().user().roles())
+                .extracting(ConnectorRole::name)
+                .containsExactly("ROLE_ONE");
+            assertThat(found.get().createdAt()).isNotNull();
         }
 
         @Test
         void should_return_empty_when_the_token_is_unknown() {
-            // Given
-            when(refreshTokenJpaRepository.findByToken(any())).thenReturn(Optional.empty());
-
-            // When
-            var found = repository.findByTokenHashed("unknown");
-
-            // Then
-            assertThat(found).isEmpty();
-            verify(refreshTokenJpaRepository).findByToken("unknown");
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.findByTokenHashed("unknown")).isEmpty();
         }
 
         @Test
-        void should_fail_when_the_token_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.findByTokenHashed(null));
-
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+        void should_throw_when_the_token_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByTokenHashed(null));
         }
     }
 
     @Nested
-    @DisplayName("save")
-    class Save {
-        @Test
-        void should_save_the_refresh_token() {
-            // Given
-            var token = getExpectedRefreshToken();
-            var expectedEntity = getRefreshTokenEntity();
-
-            when(userJpaRepository.findByUuid(any())).thenReturn(
-                Optional.of(expectedEntity.getUser()));
-            when(refreshTokenJpaRepository.save(any())).thenReturn(expectedEntity);
-
-            // When
-            var found = repository.save(token);
-
-            // Then
-            assertThat(found).isNotNull().isEqualTo(token);
-
-            var captor = ArgumentCaptor.forClass(ConnectorRefreshTokenEntity.class);
-            verify(refreshTokenJpaRepository).save(captor.capture());
-            assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expectedEntity);
-
-            verify(userJpaRepository).findByUuid(token.user().uuid());
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-
-        @Test
-        void should_map_all_the_token_fields_to_the_entity() {
-            // Given
-            var expiresAt = Instant.parse("2030-01-01T00:00:00Z");
-            var revokedAt = Instant.parse("2029-01-01T00:00:00Z");
-            var user = getExpectedRefreshToken().user();
-            var token = ConnectorRefreshToken
-                .builder()
-                .token("hashed-token")
-                .revoked(true)
-                .expiresAt(expiresAt)
-                .revokedAt(revokedAt)
-                .user(user)
-                .build();
-            var userEntity = getRefreshTokenEntity().getUser();
-
-            when(userJpaRepository.findByUuid(any())).thenReturn(Optional.of(userEntity));
-            when(refreshTokenJpaRepository.save(any())).thenAnswer(
-                invocation -> invocation.getArgument(0)
-            );
-
-            // When
-            repository.save(token);
-
-            // Then
-            var captor = ArgumentCaptor.forClass(ConnectorRefreshTokenEntity.class);
-            verify(refreshTokenJpaRepository).save(captor.capture());
-            var saved = captor.getValue();
-            assertThat(saved.getToken()).isEqualTo("hashed-token");
-            assertThat(saved.isRevoked()).isTrue();
-            assertThat(saved.getExpiresAt()).isEqualTo(expiresAt);
-            assertThat(saved.getRevokedAt()).isEqualTo(revokedAt);
-            assertThat(saved.getUser()).isSameAs(userEntity);
-        }
-
-        @Test
-        void should_fail_when_the_user_is_unknown() {
-            // Given
-            var token = getExpectedRefreshToken();
-            when(userJpaRepository.findByUuid(any())).thenReturn(Optional.empty());
-
-            // When / Then
-            assertThrows(NoSuchElementException.class, () -> repository.save(token));
-
-            verify(userJpaRepository).findByUuid("userId");
-            verify(refreshTokenJpaRepository, never()).save(any());
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-
-        @Test
-        void should_fail_when_the_refresh_token_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.save(null));
-
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
-        }
-    }
-
-    @Nested
-    @DisplayName("delete")
+    @DisplayName("delete a refresh token")
     class Delete {
         @Test
         void should_delete_the_refresh_token() {
-            // Given
-            var token = getExpectedRefreshToken();
-            var expected = Optional.of(getRefreshTokenEntity());
+            var user = givenUser("someone");
+            givenRefreshToken(user, "to-delete", FUTURE);
+            givenRefreshToken(user, "to-keep", FUTURE);
+            flushAndClear();
 
-            when(userJpaRepository.findByUuid(any())).thenReturn(
-                Optional.of(expected.get().getUser()));
-            doNothing().when(refreshTokenJpaRepository).delete(any());
+            repository.delete(repository.findByTokenHashed("to-delete").orElseThrow());
+            flushAndClear();
 
-            // When
-            repository.delete(token);
-
-            // Then
-            var captor = ArgumentCaptor.forClass(ConnectorRefreshTokenEntity.class);
-            verify(refreshTokenJpaRepository).delete(captor.capture());
-            assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expected.get());
-
-            var userId = "userId";
-            verify(userJpaRepository).findByUuid(userId);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.findByTokenHashed("to-delete")).isEmpty();
+            assertThat(repository.findByTokenHashed("to-keep")).isPresent();
         }
 
         @Test
-        void should_fail_when_the_user_is_unknown() {
-            // Given
-            var token = getExpectedRefreshToken();
-            when(userJpaRepository.findByUuid(any())).thenReturn(Optional.empty());
+        void should_do_nothing_when_the_refresh_token_is_not_stored() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "to-keep", FUTURE);
+            flushAndClear();
 
-            // When / Then
-            assertThrows(NoSuchElementException.class, () -> repository.delete(token));
+            repository.delete(ConnectorRefreshToken.builder()
+                .token("unknown")
+                .user(domainUser(user.getUuid()))
+                .expiresAt(FUTURE)
+                .build());
+            flushAndClear();
 
-            verify(userJpaRepository).findByUuid("userId");
-            verify(refreshTokenJpaRepository, never()).delete(any());
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.findByTokenHashed("to-keep")).isPresent();
         }
 
         @Test
-        void should_fail_when_the_refresh_token_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.delete(null));
-
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+        void should_throw_when_the_refresh_token_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.delete(null));
         }
     }
 
@@ -357,59 +188,36 @@ class ConnectorDBRefreshTokenRepositoryTest {
     @DisplayName("find by user uuid and revoked")
     class FindByUserUuidAndRevoked {
         @Test
-        void should_return_the_found_refresh_tokens() {
-            // Given
-            var userId = "uuid";
-            var token = getExpectedRefreshToken();
-            var expectedEntity = List.of(getRefreshTokenEntity());
+        void should_return_only_the_tokens_of_the_user_with_the_given_revoked_flag() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "active-1", FUTURE);
+            givenRefreshToken(user, "active-2", FUTURE);
+            givenRefreshToken(user, "revoked-1", FUTURE, true);
+            var other = givenUser("other");
+            givenRefreshToken(other, "active-other", FUTURE);
+            flushAndClear();
 
-            when(refreshTokenJpaRepository.findByUser_UuidAndRevoked(any(), anyBoolean()))
-                .thenReturn(expectedEntity);
-
-            // When
-            var found = repository.findByUserUuidAndRevoked(userId, Boolean.TRUE);
-
-            // Then
-            assertThat(found).isNotEmpty().isEqualTo(List.of(token));
-            verify(refreshTokenJpaRepository).findByUser_UuidAndRevoked(userId, Boolean.TRUE);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.findByUserUuidAndRevoked(user.getUuid(), false))
+                .extracting(ConnectorRefreshToken::token)
+                .containsExactlyInAnyOrder("active-1", "active-2");
+            assertThat(repository.findByUserUuidAndRevoked(user.getUuid(), true))
+                .extracting(ConnectorRefreshToken::token)
+                .containsExactly("revoked-1");
         }
 
         @Test
-        void should_pass_the_revoked_flag_to_the_jpa_repository() {
-            // Given
-            when(refreshTokenJpaRepository.findByUser_UuidAndRevoked(any(), anyBoolean()))
-                .thenReturn(List.of());
+        void should_return_an_empty_list_when_the_user_has_no_matching_token() {
+            var user = givenUser("someone");
+            flushAndClear();
 
-            // When
-            repository.findByUserUuidAndRevoked("uuid", Boolean.FALSE);
-
-            // Then
-            verify(refreshTokenJpaRepository).findByUser_UuidAndRevoked("uuid", Boolean.FALSE);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.findByUserUuidAndRevoked(user.getUuid(), false)).isEmpty();
+            assertThat(repository.findByUserUuidAndRevoked("unknown", false)).isEmpty();
         }
 
         @Test
-        void should_return_an_empty_list_when_the_user_has_no_matching_tokens() {
-            // Given
-            when(refreshTokenJpaRepository.findByUser_UuidAndRevoked(any(), anyBoolean()))
-                .thenReturn(List.of());
-
-            // When
-            var found = repository.findByUserUuidAndRevoked("uuid", Boolean.TRUE);
-
-            // Then
-            assertThat(found).isEmpty();
-        }
-
-        @Test
-        void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByUserUuidAndRevoked(null, Boolean.TRUE)
-            );
-
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+        void should_throw_when_the_uuid_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByUserUuidAndRevoked(null, false));
         }
     }
 
@@ -417,40 +225,126 @@ class ConnectorDBRefreshTokenRepositoryTest {
     @DisplayName("revoke by user uuid")
     class RevokeByUserUuid {
         @Test
-        void should_revoke_all_the_active_refresh_tokens_of_the_user() {
-            // Given
-            var userId = "uuid";
-            var revokedAt = Instant.now();
-            when(refreshTokenJpaRepository.revokeAllActiveByUserId(any(), any()))
-                .thenReturn(Integer.MIN_VALUE);
+        void should_revoke_the_active_tokens_of_the_user_only() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "active-1", FUTURE);
+            givenRefreshToken(user, "active-2", FUTURE);
+            givenRefreshToken(user, "already-revoked", FUTURE, true);
+            var other = givenUser("other");
+            givenRefreshToken(other, "active-other", FUTURE);
+            flushAndClear();
 
-            // When
-            var revoked = repository.revokeByUserUuid(userId, revokedAt);
+            var revoked = repository.revokeByUserUuid(user.getUuid(), NOW);
+            flushAndClear();
 
-            // Then
-            assertThat(revoked).isEqualTo(Integer.MIN_VALUE);
-            verify(refreshTokenJpaRepository).revokeAllActiveByUserId(userId, revokedAt);
-            verifyNoMoreInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(revoked).isEqualTo(2);
+            assertThat(repository.findByUserUuidAndRevoked(user.getUuid(), false)).isEmpty();
+            assertThat(repository.findByTokenHashed("active-1").orElseThrow().revokedAt())
+                .isEqualTo(NOW);
+            assertThat(repository.findByTokenHashed("active-other").orElseThrow().revoked())
+                .isFalse();
         }
 
         @Test
-        void should_fail_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.revokeByUserUuid(null, Instant.now())
-            );
+        void should_return_zero_when_the_user_has_no_active_token() {
+            var user = givenUser("someone");
+            flushAndClear();
 
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+            assertThat(repository.revokeByUserUuid(user.getUuid(), NOW)).isZero();
         }
 
         @Test
-        void should_fail_when_the_revocation_date_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.revokeByUserUuid("uuid", null)
-            );
+        void should_throw_when_an_argument_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.revokeByUserUuid(null, NOW));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.revokeByUserUuid("uuid", null));
+        }
+    }
 
-            verifyNoInteractions(refreshTokenJpaRepository, userJpaRepository);
+    @Nested
+    @DisplayName("delete by user uuid")
+    class DeleteByUserUuid {
+        @Test
+        void should_delete_all_the_tokens_of_the_user_only() {
+            var user = givenUser("someone");
+            var other = givenUser("other");
+            givenRefreshToken(user, "active", FUTURE);
+            givenRefreshToken(user, "revoked", FUTURE, true);
+            givenRefreshToken(other, "other", FUTURE);
+            flushAndClear();
+
+            var deleted = repository.deleteByUserUuid(user.getUuid());
+            flushAndClear();
+
+            assertThat(deleted).isEqualTo(2);
+            assertThat(repository.findByTokenHashed("active")).isEmpty();
+            assertThat(repository.findByTokenHashed("revoked")).isEmpty();
+            assertThat(repository.findByTokenHashed("other")).isPresent();
+        }
+
+        @Test
+        void should_return_zero_when_the_user_is_unknown() {
+            assertThat(repository.deleteByUserUuid("unknown")).isZero();
+        }
+
+        @Test
+        void should_throw_when_the_uuid_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository.deleteByUserUuid(null));
+        }
+    }
+
+    @Nested
+    @DisplayName("delete by expiry date before")
+    class DeleteByExpiryDateBefore {
+        @Test
+        void should_delete_the_expired_tokens_whether_revoked_or_not() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "expired-active", PAST);
+            givenRefreshToken(user, "expired-revoked", PAST, true);
+            givenRefreshToken(user, "valid", FUTURE);
+            flushAndClear();
+
+            var deleted = repository.deleteByExpiryDateBefore(NOW);
+            flushAndClear();
+
+            assertThat(deleted).isEqualTo(2);
+            assertThat(repository.findByTokenHashed("expired-active")).isEmpty();
+            assertThat(repository.findByTokenHashed("expired-revoked")).isEmpty();
+            assertThat(repository.findByTokenHashed("valid")).isPresent();
+        }
+
+        @Test
+        void should_throw_when_the_date_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.deleteByExpiryDateBefore(null));
+        }
+    }
+
+    @Nested
+    @DisplayName("delete by revoked and expiry date before")
+    class DeleteByRevokedAndExpiryDateBefore {
+        @Test
+        void should_delete_only_the_tokens_that_are_both_revoked_and_expired() {
+            var user = givenUser("someone");
+            givenRefreshToken(user, "expired-revoked", PAST, true);
+            givenRefreshToken(user, "expired-active", PAST);
+            givenRefreshToken(user, "valid-revoked", FUTURE, true);
+            flushAndClear();
+
+            var deleted = repository.deleteByRevokedAndExpiryDateBefore(NOW);
+            flushAndClear();
+
+            assertThat(deleted).isEqualTo(1);
+            assertThat(repository.findByTokenHashed("expired-revoked")).isEmpty();
+            assertThat(repository.findByTokenHashed("expired-active")).isPresent();
+            assertThat(repository.findByTokenHashed("valid-revoked")).isPresent();
+        }
+
+        @Test
+        void should_throw_when_the_date_is_null() {
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.deleteByRevokedAndExpiryDateBefore(null));
         }
     }
 }

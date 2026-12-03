@@ -11,86 +11,119 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.stats;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
+import eu.ecodex.connector.application.port.spi.ConnectorMessageStatsRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.dto.ConnectorMessageReportDto;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.dto.ConnectorMessageStatsDto;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.stats.ConnectorMessageStatsJpaRepository;
+import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReport;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAs4Properties;
 import java.time.Instant;
-import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 
-@SuppressWarnings("DataFlowIssue")
-@ExtendWith(MockitoExtension.class)
+@SuppressWarnings("ALL")
 @DisplayName("ConnectorDBMessageStatsRepository")
-class ConnectorDBMessageStatsRepositoryTest {
-    private static final Instant FROM = Instant.parse("2026-01-01T00:00:00Z");
-    private static final Instant TO = Instant.parse("2026-12-31T23:59:59Z");
-    private static final ConnectorDateRangeFilter FILTER = ConnectorDateRangeFilter.of(FROM, TO);
+class ConnectorDBMessageStatsRepositoryTest extends AbstractRepositoryTest {
+    private static final Instant OLD = Instant.parse("2020-05-10T10:00:00Z");
+    private static final ConnectorDateRangeFilter EVERYTHING =
+        ConnectorDateRangeFilter.of(null, null);
+    private static final ConnectorDateRangeFilter AROUND_OLD = ConnectorDateRangeFilter.of(
+        Instant.parse("2020-01-01T00:00:00Z"), Instant.parse("2020-12-31T23:59:59Z"));
 
-    @Mock
-    private ConnectorMessageStatsJpaRepository jpaRepository;
+    @Autowired
+    private ConnectorMessageStatsRepository repository;
 
-    @InjectMocks
-    private ConnectorDBMessageStatsRepository repository;
+    private long count(String where) {
+        return jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM connector_messages WHERE " + where, Long.class);
+    }
+
+    private void age(String direction, String state) {
+        jdbcTemplate.update(
+            "UPDATE connector_messages SET created_at = ?, " + state
+                + " WHERE id = (SELECT MIN(id) FROM connector_messages WHERE direction = ?)",
+            java.sql.Timestamp.from(OLD), direction);
+        flushAndClear();
+    }
 
     @Nested
     @DisplayName("find all")
     class FindAll {
         @Test
-        void should_compute_the_pending_messages_of_each_direction() {
-            var dto = ConnectorMessageStatsDto
-                .builder()
-                .total(10).delivered(4).rejected(2)
-                .backendToGateway(6).backendToGatewayDelivered(3).backendToGatewayRejected(1)
-                .gatewayToBackend(4).gatewayToBackendDelivered(1).gatewayToBackendRejected(1)
-                .build();
-            when(jpaRepository.computeStats(FROM, TO, "domain")).thenReturn(dto);
+        @WithMessageAs4Properties
+        void should_count_the_messages_of_each_direction() {
+            var stats = repository.findAll(EVERYTHING, null);
 
-            var stats = repository.findAll(FILTER, "domain");
-
-            assertThat(stats.all().total()).isEqualTo(10);
-            assertThat(stats.all().delivered()).isEqualTo(4);
-            assertThat(stats.all().rejected()).isEqualTo(2);
-            assertThat(stats.all().pending()).isEqualTo(4);
-            assertThat(stats.outbound().total()).isEqualTo(6);
-            assertThat(stats.outbound().pending()).isEqualTo(2);
-            assertThat(stats.inbound().total()).isEqualTo(4);
-            assertThat(stats.inbound().pending()).isEqualTo(2);
+            assertThat(stats.all().total()).isEqualTo(count("1 = 1"));
+            assertThat(stats.outbound().total()).isEqualTo(count("direction = 'BACKEND_TO_GATEWAY'"));
+            assertThat(stats.inbound().total()).isEqualTo(count("direction = 'GATEWAY_TO_BACKEND'"));
+            assertThat(stats.all().total())
+                .isEqualTo(stats.outbound().total() + stats.inbound().total());
         }
 
         @Test
-        void should_return_zero_stats_when_nothing_is_computed() {
-            when(jpaRepository.computeStats(FROM, TO, null)).thenReturn(null);
+        @WithMessageAs4Properties
+        void should_compute_the_delivered_rejected_and_pending_messages() {
+            jdbcTemplate.update("UPDATE connector_messages SET confirmed_at = now() WHERE id = "
+                + "(SELECT MIN(id) FROM connector_messages WHERE direction = 'BACKEND_TO_GATEWAY')");
+            jdbcTemplate.update("UPDATE connector_messages SET rejected_at = now() WHERE id = "
+                + "(SELECT MIN(id) FROM connector_messages WHERE direction = 'GATEWAY_TO_BACKEND')");
+            flushAndClear();
 
-            var stats = repository.findAll(FILTER, null);
+            var stats = repository.findAll(EVERYTHING, null);
 
-            assertThat(stats).isEqualTo(ConnectorMessageStats.ofZero());
+            assertThat(stats.all().delivered()).isEqualTo(1);
+            assertThat(stats.all().rejected()).isEqualTo(1);
+            assertThat(stats.all().pending()).isEqualTo(stats.all().total() - 2);
+            assertThat(stats.outbound().delivered()).isEqualTo(1);
+            assertThat(stats.outbound().rejected()).isZero();
+            assertThat(stats.outbound().pending()).isEqualTo(stats.outbound().total() - 1);
+            assertThat(stats.inbound().delivered()).isZero();
+            assertThat(stats.inbound().rejected()).isEqualTo(1);
+            assertThat(stats.inbound().pending()).isEqualTo(stats.inbound().total() - 1);
         }
 
         @Test
-        void should_pass_the_date_range_and_the_business_domain() {
-            when(jpaRepository.computeStats(FROM, TO, "domain")).thenReturn(null);
+        @WithMessageAs4Properties
+        void should_only_count_the_messages_created_in_the_date_range() {
+            age("BACKEND_TO_GATEWAY", "confirmed_at = now()");
 
-            repository.findAll(FILTER, "domain");
+            var stats = repository.findAll(AROUND_OLD, null);
 
-            verify(jpaRepository).computeStats(FROM, TO, "domain");
+            assertThat(stats.all().total()).isEqualTo(1);
+            assertThat(stats.outbound().total()).isEqualTo(1);
+            assertThat(stats.outbound().delivered()).isEqualTo(1);
+            assertThat(stats.inbound().total()).isZero();
+        }
+
+        @Test
+        @WithMessageAs4Properties
+        void should_only_count_the_messages_of_the_business_domain() {
+            var identifier = jdbcTemplate.queryForObject(
+                "SELECT identifier FROM connector_business_domains WHERE id = 1", String.class);
+
+            assertThat(repository.findAll(EVERYTHING, identifier).all().total())
+                .isEqualTo(count("business_domain_id = 1"));
+            assertThat(repository.findAll(EVERYTHING, "unknown").all().total()).isZero();
+        }
+
+        @Test
+        void should_return_zero_stats_when_there_is_no_message() {
+            var stats = repository.findAll(EVERYTHING, null);
+
+            assertThat(stats.all().total()).isZero();
+            assertThat(stats.all().pending()).isZero();
+            assertThat(stats.outbound().total()).isZero();
+            assertThat(stats.inbound().total()).isZero();
         }
 
         @Test
         void should_throw_when_the_date_filter_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.findAll(null, "domain"));
+            assertThatNullPointerException().isThrownBy(() -> repository.findAll(null, "domain"));
         }
     }
 
@@ -98,42 +131,70 @@ class ConnectorDBMessageStatsRepositoryTest {
     @DisplayName("compute report")
     class ComputeReport {
         @Test
-        void should_map_the_report_lines() {
-            when(jpaRepository.computeReports(FROM, TO, "domain")).thenReturn(List.of(
-                new ConnectorMessageReportDto(
-                    2026, 3, "party_a", "service_a", ConnectorMessageDirection.BACKEND_TO_GATEWAY,
-                    7),
-                new ConnectorMessageReportDto(
-                    2026, 4, "party_b", "service_b", ConnectorMessageDirection.GATEWAY_TO_BACKEND,
-                    2)
-            ));
+        @WithMessageAs4Properties
+        void should_count_the_messages_with_as4_properties_by_direction() {
+            var reports = repository.computeReport(EVERYTHING, null);
 
-            var reports = repository.computeReport(FILTER, "domain");
-
-            assertThat(reports).hasSize(2);
-            assertThat(reports.getFirst().year()).isEqualTo(2026);
-            assertThat(reports.getFirst().month()).isEqualTo(3);
-            assertThat(reports.getFirst().party()).isEqualTo("party_a");
-            assertThat(reports.getFirst().service()).isEqualTo("service_a");
-            assertThat(reports.getFirst().direction())
-                .isEqualTo(ConnectorMessageDirection.BACKEND_TO_GATEWAY);
-            assertThat(reports.getFirst().total()).isEqualTo(7);
-            assertThat(reports.get(1).party()).isEqualTo("party_b");
+            var withProperties = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM connector_message_as4_properties p"
+                    + " JOIN connector_messages m ON m.id = p.message_id"
+                    + " WHERE m.direction IN ('BACKEND_TO_GATEWAY', 'GATEWAY_TO_BACKEND')",
+                Long.class);
+            assertThat(reports).isNotEmpty();
+            assertThat(reports).extracting(ConnectorMessageReport::total)
+                .allSatisfy(total -> assertThat(total).isPositive());
+            assertThat(reports.stream().mapToLong(ConnectorMessageReport::total).sum())
+                .isEqualTo(withProperties);
+            assertThat(reports).extracting(ConnectorMessageReport::direction)
+                .containsOnly(
+                    ConnectorMessageDirection.BACKEND_TO_GATEWAY,
+                    ConnectorMessageDirection.GATEWAY_TO_BACKEND);
+            assertThat(reports).extracting(ConnectorMessageReport::service)
+                .doesNotContainNull();
         }
 
         @Test
-        void should_return_an_empty_list_when_there_is_no_report() {
-            when(jpaRepository.computeReports(FROM, TO, null)).thenReturn(List.of());
+        @WithMessageAs4Properties
+        void should_group_by_year_and_month_and_list_the_most_recent_first() {
+            age("BACKEND_TO_GATEWAY", "confirmed_at = now()");
 
-            assertThat(repository.computeReport(FILTER, null)).isEmpty();
+            var reports = repository.computeReport(EVERYTHING, null);
+
+            assertThat(reports).extracting(ConnectorMessageReport::year)
+                .contains(2020, Instant.now().atZone(java.time.ZoneOffset.UTC).getYear());
+            assertThat(reports.getFirst().year()).isGreaterThan(reports.getLast().year());
+            assertThat(reports.getLast().year()).isEqualTo(2020);
+            assertThat(reports.getLast().month()).isEqualTo(5);
+        }
+
+        @Test
+        @WithMessageAs4Properties
+        void should_only_report_the_messages_created_in_the_date_range() {
+            age("GATEWAY_TO_BACKEND", "confirmed_at = now()");
+
+            var reports = repository.computeReport(AROUND_OLD, null);
+
+            assertThat(reports).isNotEmpty();
+            assertThat(reports).extracting(ConnectorMessageReport::year).containsOnly(2020);
+            assertThat(reports).extracting(ConnectorMessageReport::direction)
+                .containsOnly(ConnectorMessageDirection.GATEWAY_TO_BACKEND);
+        }
+
+        @Test
+        @WithMessageAs4Properties
+        void should_return_an_empty_list_for_an_unknown_business_domain() {
+            assertThat(repository.computeReport(EVERYTHING, "unknown")).isEmpty();
+        }
+
+        @Test
+        void should_return_an_empty_list_when_there_is_no_message() {
+            assertThat(repository.computeReport(EVERYTHING, null)).isEmpty();
         }
 
         @Test
         void should_throw_when_the_date_filter_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.computeReport(null, "domain")
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.computeReport(null, "domain"));
         }
     }
 }

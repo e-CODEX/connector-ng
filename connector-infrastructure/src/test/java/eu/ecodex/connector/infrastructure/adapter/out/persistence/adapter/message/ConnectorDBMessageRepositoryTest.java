@@ -10,11 +10,14 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -22,20 +25,24 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithFullMessageData;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message.ConnectorMessageJpaRepository;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
@@ -47,43 +54,12 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
     @Autowired
     private ConnectorMessageRepository repository;
+
     @Autowired
     private ConnectorMessageJpaRepository jpaRepository;
 
-    /**
-     * Reference data only (no message rows). Used by the save flow.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-    })
-    private @interface WithReferenceData {
-    }
-
-    /**
-     * Reference data plus a seeded message and its AS4 properties.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-        "classpath:sql/evidence.sql",
-    })
-    private @interface WithMessageData {
+    private static Arguments npe(String call, Consumer<ConnectorMessageRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     @Nested
@@ -91,9 +67,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     class Save {
         @Test
         void should_fail_when_the_message_is_null() {
-            assertThrows(
-                NullPointerException.class, () -> repository.save(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
 
         @Test
@@ -105,6 +79,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             var message = BusinessMessageTestFixtures.createOutboundMessage();
 
             var saved = repository.save(message);
+            flushAndClear();
 
             assertThat(saved).isNotNull();
             assertThat(saved.identifier()).isNotNull();
@@ -118,39 +93,34 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("update the gateway name")
     class UpdateGatewayName {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_update_the_gateway_name_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             assertThat(message.getGatewayName()).isEqualTo("default_gateway");
 
             var update = repository.updateGatewayName(MESSAGE_ID, "gateway-name");
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.gatewayName()).isEqualTo("gateway-name");
         }
 
-        @Test
-        void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateGatewayName(null, "gateway-name")
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_if_the_gateway_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateGatewayName(MESSAGE_ID, null)
-            );
-        }
-
-        @Test
-        void should_fail_if_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateGatewayName(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateGatewayName(null, \"gateway-name\")",
+                    repo -> repo.updateGatewayName(null, "gateway-name")),
+                npe("updateGatewayName(MESSAGE_ID, null)",
+                    repo -> repo.updateGatewayName(MESSAGE_ID, null)),
+                npe("updateGatewayName(null, null)", repo -> repo.updateGatewayName(null, null))
             );
         }
     }
@@ -159,39 +129,34 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("update the backend name")
     class UpdateBackendName {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_update_the_backend_name_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             assertThat(message.getGatewayName()).isEqualTo("default_gateway");
 
             var update = repository.updateBackendName(MESSAGE_ID, "backend-name");
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.backendName()).isEqualTo("backend-name");
         }
 
-        @Test
-        void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendName(null, "backend-name")
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_if_the_backend_name_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendName(MESSAGE_ID, null)
-            );
-        }
-
-        @Test
-        void should_fail_if_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendName(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateBackendName(null, \"backend-name\")",
+                    repo -> repo.updateBackendName(null, "backend-name")),
+                npe("updateBackendName(MESSAGE_ID, null)",
+                    repo -> repo.updateBackendName(MESSAGE_ID, null)),
+                npe("updateBackendName(null, null)", repo -> repo.updateBackendName(null, null))
             );
         }
     }
@@ -200,7 +165,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("update the ebms identifier")
     class UpdateEbmsIdentifier {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_update_the_ebms_identifier_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
@@ -209,32 +174,28 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             var ebmsIdentifier = String.format("%s@%s", UUID.randomUUID(), "connector.ecodex.eu");
 
             var update = repository.updateEbmsIdentifier(MESSAGE_ID, ebmsIdentifier);
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.as4Properties().ebmsMessageIdentifier()).isEqualTo(ebmsIdentifier);
         }
 
-        @Test
-        void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateEbmsIdentifier(null, "ebms-identifier")
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_if_the_ebms_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateEbmsIdentifier(MESSAGE_ID, null)
-            );
-        }
-
-        @Test
-        void should_fail_if_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateEbmsIdentifier(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateEbmsIdentifier(null, \"ebms-identifier\")",
+                    repo -> repo.updateEbmsIdentifier(null, "ebms-identifier")),
+                npe("updateEbmsIdentifier(MESSAGE_ID, null)",
+                    repo -> repo.updateEbmsIdentifier(MESSAGE_ID, null)),
+                npe("updateEbmsIdentifier(null, null)",
+                    repo -> repo.updateEbmsIdentifier(null, null))
             );
         }
     }
@@ -243,13 +204,14 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("set a message as rejected")
     class SetAsRejected {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_set_the_message_as_rejected_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             assertThat(message.getRejectedAt()).isNull();
 
             var update = repository.setAsRejected(message.getIdentifier());
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.rejectedAt()).isNotNull();
@@ -258,10 +220,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.setAsRejected(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.setAsRejected(null));
         }
     }
 
@@ -269,13 +228,14 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("set a message as confirmed")
     class SetAsConfirmed {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_set_the_message_as_confirmed_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             assertThat(message.getConfirmedAt()).isNull();
 
             var update = repository.setAsConfirmed(message.getIdentifier());
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.confirmedAt()).isNotNull();
@@ -285,10 +245,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         @Test
         void should_fail_if_the_message_identifier_is_null() {
             // NOTE: original called setAsRejected(null) here — fixed to setAsConfirmed(null)
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.setAsConfirmed(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.setAsConfirmed(null));
         }
     }
 
@@ -296,20 +253,23 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("set as deleted")
     class SetAsDeleted {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_set_the_deletion_date_on_the_message() {
             repository.setAsDeleted(MESSAGE_ID);
+            flushAndClear();
 
             assertThat(deletedAtOfMessage()).isNotNull();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_keep_the_original_deletion_date_when_called_twice() {
             repository.setAsDeleted(MESSAGE_ID);
+            flushAndClear();
             var first = deletedAtOfMessage();
 
             repository.setAsDeleted(MESSAGE_ID);
+            flushAndClear();
 
             assertThat(deletedAtOfMessage()).isEqualTo(first);
         }
@@ -334,36 +294,36 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("set delivered to link partner at")
     class SetDeliveredToLinkPartnerAt {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_set_the_delivered_to_link_partner_timestamp_successfully() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             assertThat(message.getDeliveredToLinkPartnerAt()).isNull();
 
             var update = repository.setDeliveredToLinkPartnerAt(message.getIdentifier());
+            flushAndClear();
 
             assertThat(update).isNotNull();
             assertThat(update.deliveredToLinkPartnerAt()).isNotNull();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_not_change_the_status_of_the_message() {
             var message = jpaRepository.findByIdentifier(MESSAGE_ID);
             assertThat(message).isNotNull();
             var status = message.getStatus();
 
             var update = repository.setDeliveredToLinkPartnerAt(message.getIdentifier());
+            flushAndClear();
 
             assertThat(update.status()).isEqualTo(status);
         }
 
         @Test
         void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.setDeliveredToLinkPartnerAt(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.setDeliveredToLinkPartnerAt(null));
         }
     }
 
@@ -371,7 +331,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("find by conversation identifier")
     class FindByConversationIdentifier {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_find_the_matching_messages() {
             var messages = repository.findByConversationIdentifier(
                 "5abe51ce-e94a-4df6-8b77-41b10bc47da7");
@@ -391,10 +351,8 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_fail_if_the_conversation_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByConversationIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByConversationIdentifier(null));
         }
     }
 
@@ -407,7 +365,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_the_unresolved_messages_created_before_the_threshold() {
             var threshold = Instant.now().plus(Duration.ofDays(1));
 
@@ -424,7 +382,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_not_return_the_messages_created_after_the_threshold() {
             var threshold = Instant.now().minus(Duration.ofDays(1));
 
@@ -434,10 +392,11 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_not_return_a_confirmed_message() {
             var threshold = Instant.now().plus(Duration.ofDays(1));
             repository.setAsConfirmed(CONFIRMED_IDENTIFIER);
+            flushAndClear();
 
             var messages = repository.findAllUnresolved(threshold);
 
@@ -448,10 +407,11 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_not_return_a_rejected_message() {
             var threshold = Instant.now().plus(Duration.ofDays(1));
             repository.setAsRejected(REJECTED_IDENTIFIER);
+            flushAndClear();
 
             var messages = repository.findAllUnresolved(threshold);
 
@@ -462,13 +422,14 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_no_message_when_all_the_messages_are_resolved() {
-            var threshold = Instant.now().plus(Duration.ofDays(1));
             repository.setAsConfirmed(CONFIRMED_IDENTIFIER);
             repository.setAsRejected(REJECTED_IDENTIFIER);
             repository.setAsConfirmed("7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu");
             repository.setAsRejected("3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu");
+            flushAndClear();
+            var threshold = Instant.now().plus(Duration.ofDays(1));
 
             var messages = repository.findAllUnresolved(threshold);
 
@@ -487,7 +448,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("find all by identifiers")
     class FindAllByIdentifier {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_find_the_matching_messages() {
             var messages = repository.findAllByIdentifier(
                 List.of("7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu")
@@ -499,10 +460,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_fail_if_the_identifiers_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findAllByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findAllByIdentifier(null));
         }
     }
 
@@ -510,7 +468,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("find by identifier")
     class FindByIdentifier {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_find_the_message_with_its_attachments_and_evidences() {
             var message = repository.findByIdentifier(
                 "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu");
@@ -532,10 +490,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_fail_if_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findByIdentifier(null));
         }
     }
 
@@ -543,7 +498,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("find referenced business message")
     class FindReferencedBusinessMessage {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_the_referenced_business_message_using_backend_identifier() {
             var message = repository.findReferencedBusinessMessage(
                 "1f30e203-f89c-4568-a076-469c4f8b35a5",
@@ -556,7 +511,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_the_referenced_business_message_using_ebms_identifier() {
             var message = repository.findReferencedBusinessMessage(
                 "25873d6d-cfa8-4983-b39a-ffe38860872e@connector.ecodex.eu",
@@ -569,7 +524,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_the_referenced_business_message_using_connector_identifier() {
             var message = repository.findReferencedBusinessMessage(
                 "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu",
@@ -582,7 +537,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_null_if_the_referenced_business_message_is_not_found() {
             var message = repository.findReferencedBusinessMessage(
                 "non-existing-message@connector.ecodex.eu",
@@ -597,37 +552,33 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("update the backend identifier")
     class UpdateBackendIdentifier {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_update_the_backend_identifier_successfully() {
             var message = repository.updateBackendIdentifier(
                 "7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu", "backend-identifier"
             );
+            flushAndClear();
 
             assertThat(message).isNotNull();
             assertThat(message.backendMessageIdentifier()).isEqualTo("backend-identifier");
         }
 
-        @Test
-        void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendIdentifier(null, "backend-identifier")
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_if_the_backend_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendIdentifier("message-identifier", null)
-            );
-        }
-
-        @Test
-        void should_fail_if_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateBackendIdentifier(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("updateBackendIdentifier(null, \"backend-identifier\")",
+                    repo -> repo.updateBackendIdentifier(null, "backend-identifier")),
+                npe("updateBackendIdentifier(\"message-identifier\", null)",
+                    repo -> repo.updateBackendIdentifier("message-identifier", null)),
+                npe("updateBackendIdentifier(null, null)",
+                    repo -> repo.updateBackendIdentifier(null, null))
             );
         }
     }
@@ -638,11 +589,11 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         private static final String OTHER_MESSAGE_ID =
             "7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu";
 
-        private int countMessages(String identifier) {
+        private int countMessages() {
             return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM connector_messages WHERE identifier = ?",
                 Integer.class,
-                identifier
+                ConnectorDBMessageRepositoryTest.MESSAGE_ID
             );
         }
 
@@ -653,41 +604,41 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             );
         }
 
-        private int countRowsOfMessage(String table, String identifier) {
+        private int countRowsOfMessage() {
             return jdbcTemplate.queryForObject(
                 """
                     SELECT COUNT(*) FROM %s t
                       JOIN connector_messages m ON t.message_id = m.id
                      WHERE m.identifier = ?
-                    """.formatted(table),
+                    """.formatted("connector_message_as4_properties"),
                 Integer.class,
-                identifier
+                ConnectorDBMessageRepositoryTest.MESSAGE_ID
             );
         }
 
-        private void deleteAndFlush(String identifier) {
-            repository.deleteByIdentifier(identifier);
+        private void deleteAndFlush() {
+            repository.deleteByIdentifier(ConnectorDBMessageRepositoryTest.MESSAGE_ID);
             entityManager.flush();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_delete_the_message() {
-            assertThat(countMessages(MESSAGE_ID)).isEqualTo(1);
+            assertThat(countMessages()).isEqualTo(1);
 
-            deleteAndFlush(MESSAGE_ID);
+            deleteAndFlush();
 
-            assertThat(countMessages(MESSAGE_ID)).isZero();
+            assertThat(countMessages()).isZero();
             assertThat(repository.findByIdentifier(MESSAGE_ID)).isNull();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_delete_the_as4_properties_of_the_message() {
-            assertThat(countRowsOfMessage("connector_message_as4_properties", MESSAGE_ID))
+            assertThat(countRowsOfMessage())
                 .isEqualTo(1);
 
-            deleteAndFlush(MESSAGE_ID);
+            deleteAndFlush();
 
             var remaining = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM connector_message_as4_properties",
@@ -697,7 +648,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_delete_the_business_content_of_the_message() {
             var before = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM connector_message_business_contents",
@@ -705,6 +656,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
             );
 
             repository.deleteByIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             var after = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM connector_message_business_contents",
@@ -714,28 +666,29 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_not_delete_the_other_messages() {
             var before = countAllMessages();
 
-            deleteAndFlush(MESSAGE_ID);
+            deleteAndFlush();
 
             assertThat(countAllMessages()).isEqualTo(before - 1);
             assertThat(repository.findByIdentifier(OTHER_MESSAGE_ID)).isNotNull();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_be_idempotent_when_called_twice() {
             repository.deleteByIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             assertThatCode(() -> repository.deleteByIdentifier(MESSAGE_ID))
                 .doesNotThrowAnyException();
-            assertThat(countMessages(MESSAGE_ID)).isZero();
+            assertThat(countMessages()).isZero();
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_do_nothing_when_the_message_does_not_exist() {
             var before = countAllMessages();
 
@@ -747,10 +700,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_fail_if_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.deleteByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.deleteByIdentifier(null));
         }
     }
 
@@ -758,12 +708,13 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("update status")
     class UpdateStatus {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_update_the_status_of_the_message() {
             var updated = repository.updateStatus(
                 "fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu",
                 ConnectorBusinessMessageStatus.CONFIRMED
             );
+            flushAndClear();
 
             assertThat(updated.status()).isEqualTo(ConnectorBusinessMessageStatus.CONFIRMED);
             assertThat(
@@ -773,14 +724,10 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateStatus(null, ConnectorBusinessMessageStatus.CONFIRMED)
-            );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateStatus("identifier", null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateStatus(null, ConnectorBusinessMessageStatus.CONFIRMED));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateStatus("identifier", null));
         }
     }
 
@@ -792,7 +739,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_all_the_messages_with_the_paging_metadata() {
             var result = repository.findAll(ConnectorMessagesListFilter.of(page()));
 
@@ -802,7 +749,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_filter_by_direction() {
             var result = repository.findAll(ConnectorMessagesListFilter.builder()
                 .pageRequest(page())
@@ -816,7 +763,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_filter_by_identifier() {
             var identifier = "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
 
@@ -831,7 +778,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_an_empty_page_when_nothing_matches() {
             var result = repository.findAll(ConnectorMessagesListFilter.builder()
                 .pageRequest(page())
@@ -844,7 +791,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_throw_when_the_filter_is_null() {
-            assertThrows(NullPointerException.class, () -> repository.findAll(null));
+            assertThatNullPointerException().isThrownBy(() -> repository.findAll(null));
         }
     }
 
@@ -852,7 +799,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
     @DisplayName("find by EBMS message identifier and direction")
     class FindByEbmsMessageIdentifierAndDirection {
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_find_the_message() {
             var found = repository.findByEbmsMessageIdentifierAndDirection(
                 "25873d6d-cfa8-4983-b39a-ffe38860872e@connector.ecodex.eu",
@@ -864,7 +811,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_null_when_the_direction_does_not_match() {
             var found = repository.findByEbmsMessageIdentifierAndDirection(
                 "25873d6d-cfa8-4983-b39a-ffe38860872e@connector.ecodex.eu",
@@ -875,7 +822,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         }
 
         @Test
-        @WithMessageData
+        @WithFullMessageData
         void should_return_null_when_the_identifier_is_unknown() {
             assertThat(repository.findByEbmsMessageIdentifierAndDirection(
                 "unknown@connector.ecodex.eu", ConnectorMessageDirection.GATEWAY_TO_BACKEND
@@ -884,15 +831,63 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
 
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByEbmsMessageIdentifierAndDirection(
-                    null, ConnectorMessageDirection.GATEWAY_TO_BACKEND)
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByEbmsMessageIdentifierAndDirection(null, ConnectorMessageDirection.GATEWAY_TO_BACKEND));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByEbmsMessageIdentifierAndDirection("id", null));
+        }
+    }
+
+    @Nested
+    @DisplayName("when the message does not exist")
+    class WhenTheMessageDoesNotExist {
+        private static final String UNKNOWN = "unknown@connector.ecodex.eu";
+
+        static Stream<Arguments> mutations() {
+            return Stream.of(
+                arguments("updateGatewayName",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.updateGatewayName(UNKNOWN, "gateway")),
+                arguments("updateBackendName",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.updateBackendName(UNKNOWN, "backend")),
+                arguments("updateEbmsIdentifier",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.updateEbmsIdentifier(UNKNOWN, "ebms")),
+                arguments("updateBackendIdentifier",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.updateBackendIdentifier(UNKNOWN, "id")),
+                arguments("updateStatus",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.updateStatus(
+                        UNKNOWN, ConnectorBusinessMessageStatus.CREATED)),
+                arguments("setAsRejected",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.setAsRejected(UNKNOWN)),
+                arguments("setAsConfirmed",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.setAsConfirmed(UNKNOWN)),
+                arguments("setDeliveredToLinkPartnerAt",
+                    (Consumer<ConnectorMessageRepository>) repo -> repo.setDeliveredToLinkPartnerAt(UNKNOWN))
             );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByEbmsMessageIdentifierAndDirection("id", null)
-            );
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("mutations")
+        @WithFullMessageData
+        void should_throw_a_not_found_exception(
+            String name,
+            Consumer<ConnectorMessageRepository> mutation) {
+            assertThatThrownBy(() -> mutation.accept(repository))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining(UNKNOWN);
+        }
+    }
+
+    @Nested
+    @DisplayName("when the database refuses the message")
+    class WhenTheDatabaseRefusesTheMessage {
+        @Test
+        @WithFullMessageData
+        void should_throw_when_the_identifier_is_already_used() {
+            var duplicate = BusinessMessageTestFixtures.createOutboundMessage()
+                .toBuilder().identifier(MESSAGE_ID).build();
+
+            assertThatThrownBy(() -> repository.save(duplicate))
+                .isInstanceOf(DataIntegrityViolationException.class);
         }
     }
 }

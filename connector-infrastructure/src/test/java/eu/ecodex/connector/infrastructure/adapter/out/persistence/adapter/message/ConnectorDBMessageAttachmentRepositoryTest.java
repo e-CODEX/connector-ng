@@ -10,9 +10,11 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
@@ -22,41 +24,32 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentTy
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAndAttachmentData;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id IS NOT NULL",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD
-)
 @DisplayName("ConnectorDBMessageAttachmentRepository")
 public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractRepositoryTest {
     private static final String MESSAGE_ID =
         "fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu";
+
     @Autowired
     private ConnectorMessageAttachmentRepository repository;
 
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/attachment.sql",
-    })
-    private @interface WithMessageAndAttachmentData {
+    private static Arguments npe(String call, Consumer<ConnectorMessageAttachmentRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     @Nested
@@ -67,6 +60,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             var attachment = MessageAttachmentTestFixtures.createAttachment();
 
             var savedAttachment = repository.save(attachment);
+            flushAndClear();
 
             assertThat(savedAttachment).isNotNull();
             assertThat(savedAttachment.identifier()).contains("_test_attachment");
@@ -85,6 +79,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         void should_find_the_attachment() {
             var attachment = MessageAttachmentTestFixtures.createAttachment();
             repository.save(attachment);
+            flushAndClear();
 
             var foundAttachment = repository.findByIdentifier(attachment.identifier());
 
@@ -103,10 +98,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.findByIdentifier(null));
         }
     }
 
@@ -139,6 +131,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         void should_not_return_the_attachments_marked_as_deleted() {
             var deletedIdentifier = MESSAGE_ATTACHMENT_IDENTIFIERS.getFirst();
             repository.markAsDeleted(List.of(deletedIdentifier), Instant.now());
+            flushAndClear();
 
             var attachments = repository.findAllActiveByMessageIdentifier(MESSAGE_ID);
 
@@ -154,6 +147,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_return_an_empty_list_when_all_the_attachments_are_deleted() {
             repository.markAsDeleted(MESSAGE_ATTACHMENT_IDENTIFIERS, Instant.now());
+            flushAndClear();
 
             var attachments = repository.findAllActiveByMessageIdentifier(MESSAGE_ID);
 
@@ -191,10 +185,8 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findAllActiveByMessageIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findAllActiveByMessageIdentifier(null));
         }
     }
 
@@ -205,6 +197,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         void should_return_all_the_attachments() {
             var attachment = MessageAttachmentTestFixtures.createAttachment();
             repository.save(attachment);
+            flushAndClear();
 
             var pageRequest = ConnectorPageRequest.builder().page(0).size(20).build();
             var attachments = repository.findAll(ConnectorAttachmentsListFilter.of(pageRequest));
@@ -227,47 +220,34 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
                 "d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file",
                 MESSAGE_ID
             );
+            flushAndClear();
         }
 
         @Test
         @WithMessageAndAttachmentData
         void should_fail_when_the_attachment_is_already_attached() {
-            assertThrows(
-                RuntimeException.class,
-                () -> repository.attachToMessage(
-                    "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file",
-                    MESSAGE_ID
-                )
-            );
+            assertThatThrownBy(() -> repository.attachToMessage("6aeef356-d580-4b94-a569-250435ac3ec5_fake_file", MESSAGE_ID))
+                .isInstanceOf(RuntimeException.class);
         }
 
-        @Test
-        void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.attachToMessage(
-                    "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file",
-                    null
-                )
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageAttachmentRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_throw_when_the_attachment_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.attachToMessage(
-                    null,
-                    "e4d9a3a5-42e8-4eeb-9236-678ecfbc0eb4"
-                )
-            );
-        }
-
-        @Test
-        void should_throw_when_both_identifiers_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.attachToMessage(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("attachToMessage(…, null)",
+                    repo -> repo.attachToMessage(
+                        "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file",
+                        null
+                    )),
+                npe("attachToMessage(null, \"e4d9a3a5-42e8-4eeb-9236-678ecfbc0eb4\")",
+                    repo -> repo.attachToMessage(null, "e4d9a3a5-42e8-4eeb-9236-678ecfbc0eb4")),
+                npe("attachToMessage(null, null)", repo -> repo.attachToMessage(null, null))
             );
         }
     }
@@ -317,6 +297,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         void should_not_return_the_orphan_once_it_is_marked_as_deleted() {
             var threshold = Instant.now().plus(Duration.ofDays(1));
             repository.markAsDeleted(List.of(ORPHAN_IDENTIFIER), Instant.now());
+            flushAndClear();
 
             var orphans = repository.findAllOrphaned(threshold);
 
@@ -356,6 +337,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_set_the_deletion_date_on_the_given_attachments_only() {
             repository.markAsDeleted(List.of(IDENTIFIER_1, IDENTIFIER_2), Instant.now());
+            flushAndClear();
 
             assertThat(countDeleted(IDENTIFIER_1)).isEqualTo(1);
             assertThat(countDeleted(IDENTIFIER_2)).isEqualTo(1);
@@ -366,6 +348,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_ignore_unknown_identifiers() {
             repository.markAsDeleted(List.of(IDENTIFIER_1, "unknown_identifier"), Instant.now());
+            flushAndClear();
 
             assertThat(countDeleted(IDENTIFIER_1)).isEqualTo(1);
         }
@@ -374,6 +357,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_do_nothing_when_the_list_is_empty() {
             repository.markAsDeleted(List.of(), Instant.now());
+            flushAndClear();
 
             var deletedCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM connector_message_attachments WHERE deleted_at IS NOT NULL",
@@ -386,6 +370,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_be_idempotent_when_called_twice() {
             repository.markAsDeleted(List.of(IDENTIFIER_1), Instant.now());
+            flushAndClear();
 
             assertThatCode(() -> repository.markAsDeleted(List.of(IDENTIFIER_1), Instant.now()))
                 .doesNotThrowAnyException();
@@ -404,6 +389,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             identifiers.add(IDENTIFIER_3);
 
             repository.markAsDeleted(identifiers, Instant.now());
+            flushAndClear();
 
             assertThat(countDeleted(IDENTIFIER_1)).isEqualTo(1);
             assertThat(countDeleted(IDENTIFIER_3)).isEqualTo(1);
@@ -411,10 +397,8 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_the_identifiers_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.markAsDeleted(null, Instant.now())
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.markAsDeleted(null, Instant.now()));
         }
     }
 
@@ -449,6 +433,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_remove_the_rows_of_the_given_attachments_only() {
             repository.deleteAllByIdentifiers(List.of(IDENTIFIER_1, IDENTIFIER_2));
+            flushAndClear();
 
             assertThat(countRows(IDENTIFIER_1)).isZero();
             assertThat(countRows(IDENTIFIER_2)).isZero();
@@ -461,6 +446,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             var before = countAllRows();
 
             repository.deleteAllByIdentifiers(List.of(IDENTIFIER_1));
+            flushAndClear();
 
             assertThat(countAllRows()).isEqualTo(before - 1);
         }
@@ -471,6 +457,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             assertThat(countRows(ALREADY_DELETED_IDENTIFIER)).isEqualTo(1);
 
             repository.deleteAllByIdentifiers(List.of(ALREADY_DELETED_IDENTIFIER));
+            flushAndClear();
 
             assertThat(countRows(ALREADY_DELETED_IDENTIFIER)).isZero();
         }
@@ -478,9 +465,10 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @Test
         @WithMessageAndAttachmentData
         void should_ignore_unknown_identifiers() {
-            var before = countAllRows();
+            final var before = countAllRows();
 
             repository.deleteAllByIdentifiers(List.of(IDENTIFIER_1, "unknown_identifier"));
+            flushAndClear();
 
             assertThat(countRows(IDENTIFIER_1)).isZero();
             assertThat(countAllRows()).isEqualTo(before - 1);
@@ -492,6 +480,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             var before = countAllRows();
 
             repository.deleteAllByIdentifiers(List.of());
+            flushAndClear();
 
             assertThat(countAllRows()).isEqualTo(before);
         }
@@ -500,6 +489,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
         @WithMessageAndAttachmentData
         void should_be_idempotent_when_called_twice() {
             repository.deleteAllByIdentifiers(List.of(IDENTIFIER_1));
+            flushAndClear();
 
             assertThatCode(() -> repository.deleteAllByIdentifiers(List.of(IDENTIFIER_1)))
                 .doesNotThrowAnyException();
@@ -520,6 +510,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
             identifiers.add(IDENTIFIER_3);
 
             repository.deleteAllByIdentifiers(identifiers);
+            flushAndClear();
 
             assertThat(countRows(IDENTIFIER_1)).isZero();
             assertThat(countRows(IDENTIFIER_3)).isZero();
@@ -528,10 +519,8 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_the_identifiers_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.deleteAllByIdentifiers(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.deleteAllByIdentifiers(null));
         }
     }
 
@@ -554,10 +543,7 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.existsByIdentifier(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.existsByIdentifier(null));
         }
     }
 
@@ -615,15 +601,10 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByMessageIdentifierAndTypes(
-                    null, List.of(ConnectorAttachmentType.ATTACHMENT))
-            );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByMessageIdentifierAndTypes(MESSAGE_ID, null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByMessageIdentifierAndTypes(null, List.of(ConnectorAttachmentType.ATTACHMENT)));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findByMessageIdentifierAndTypes(MESSAGE_ID, null));
         }
     }
 
@@ -647,14 +628,10 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
 
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateType(null, ConnectorAttachmentType.PDF_TOKEN)
-            );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.updateType(IDENTIFIER, null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateType(null, ConnectorAttachmentType.PDF_TOKEN));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.updateType(IDENTIFIER, null));
         }
     }
 }

@@ -10,8 +10,9 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
 
 import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
@@ -21,18 +22,20 @@ import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainId
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithPartyData;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithProcessingModeData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.pmode.ConnectorProcessingModeEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.pmode.ConnectorProcessingModePartyEntity;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
 @DisplayName("ConnectorPartyRepository")
 @SuppressWarnings({"checkstyle:MissingJavadocType", "checkstyle:LineLength", "DataFlowIssue"})
@@ -41,32 +44,12 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
         BusinessDomainIdentifierTestFixtures.createDefaultBusinessDomainIdentifier();
     private static final String ECODEX_IDENTIFIER_TYPE =
         "urn:oasis:names:tc:ebcore:partyid-type:ecodex";
+
     @Autowired
     private ConnectorProcessingModePartyRepository repository;
 
-    /**
-     * Reference data (business domain + processing mode), without parties.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-    })
-    private @interface WithProcessingModeData {
-    }
-
-    /**
-     * Reference data plus seeded parties.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-    })
-    private @interface WithPartyData {
+    private static Arguments npe(String call, Consumer<ConnectorProcessingModePartyRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     @Nested
@@ -78,6 +61,7 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
             var party = PartyTestFixtures.createToParty();
 
             var savedParties = repository.saveAll(List.of(party), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedParties).isNotNull();
             assertThat(savedParties).hasSize(1);
@@ -89,6 +73,7 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
             var party = PartyTestFixtures.createToParty();
 
             var savedParties = repository.saveAll(List.of(party), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedParties)
                 .usingRecursiveComparison()
@@ -99,31 +84,26 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
         @WithProcessingModeData
         void should_return_an_empty_list_when_there_are_no_parties_to_save() {
             var savedParties = repository.saveAll(List.of(), DEFAULT_BUSINESS_DOMAIN);
+            flushAndClear();
 
             assertThat(savedParties).isEmpty();
         }
 
-        @Test
-        void should_fail_when_the_parties_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(null, DEFAULT_BUSINESS_DOMAIN)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModePartyRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(List.of(PartyTestFixtures.createToParty()), null)
-            );
-        }
-
-        @Test
-        void should_fail_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.saveAll(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("saveAll(null, DEFAULT_BUSINESS_DOMAIN)",
+                    repo -> repo.saveAll(null, DEFAULT_BUSINESS_DOMAIN)),
+                npe("saveAll(List.of(PartyTestFixtures.createToParty()), null)",
+                    repo -> repo.saveAll(List.of(PartyTestFixtures.createToParty()), null)),
+                npe("saveAll(null, null)", repo -> repo.saveAll(null, null))
             );
         }
     }
@@ -205,47 +185,36 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
             assertThat(found).isNull();
         }
 
-        @Test
-        void should_fail_when_the_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifierAndRoleTypeAndBusinessDomain(
-                    null,
-                    ConnectorPartyRoleType.INITIATOR,
-                    DEFAULT_BUSINESS_DOMAIN
-                )
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorProcessingModePartyRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_role_type_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifierAndRoleTypeAndBusinessDomain(
-                    "AT",
-                    null,
-                    DEFAULT_BUSINESS_DOMAIN
-                )
-            );
-        }
-
-        @Test
-        void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifierAndRoleTypeAndBusinessDomain(
-                    "AT",
-                    ConnectorPartyRoleType.INITIATOR,
-                    null
-                )
-            );
-        }
-
-        @Test
-        void should_fail_when_all_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findByIdentifierAndRoleTypeAndBusinessDomain(null, null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("findByIdentifierAndRoleTypeAndBusinessDomain(null, …, …)",
+                    repo -> repo.findByIdentifierAndRoleTypeAndBusinessDomain(
+                        null,
+                        ConnectorPartyRoleType.INITIATOR,
+                        DEFAULT_BUSINESS_DOMAIN
+                    )),
+                npe("findByIdentifierAndRoleTypeAndBusinessDomain(…, null, …)",
+                    repo -> repo.findByIdentifierAndRoleTypeAndBusinessDomain(
+                        "AT",
+                        null,
+                        DEFAULT_BUSINESS_DOMAIN
+                    )),
+                npe("findByIdentifierAndRoleTypeAndBusinessDomain(…, …, null)",
+                    repo -> repo.findByIdentifierAndRoleTypeAndBusinessDomain(
+                        "AT",
+                        ConnectorPartyRoleType.INITIATOR,
+                        null
+                    )),
+                npe("findByIdentifierAndRoleTypeAndBusinessDomain(null, null, null)",
+                    repo -> repo.findByIdentifierAndRoleTypeAndBusinessDomain(null, null, null))
             );
         }
     }
@@ -283,10 +252,8 @@ public class ConnectorDBProcessingModePartyRepositoryTest extends AbstractReposi
 
         @Test
         void should_fail_when_the_business_domain_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.findAllByBusinessDomainIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.findAllByBusinessDomainIdentifier(null));
         }
     }
 

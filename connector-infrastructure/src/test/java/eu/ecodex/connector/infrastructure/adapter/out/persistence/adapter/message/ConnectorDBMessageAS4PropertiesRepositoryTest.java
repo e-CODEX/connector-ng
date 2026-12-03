@@ -10,50 +10,29 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceDataAndMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
-@Sql(
-    statements = "DELETE FROM connector_business_domains WHERE id IS NOT NULL",
-    executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD
-)
 @DisplayName("ConnectorMessageAS4PropertiesRepository")
 public class ConnectorDBMessageAS4PropertiesRepositoryTest extends AbstractRepositoryTest {
     @Autowired
     private ConnectorMessageAS4PropertiesRepository repository;
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-    })
-    private @interface WithMessageData {
-    }
 
     @SuppressWarnings("DataFlowIssue")
     @Nested
     @DisplayName("save an as4 properties")
     class Save {
         @Test
-        @WithMessageData
+        @WithReferenceDataAndMessage
         void should_save_message_as4_properties() {
             var message = BusinessMessageTestFixtures
                 .createOutboundMessage()
@@ -62,21 +41,24 @@ public class ConnectorDBMessageAS4PropertiesRepositoryTest extends AbstractRepos
                 .build();
 
             var savedProperties = repository.save(message);
+            flushAndClear();
 
-            assertNotNull(savedProperties);
-            assertNotNull(savedProperties.service());
-            assertNotNull(savedProperties.action());
-            assertNotNull(savedProperties.fromParty());
-            assertNotNull(savedProperties.toParty());
-            assertNotNull(savedProperties.originalSender());
-            assertNotNull(savedProperties.finalRecipient());
+            var expected = message.as4Properties();
+            assertThat(savedProperties.originalSender()).isEqualTo(expected.originalSender());
+            assertThat(savedProperties.finalRecipient()).isEqualTo(expected.finalRecipient());
+            assertThat(savedProperties.conversationIdentifier())
+                .isEqualTo(expected.conversationIdentifier());
+            assertThat(savedProperties.service().name()).isEqualTo(expected.service().name());
+            assertThat(savedProperties.action().name()).isEqualTo(expected.action().name());
+            assertThat(savedProperties.fromParty().identifier())
+                .isEqualTo(expected.fromParty().identifier());
+            assertThat(savedProperties.toParty().identifier())
+                .isEqualTo(expected.toParty().identifier());
         }
 
         @Test
         void should_not_save_message_as4_properties_with_null_message() {
-            assertThrows(
-                NullPointerException.class, () -> repository.save(null)
-            );
+            assertThatNullPointerException().isThrownBy(() -> repository.save(null));
         }
     }
 }

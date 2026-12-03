@@ -11,28 +11,27 @@
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
 import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithContentAndDocumentData;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAndSecondAttachmentData;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
 @DisplayName("ConnectorMessageBusinessContentRepository")
@@ -45,20 +44,8 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
     @Autowired
     private ConnectorMessageBusinessContentRepository repository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/attachment.sql",
-        "classpath:sql/message-business-content.sql",
-        "classpath:sql/message-business-document.sql",
-    })
-    private @interface WithContentAndDocumentData {
+    private static Arguments npe(String call, Consumer<ConnectorMessageBusinessContentRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     private int contentsOf(String messageIdentifier) {
@@ -86,7 +73,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
         );
     }
 
-    private int attachmentsOf(String messageIdentifier) {
+    private int attachmentsOf() {
         return jdbcTemplate.queryForObject(
             """
             SELECT COUNT(*) FROM connector_message_attachments a
@@ -94,7 +81,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
              WHERE m.identifier = ?
             """,
             Integer.class,
-            messageIdentifier
+            ConnectorDBMessageBusinessContentRepositoryTest.MESSAGE_ID
         );
     }
 
@@ -114,21 +101,17 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
 
         @ParameterizedTest
         @MethodSource("createContents")
-        @Sql({
-            "classpath:sql/business-domain.sql",
-            "classpath:sql/processing-mode.sql",
-            "classpath:sql/message.sql",
-            "classpath:sql/attachment2.sql",
-        })
+        @WithMessageAndSecondAttachmentData
         void should_save_the_business_content(ConnectorMessageBusinessContent businessContent) {
             var savedBusinessContent = repository.save(businessContent, MESSAGE_ID);
+            flushAndClear();
 
-            assertNotNull(savedBusinessContent);
-            assertNotNull(savedBusinessContent.xmlContent());
+            assertThat(savedBusinessContent).isNotNull();
+            assertThat(savedBusinessContent.xmlContent()).isNotNull();
 
             if (savedBusinessContent.businessDocument() != null) {
-                assertNotNull(savedBusinessContent.businessDocument().uuid());
-                assertNotNull(savedBusinessContent.businessDocument().content());
+                assertThat(savedBusinessContent.businessDocument().uuid()).isNotNull();
+                assertThat(savedBusinessContent.businessDocument().content()).isNotNull();
                 assertThat(savedBusinessContent.businessDocument().aesType()).isEqualTo(
                     businessContent.businessDocument().aesType()
                 );
@@ -142,27 +125,20 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
             }
         }
 
-        @Test
-        void should_fail_when_the_content_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, MESSAGE_ID)
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageBusinessContentRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_fail_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(MessageContentTestFixtures.createContent(), null)
-            );
-        }
-
-        @Test
-        void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("save(null, MESSAGE_ID)", repo -> repo.save(null, MESSAGE_ID)),
+                npe("save(MessageContentTestFixtures.createContent(), null)",
+                    repo -> repo.save(MessageContentTestFixtures.createContent(), null)),
+                npe("save(null, null)", repo -> repo.save(null, null))
             );
         }
     }
@@ -176,6 +152,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
             assertThat(contentsOf(MESSAGE_ID)).isEqualTo(1);
 
             repository.deleteByMessageIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             assertThat(contentsOf(MESSAGE_ID)).isZero();
         }
@@ -186,6 +163,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
             assertThat(documentsOf(MESSAGE_ID)).isPositive();
 
             repository.deleteByMessageIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             assertThat(documentsOf(MESSAGE_ID)).isZero();
         }
@@ -193,21 +171,23 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
         @Test
         @WithContentAndDocumentData
         void should_not_delete_the_attachments() {
-            var attachmentsBefore = attachmentsOf(MESSAGE_ID);
+            var attachmentsBefore = attachmentsOf();
 
             repository.deleteByMessageIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             // attachments are removed later, by the message deletion
-            assertThat(attachmentsOf(MESSAGE_ID)).isEqualTo(attachmentsBefore);
+            assertThat(attachmentsOf()).isEqualTo(attachmentsBefore);
         }
 
         @Test
         @WithContentAndDocumentData
         void should_not_delete_the_content_of_other_messages() {
             var otherContentsBefore = contentsOf(OTHER_MESSAGE_ID);
-            var otherDocumentsBefore = documentsOf(OTHER_MESSAGE_ID);
+            final var otherDocumentsBefore = documentsOf(OTHER_MESSAGE_ID);
 
             repository.deleteByMessageIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             assertThat(contentsOf(OTHER_MESSAGE_ID)).isEqualTo(otherContentsBefore);
             assertThat(documentsOf(OTHER_MESSAGE_ID)).isEqualTo(otherDocumentsBefore);
@@ -217,6 +197,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
         @WithContentAndDocumentData
         void should_be_idempotent_when_called_twice() {
             repository.deleteByMessageIdentifier(MESSAGE_ID);
+            flushAndClear();
 
             assertThatCode(() -> repository.deleteByMessageIdentifier(MESSAGE_ID))
                 .doesNotThrowAnyException();
@@ -231,11 +212,7 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
         }
 
         @Test
-        @Sql({
-            "classpath:sql/business-domain.sql",
-            "classpath:sql/processing-mode.sql",
-            "classpath:sql/message.sql",
-        })
+        @WithMessage
         void should_do_nothing_when_the_message_has_no_business_content() {
             assertThatCode(() -> repository.deleteByMessageIdentifier(MESSAGE_ID))
                 .doesNotThrowAnyException();
@@ -244,10 +221,8 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
         @SuppressWarnings("DataFlowIssue")
         @Test
         void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.deleteByMessageIdentifier(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.deleteByMessageIdentifier(null));
         }
     }
 
@@ -255,42 +230,32 @@ public class ConnectorDBMessageBusinessContentRepositoryTest extends AbstractRep
     @DisplayName("assign business document")
     class AssignBusinessDocument {
         @Test
-        @Sql({
-            "classpath:sql/business-domain.sql",
-            "classpath:sql/processing-mode.sql",
-            "classpath:sql/message.sql",
-            "classpath:sql/attachment2.sql",
-        })
+        @WithMessageAndSecondAttachmentData
         void should_assign_the_document_to_the_content() {
             var content = repository.save(
                 MessageContentTestFixtures.createContent().toBuilder().businessDocument(null).build(),
                 MESSAGE_ID
             );
+            flushAndClear();
 
             var assigned = repository.assignBusinessDocument(
                 content.uuid(),
                 ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()
             );
+            flushAndClear();
 
-            assertNotNull(assigned.businessDocument());
-            assertNotNull(assigned.businessDocument().uuid());
-            assertNotNull(assigned.businessDocument().content());
+            assertThat(assigned.businessDocument()).isNotNull();
+            assertThat(assigned.businessDocument().uuid()).isNotNull();
+            assertThat(assigned.businessDocument().content()).isNotNull();
             assertThat(assigned.uuid()).isEqualTo(content.uuid());
         }
 
         @Test
         void should_throw_when_an_argument_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.assignBusinessDocument(
-                    null,
-                    ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()
-                )
-            );
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.assignBusinessDocument("uuid", null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.assignBusinessDocument(null, ConnectorMessageDocumentTestFixtures.createDocumentWithoutSignature()));
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.assignBusinessDocument("uuid", null));
         }
     }
 }

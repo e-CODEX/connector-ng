@@ -10,23 +10,26 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageErrorRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAs4Properties;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageErrorEntity;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
 
@@ -38,30 +41,18 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
     @Autowired
     private ConnectorMessageErrorRepository repository;
 
-    /**
-     * Reference data.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/processing-mode-party.sql",
-        "classpath:sql/processing-mode-service.sql",
-        "classpath:sql/processing-mode-action.sql",
-        "classpath:sql/message.sql",
-        "classpath:sql/message-as4-properties.sql",
-    })
-    private @interface WithMessageData {
+    private static Arguments npe(String call, Consumer<ConnectorMessageErrorRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     @Nested
     @DisplayName("save")
     class Save {
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_save_the_errors() {
             var savedErrors = repository.save(MESSAGE_ID, errors());
+            flushAndClear();
 
             assertThat(savedErrors).isNotNull();
             assertThat(savedErrors).hasSize(1);
@@ -69,9 +60,10 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_persist_all_the_error_fields() {
             var savedErrors = repository.save(MESSAGE_ID, errors());
+            flushAndClear();
 
             assertThat(savedErrors).hasSize(1);
             assertThat(savedErrors.getFirst().label()).isEqualTo("error-label");
@@ -80,7 +72,7 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_save_all_the_errors_and_keep_their_order() {
             var errors = List.of(
                 error("first-error"),
@@ -89,51 +81,41 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
             );
 
             var savedErrors = repository.save(MESSAGE_ID, errors);
+            flushAndClear();
 
             assertThat(savedErrors)
                 .extracting(ConnectorMessageError::label)
                 .containsExactly("first-error", "second-error", "third-error");
         }
 
-        @Test
-        void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, List.of())
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageErrorRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_throw_when_the_errors_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save("message-identifier", null)
-            );
-        }
-
-        @Test
-        void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("save(null, List.of())", repo -> repo.save(null, List.of())),
+                npe("save(\"message-identifier\", null)",
+                    repo -> repo.save("message-identifier", null)),
+                npe("save(null, null)", repo -> repo.save(null, null))
             );
         }
 
         @Test
         void should_throw_when_the_errors_are_empty() {
-            assertThrows(
-                IllegalArgumentException.class,
-                () -> repository.save("message-identifier", List.of())
-            );
+            assertThatThrownBy(() -> repository.save("message-identifier", List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
-        @WithMessageData
+        @WithMessageAs4Properties
         void should_throw_when_the_errors_are_empty_for_an_existing_message() {
-            assertThrows(
-                IllegalArgumentException.class,
-                () -> repository.save(MESSAGE_ID, List.of())
-            );
+            assertThatThrownBy(() -> repository.save(MESSAGE_ID, List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
         }
     }
 
@@ -159,10 +141,8 @@ public class ConnectorDBMessageErrorRepositoryTest extends AbstractRepositoryTes
 
         @Test
         void should_fail_when_the_entity_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> ConnectorDBMessageErrorRepository.toDomain(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> ConnectorDBMessageErrorRepository.toDomain(null));
         }
     }
 

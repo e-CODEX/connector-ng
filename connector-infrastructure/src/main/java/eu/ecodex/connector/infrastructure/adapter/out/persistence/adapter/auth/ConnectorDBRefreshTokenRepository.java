@@ -54,8 +54,9 @@ public class ConnectorDBRefreshTokenRepository implements ConnectorRefreshTokenR
 
     @Override
     public void delete(@NonNull ConnectorRefreshToken refreshToken) {
-        var user = userRepository.findByUuid(refreshToken.user().uuid()).orElseThrow();
-        jpaRepository.delete(toEntity(refreshToken, user));
+        // A new entity built from the domain object has no id, so deleting it would do nothing:
+        // the stored entity has to be loaded first.
+        jpaRepository.findByToken(refreshToken.token()).ifPresent(jpaRepository::delete);
     }
 
     @Override

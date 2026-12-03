@@ -10,24 +10,27 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.message;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
+import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageEvidenceEntity;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.jdbc.Sql;
 
 @SuppressWarnings("DataFlowIssue")
 @DisplayName("ConnectorMessageEvidenceRepository")
@@ -38,28 +41,20 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
     @Autowired
     private ConnectorMessageEvidenceRepository repository;
 
-    /**
-     * Reference data plus a seeded message, without evidences.
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    @Sql({
-        "classpath:sql/business-domain.sql",
-        "classpath:sql/processing-mode.sql",
-        "classpath:sql/message.sql",
-    })
-    private @interface WithMessageData {
+    private static Arguments npe(String call, Consumer<ConnectorMessageEvidenceRepository> consumer) {
+        return arguments(call, consumer);
     }
 
     @Nested
     @DisplayName("save")
     class Save {
         @Test
-        @WithMessageData
+        @WithMessage
         void should_save_the_evidence() {
             var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
 
             var saved = repository.save(evidence, MESSAGE_ID);
+            flushAndClear();
 
             assertThat(saved).isNotNull();
             assertThat(saved.uuid()).isNotNull();
@@ -68,28 +63,30 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
         }
 
         @Test
-        @WithMessageData
+        @WithMessage
         void should_persist_the_content_and_the_type() {
             var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
 
             var saved = repository.save(evidence, MESSAGE_ID);
+            flushAndClear();
 
             assertThat(saved.content()).isEqualTo(evidence.content());
             assertThat(saved.type()).isEqualTo(evidence.type());
         }
 
         @Test
-        @WithMessageData
+        @WithMessage
         void should_not_mark_the_evidence_as_delivered_when_it_is_saved() {
             var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
 
             var saved = repository.save(evidence, MESSAGE_ID);
+            flushAndClear();
 
             assertThat(saved.deliveredToLinkPartnerAt()).isNull();
         }
 
         @Test
-        @WithMessageData
+        @WithMessage
         void should_throw_when_the_evidence_content_is_null() {
             var evidenceWithoutContent = ConnectorMessageEvidence
                 .builder()
@@ -97,36 +94,27 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
                 .content(null)
                 .build();
 
-            assertThrows(
-                IllegalArgumentException.class,
-                () -> repository.save(evidenceWithoutContent, MESSAGE_ID)
-            );
+            assertThatThrownBy(() -> repository.save(evidenceWithoutContent, MESSAGE_ID))
+                .isInstanceOf(IllegalArgumentException.class);
         }
 
-        @Test
-        void should_throw_when_the_message_identifier_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(
-                    EvidenceTestFixtures.createSubmissionAcceptanceEvidence(),
-                    null
-                )
-            );
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("nullArguments")
+        void should_throw_when_an_argument_is_null(
+            String name,
+            Consumer<ConnectorMessageEvidenceRepository> call) {
+            assertThatNullPointerException().isThrownBy(() -> call.accept(repository));
         }
 
-        @Test
-        void should_throw_when_the_evidence_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, MESSAGE_ID)
-            );
-        }
-
-        @Test
-        void should_throw_when_both_arguments_are_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.save(null, null)
+        static Stream<Arguments> nullArguments() {
+            return Stream.of(
+                npe("save(…, null)",
+                    repo -> repo.save(
+                        EvidenceTestFixtures.createSubmissionAcceptanceEvidence(),
+                        null
+                    )),
+                npe("save(null, MESSAGE_ID)", repo -> repo.save(null, MESSAGE_ID)),
+                npe("save(null, null)", repo -> repo.save(null, null))
             );
         }
     }
@@ -135,10 +123,11 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
     @DisplayName("find by uuid")
     class FindByUuid {
         @Test
-        @WithMessageData
+        @WithMessage
         void should_find_the_saved_evidence() {
             var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
             var saved = repository.save(evidence, MESSAGE_ID);
+            flushAndClear();
 
             var found = repository.findByUuid(saved.uuid());
 
@@ -160,15 +149,17 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
     @DisplayName("set delivered to link partner at")
     class SetDeliveredToLinkPartnerAt {
         @Test
-        @WithMessageData
+        @WithMessage
         void should_set_the_delivery_date_of_the_evidence() {
             var saved = repository.save(
                 EvidenceTestFixtures.createSubmissionAcceptanceEvidence(),
                 MESSAGE_ID
             );
+            flushAndClear();
             assertThat(saved.deliveredToLinkPartnerAt()).isNull();
 
             repository.setDeliveredToLinkPartnerAt(saved.uuid());
+            flushAndClear();
 
             var found = repository.findByUuid(saved.uuid());
             assertThat(found.deliveredToLinkPartnerAt()).isNotNull();
@@ -176,10 +167,8 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
 
         @Test
         void should_throw_when_the_uuid_is_null() {
-            assertThrows(
-                NullPointerException.class,
-                () -> repository.setDeliveredToLinkPartnerAt(null)
-            );
+            assertThatNullPointerException()
+                .isThrownBy(() -> repository.setDeliveredToLinkPartnerAt(null));
         }
     }
 

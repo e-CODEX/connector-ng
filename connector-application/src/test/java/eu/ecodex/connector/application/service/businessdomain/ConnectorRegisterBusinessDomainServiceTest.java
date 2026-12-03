@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainTestFixtures;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainAlreadyExistsException;
 import eu.ecodex.connector.application.port.spi.ConnectorBusinessDomainRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -46,7 +46,7 @@ public class ConnectorRegisterBusinessDomainServiceTest {
 
             when(businessDomainRepository.findByIdentifier(any())).thenReturn(null);
             when(businessDomainRepository.save(any()))
-                .thenReturn(BusinessDomainTestFixtures.createdDefaultBusinessDomain());
+                .thenReturn(BusinessDomainTestFixtures.createPersistedDefaultBusinessDomain());
 
             var createdBusinessDomain = registerBusinessDomainService.execute(businessDomain);
 

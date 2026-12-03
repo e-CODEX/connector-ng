@@ -17,12 +17,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.MessageRoutingConfigurationTestFixtures;
 import eu.ecodex.connector.application.port.api.routing.ConnectorMessageRouter;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.Collections;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -68,7 +68,7 @@ public class ConnectorInboundMessageBackendNameStepTest {
         @Test
         void should_resolve_it_from_the_parent_conversation_message() {
             var inboundMessage =
-                BusinessMessageTestFixtures.businessMessageWithoutBackendName();
+                BusinessMessageTestFixtures.createInboundMessageWithoutBackendName();
             var parentMessage = BusinessMessageTestFixtures.createOutboundMessage()
                                                            .toBuilder()
                                                            .backendName("backend_client_link")
@@ -121,7 +121,7 @@ public class ConnectorInboundMessageBackendNameStepTest {
         @Test
         void should_resolve_it_from_the_routing_rule_when_the_parent_conversation_is_empty() {
             var inboundMessage =
-                BusinessMessageTestFixtures.businessMessageWithoutBackendName();
+                BusinessMessageTestFixtures.createInboundMessageWithoutBackendName();
 
             when(messageRepository.findByConversationIdentifier(any()))
                 .thenReturn(Collections.emptyList());
@@ -151,7 +151,7 @@ public class ConnectorInboundMessageBackendNameStepTest {
         @Test
         void should_fall_back_to_the_default_when_no_routing_rule_matches() {
             var inboundMessage =
-                BusinessMessageTestFixtures.businessMessageWithoutBackendName();
+                BusinessMessageTestFixtures.createInboundMessageWithoutBackendName();
 
             when(messageRepository.findByConversationIdentifier(any()))
                 .thenReturn(Collections.emptyList());
@@ -177,7 +177,7 @@ public class ConnectorInboundMessageBackendNameStepTest {
         @Test
         void should_fall_back_to_the_default_when_routing_is_disabled() {
             var inboundMessage =
-                BusinessMessageTestFixtures.businessMessageWithoutBackendName();
+                BusinessMessageTestFixtures.createInboundMessageWithoutBackendName();
 
             when(messageRepository.findByConversationIdentifier(any()))
                 .thenReturn(Collections.emptyList());

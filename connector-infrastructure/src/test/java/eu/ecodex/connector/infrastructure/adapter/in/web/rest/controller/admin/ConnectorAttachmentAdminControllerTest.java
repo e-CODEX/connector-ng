@@ -15,7 +15,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentDeletedException;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
@@ -26,6 +25,7 @@ import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.attachment.ConnectorAttachmentAdminController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

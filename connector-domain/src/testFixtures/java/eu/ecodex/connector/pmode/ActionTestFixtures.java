@@ -8,15 +8,22 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.pmode;
 
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeAction;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class ActionTestFixtures {
+/**
+ * Builds the {@code ConnectorProcessingModeAction} used by the tests.
+ */
+public final class ActionTestFixtures {
+    public static final String ACTION_NAME = "ConTest_Form";
+
+    private ActionTestFixtures() {
+    }
+
     public static ConnectorProcessingModeAction createAction() {
         return ConnectorProcessingModeAction.builder()
-                                            .name("ConTest_Form")
+                                            .name(ACTION_NAME)
                                             .build();
     }
 }

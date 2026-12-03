@@ -14,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeServiceNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
@@ -22,6 +21,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.Abstra
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceDataAndMessage;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

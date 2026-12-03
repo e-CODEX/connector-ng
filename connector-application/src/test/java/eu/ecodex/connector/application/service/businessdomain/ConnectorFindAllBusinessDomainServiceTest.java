@@ -13,8 +13,8 @@ package eu.ecodex.connector.application.service.businessdomain;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorBusinessDomainRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ public class ConnectorFindAllBusinessDomainServiceTest {
 
     @Test
     void should_return_all_business_domains() {
-        var businessDomain = BusinessDomainTestFixtures.createdDefaultBusinessDomain();
+        var businessDomain = BusinessDomainTestFixtures.createPersistedDefaultBusinessDomain();
 
         when(businessDomainRepository.findAll()).thenReturn(List.of(businessDomain));
 

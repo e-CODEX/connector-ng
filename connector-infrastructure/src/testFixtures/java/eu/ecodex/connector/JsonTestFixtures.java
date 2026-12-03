@@ -16,8 +16,13 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.util.StreamUtils;
 import tools.jackson.databind.ObjectMapper;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class JsonTestFixtures {
+/**
+ * Reads JSON test resources and serializes objects to JSON.
+ */
+public final class JsonTestFixtures {
+    private JsonTestFixtures() {
+    }
+
     public static String readJson(String path) {
         try {
             ClassPathResource resource = new ClassPathResource(path);

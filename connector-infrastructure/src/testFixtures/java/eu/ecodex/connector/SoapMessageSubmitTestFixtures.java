@@ -28,8 +28,13 @@ import java.io.StringReader;
 import javax.xml.transform.Source;
 import javax.xml.transform.stream.StreamSource;
 
-@SuppressWarnings({"checkstyle:MissingJavadocMethod", "checkstyle:MissingJavadocType"})
-public class SoapMessageSubmitTestFixtures {
+/**
+ * Builds the SOAP messages a backend submits to the connector.
+ */
+public final class SoapMessageSubmitTestFixtures {
+    private SoapMessageSubmitTestFixtures() {
+    }
+
     public static DomibusConnectorMessageType createBackendToConnectorMessage() {
         var message = new DomibusConnectorMessageType();
         message.setMessageDetails(createMessageDetails());

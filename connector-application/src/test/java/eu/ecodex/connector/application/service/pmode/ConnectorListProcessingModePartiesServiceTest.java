@@ -16,8 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.PartyTestFixtures;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModePartyRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ public class ConnectorListProcessingModePartiesServiceTest {
         when(partyRepository.findAllByBusinessDomainIdentifier(any()))
             .thenReturn(List.of(PartyTestFixtures.createToParty()));
 
-        var parties = listProcessingModePartiesService.execute("default_business_domain");
+        var parties = listProcessingModePartiesService.execute(BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER);
 
         assertThat(parties).isNotNull();
         assertThat(parties).hasSize(1);

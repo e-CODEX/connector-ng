@@ -14,9 +14,9 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.MessageRoutingConfigurationTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageRoutingConfigurationProvider;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import org.junit.jupiter.api.DisplayName;

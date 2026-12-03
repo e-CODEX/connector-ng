@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.MessageStatsTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageStatsRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
+import eu.ecodex.connector.message.MessageStatsTestFixtures;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

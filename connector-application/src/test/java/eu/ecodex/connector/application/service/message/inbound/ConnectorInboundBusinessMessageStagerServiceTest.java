@@ -22,10 +22,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageAttachmentLinker;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
@@ -33,6 +29,10 @@ import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidence
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

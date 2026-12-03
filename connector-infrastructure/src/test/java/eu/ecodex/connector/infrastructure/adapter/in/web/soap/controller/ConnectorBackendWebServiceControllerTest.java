@@ -21,10 +21,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
@@ -51,6 +48,9 @@ import eu.ecodex.connector.infrastructure.config.property.filestorage.ConnectorF
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
 import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import jakarta.xml.ws.WebServiceContext;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -172,7 +172,7 @@ public class ConnectorBackendWebServiceControllerTest {
 
             assertThat(ack).isNotNull();
             assertThat(ack.getMessageId())
-                .isEqualTo("223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu");
+                .isEqualTo(BusinessMessageTestFixtures.MESSAGE_IDENTIFIER);
             assertThat(ack.getResultMessage()).isNullOrEmpty();
             assertThat(ack.isResult()).isTrue();
         }
@@ -214,7 +214,7 @@ public class ConnectorBackendWebServiceControllerTest {
     @Nested
     @DisplayName("getMessageById")
     class GetMessageById {
-        private static final String LINK_PARTNER = "backend_alice";
+        private static final String LINK_PARTNER = LinkPartnerTestFixtures.ALICE_BACKEND_NAME;
 
         @Test
         void should_return_the_message() {
@@ -277,9 +277,9 @@ public class ConnectorBackendWebServiceControllerTest {
     class RequestMessages {
         @Test
         void should_return_the_pending_messages() {
-            var transportStep = TransportStepFixtures.createTransportStepWithBusinessMessage();
+            var transportStep = TransportStepTestFixtures.createTransportStepWithBusinessMessage();
 
-            when(listPendingTransportStepsService.execute("backend_alice"))
+            when(listPendingTransportStepsService.execute(LinkPartnerTestFixtures.ALICE_BACKEND_NAME))
                 .thenReturn(List.of(transportStep));
             stubAuthenticatedBackendClient();
             when(webServiceContext.getMessageContext()).thenReturn(wrappedMessageContext);
@@ -293,7 +293,7 @@ public class ConnectorBackendWebServiceControllerTest {
             var response = backendWebService.requestMessages(new EmptyRequestType());
 
             assertThat(response).isNotNull();
-            verify(listPendingTransportStepsService).execute("backend_alice");
+            verify(listPendingTransportStepsService).execute(LinkPartnerTestFixtures.ALICE_BACKEND_NAME);
             verify(legacyMessageHelper).convertMessage(connectorMessage);
 
             var interceptorCaptor = ArgumentCaptor.forClass(ProcessMessagesAfterDownload.class);
@@ -323,7 +323,7 @@ public class ConnectorBackendWebServiceControllerTest {
                 .isEqualTo(ConnectorMessageTransportStatus.DELIVERED);
             assertThat(command.getValue().remoteMessageIdentifier())
                 .isEqualTo("12345678-1234-1234-1234-123456789012");
-            assertThat(command.getValue().linkPartnerName()).isEqualTo("backend_alice");
+            assertThat(command.getValue().linkPartnerName()).isEqualTo(LinkPartnerTestFixtures.ALICE_BACKEND_NAME);
             assertThat(command.getValue().errors()).isNull();
         }
 

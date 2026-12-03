@@ -8,13 +8,18 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.evidence;
 
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "checkstyle:LineLength"})
-public class EvidenceTestFixtures {
+/**
+ * Builds the message evidences used by the tests, one for each evidence type.
+ */
+public final class EvidenceTestFixtures {
+    private EvidenceTestFixtures() {
+    }
+
     public static ConnectorMessageEvidence createSubmissionAcceptanceEvidence() {
         return ConnectorMessageEvidence.builder()
                                        .uuid("12345678-1234-1234-1234-123456789012")

@@ -15,13 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.ProcessingModeTestFixtures;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeInvalidTruststoreException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
+import eu.ecodex.connector.pmode.ProcessingModeTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -12,8 +12,8 @@ package eu.ecodex.connector.domain.routing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;

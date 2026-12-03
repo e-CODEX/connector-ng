@@ -8,14 +8,19 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReport;
 import java.util.List;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class MessageReportTestFixtures {
+/**
+ * Builds the message report used by the statistics tests.
+ */
+public final class MessageReportTestFixtures {
+    private MessageReportTestFixtures() {
+    }
+
     public static List<ConnectorMessageReport> createReport() {
         var reEpo = ConnectorMessageReport.builder()
                                           .year(2026)

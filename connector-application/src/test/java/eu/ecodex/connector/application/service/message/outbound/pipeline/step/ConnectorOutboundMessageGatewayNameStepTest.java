@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.ConnectorDefaults;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,7 @@ public class ConnectorOutboundMessageGatewayNameStepTest {
         @Test
         void should_assign_the_default_gateway_name_when_it_is_missing() {
             var outboundMessage =
-                BusinessMessageTestFixtures.createValidOutboundMessageWithoutGatewayName();
+                BusinessMessageTestFixtures.createOutboundMessageWithoutGatewayName();
             when(messageRepository.updateGatewayName(any(), any()))
                 .thenReturn(outboundMessage.toBuilder()
                                            .gatewayName(ConnectorDefaults.DEFAULT_GATEWAY_NAME)

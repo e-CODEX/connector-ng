@@ -20,9 +20,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.AS4PropertiesTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotRelevantException;
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
@@ -35,6 +32,9 @@ import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -53,10 +53,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 public class ConnectorInboundEvidenceMessageProcessorServiceTest {
     private static final String REFERENCED_EBMS_ID = "original-ebms-id@domibus.eu";
     private static final String REFERENCED_MESSAGE_ID =
-        "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
+        BusinessMessageTestFixtures.MESSAGE_IDENTIFIER;
     private static final String CONFIRMATION_MESSAGE_ID = "evidence-msg@connector.ecodex.eu";
     private static final String BACKEND_MESSAGE_ID =
-        "85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu";
+        BusinessMessageTestFixtures.BACKEND_MESSAGE_IDENTIFIER;
 
     @Mock
     private ConnectorMessageRepository messageRepository;
@@ -221,8 +221,7 @@ public class ConnectorInboundEvidenceMessageProcessorServiceTest {
                                        )
                                        .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
                                        .as4Properties(
-                                           AS4PropertiesTestFixtures.createAS4Properties()
-                                                                    .toBuilder()
+                                           AS4PropertiesTestFixtures.defaultAS4Properties()
                                                                     .referenceToIdentifier(REFERENCED_EBMS_ID)
                                                                     .ebmsMessageIdentifier("evidence-ebms@domibus.eu")
                                                                     .build()

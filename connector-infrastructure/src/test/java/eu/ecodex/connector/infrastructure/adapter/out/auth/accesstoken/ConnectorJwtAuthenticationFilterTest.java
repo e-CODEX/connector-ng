@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUserDetails;
+import eu.ecodex.connector.user.UserTestFixtures;
 import io.jsonwebtoken.MalformedJwtException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -179,7 +180,7 @@ class ConnectorJwtAuthenticationFilterTest {
     }
 
     private void givenUserMustChangePassword() {
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles().toBuilder()
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles().toBuilder()
                                                      .mustChangePassword(true).build();
         var userDetails = new ConnectorUserDetails(connectorUser);
         request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer " + "t");

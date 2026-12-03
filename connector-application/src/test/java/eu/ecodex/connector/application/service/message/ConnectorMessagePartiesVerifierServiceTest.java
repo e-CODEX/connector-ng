@@ -13,10 +13,10 @@ package eu.ecodex.connector.application.service.message;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatCode;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessagePartyException;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessagePartiesVerifier;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ public class ConnectorMessagePartiesVerifierServiceTest {
     class WhenPartiesAreInvalid {
         @Test
         void should_fail_when_the_from_party_is_incorrect() {
-            var message = BusinessMessageTestFixtures.createInvalidFromPartyOutboundBusinessMessage();
+            var message = BusinessMessageTestFixtures.createInvalidFromPartyOutboundMessage();
 
             assertThrows(
                 ConnectorMessagePartyException.class,
@@ -57,7 +57,7 @@ public class ConnectorMessagePartiesVerifierServiceTest {
 
         @Test
         void should_fail_when_the_to_party_is_incorrect() {
-            var message = BusinessMessageTestFixtures.createInvalidToPartyOutboundBusinessMessage();
+            var message = BusinessMessageTestFixtures.createInvalidToPartyOutboundMessage();
 
             assertThrows(
                 ConnectorMessagePartyException.class,

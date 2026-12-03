@@ -8,32 +8,35 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
+import eu.ecodex.connector.FixtureTimes;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
+import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
-import java.time.Instant;
-import java.util.ArrayList;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
 import java.util.List;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "LineLength"})
-public class BusinessMessageTestFixtures {
+/**
+ * Builds the business messages used by the tests: outbound, inbound,
+ * confirmed, rejected, and the invalid variants the verifiers have to refuse.
+ */
+public final class BusinessMessageTestFixtures {
+    public static final String MESSAGE_IDENTIFIER =
+        "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
+    public static final String BACKEND_MESSAGE_IDENTIFIER =
+        "85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu";
+
+    private BusinessMessageTestFixtures() {
+    }
+
     public static ConnectorBusinessMessage createOutboundMessage() {
         var builder = backendToGatewayMessage();
         return builder.build();
-    }
-
-    public static ConnectorBusinessMessage createEvidenceMessage() {
-        var builder = backendToGatewayMessage();
-        return builder
-            .businessContent(MessageContentTestFixtures.createContent())
-            .evidences(null)
-            .transportedEvidences(
-                List.of(EvidenceTestFixtures.createDeliveryEvidence())
-            )
-            .build();
     }
 
     public static ConnectorBusinessMessage createInboundMessage() {
@@ -59,14 +62,15 @@ public class BusinessMessageTestFixtures {
             ).build();
     }
 
-    public static ConnectorBusinessMessage businessMessageWithoutBackendName() {
+    public static ConnectorBusinessMessage createInboundMessageWithoutBackendName() {
         return createInboundMessage().toBuilder()
                                      .backendName(null)
                                      .build();
     }
 
-    public static ConnectorBusinessMessage createInboundMessageWithoutBackendNameAndConversationIdentifier() {
-        return businessMessageWithoutBackendName()
+    public static ConnectorBusinessMessage
+        createInboundMessageWithoutBackendNameAndConversationIdentifier() {
+        return createInboundMessageWithoutBackendName()
             .toBuilder()
             .backendName(null)
             .as4Properties(AS4PropertiesTestFixtures.defaultAS4Properties()
@@ -75,7 +79,7 @@ public class BusinessMessageTestFixtures {
             .build();
     }
 
-    public static ConnectorBusinessMessage createValidOutboundMessageWithoutGatewayName() {
+    public static ConnectorBusinessMessage createOutboundMessageWithoutGatewayName() {
         return backendToGatewayMessage().gatewayName(null).build();
     }
 
@@ -93,7 +97,7 @@ public class BusinessMessageTestFixtures {
             .build();
     }
 
-    public static ConnectorBusinessMessage createEmptyToPartyOutboundBusinessMessage() {
+    public static ConnectorBusinessMessage createEmptyToPartyOutboundMessage() {
         return backendToGatewayMessage()
             .as4Properties(
                 AS4PropertiesTestFixtures.defaultAS4Properties()
@@ -106,7 +110,7 @@ public class BusinessMessageTestFixtures {
             .build();
     }
 
-    public static ConnectorBusinessMessage createInvalidFromPartyOutboundBusinessMessage() {
+    public static ConnectorBusinessMessage createInvalidFromPartyOutboundMessage() {
         return backendToGatewayMessage()
             .as4Properties(
                 AS4PropertiesTestFixtures.defaultAS4Properties()
@@ -116,7 +120,7 @@ public class BusinessMessageTestFixtures {
             .build();
     }
 
-    public static ConnectorBusinessMessage createInvalidToPartyOutboundBusinessMessage() {
+    public static ConnectorBusinessMessage createInvalidToPartyOutboundMessage() {
         return backendToGatewayMessage()
             .as4Properties(
                 AS4PropertiesTestFixtures.defaultAS4Properties()
@@ -127,40 +131,35 @@ public class BusinessMessageTestFixtures {
 
     public static ConnectorBusinessMessage createRejectedMessage() {
         var evidence = EvidenceTestFixtures.createSubmissionRejectionEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .evidences(evidences)
-            .transportedEvidences(evidences)
-            .rejectedAt(Instant.now())
+            .evidences(List.of(evidence))
+            .transportedEvidences(List.of(evidence))
+            .rejectedAt(FixtureTimes.NOW)
             .build();
     }
 
     public static ConnectorBusinessMessage createConfirmedMessage() {
         var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .evidences(evidences)
-            .transportedEvidences(evidences)
-            .confirmedAt(Instant.now())
+            .evidences(List.of(evidence))
+            .transportedEvidences(List.of(evidence))
+            .confirmedAt(FixtureTimes.NOW)
             .build();
     }
 
     public static ConnectorBusinessMessage createMessageWithSubmissionAcceptanceEvidence() {
         var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
-    // is considered as an outgoing message
-    private static ConnectorBusinessMessage.ConnectorBusinessMessageBuilder backendToGatewayMessage() {
+    // a message created by a backend and sent to the gateway, i.e. an outbound message
+    private static ConnectorBusinessMessage.ConnectorBusinessMessageBuilder
+        backendToGatewayMessage() {
         return ConnectorBusinessMessage
             .builder()
             .businessDomainIdentifier(
@@ -168,17 +167,16 @@ public class BusinessMessageTestFixtures {
                                           .identifier()
             )
             .businessContent(MessageContentTestFixtures.createContent())
-            .identifier("223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu")
-            .backendMessageIdentifier(
-                "85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu")
-            .backendName("default_backend")
-            .gatewayName("default_gateway")
+            .identifier(MESSAGE_IDENTIFIER)
+            .backendMessageIdentifier(BACKEND_MESSAGE_IDENTIFIER)
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
+            .gatewayName(ConnectorDefaults.DEFAULT_GATEWAY_NAME)
             .as4Properties(AS4PropertiesTestFixtures.defaultAS4Properties().build())
             .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
             .status(ConnectorBusinessMessageStatus.CREATED)
-            .evidences(new ArrayList<>())
-            .transportedEvidences(new ArrayList<>())
-            .createdAt(Instant.now())
-            .updatedAt(Instant.now());
+            .evidences(List.of())
+            .transportedEvidences(List.of())
+            .createdAt(FixtureTimes.NOW)
+            .updatedAt(FixtureTimes.NOW);
     }
 }

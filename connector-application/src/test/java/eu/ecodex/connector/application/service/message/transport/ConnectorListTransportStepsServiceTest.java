@@ -14,11 +14,11 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +62,7 @@ public class ConnectorListTransportStepsServiceTest {
     @Test
     void should_return_paginated_transport_steps() {
         var pageResult = ConnectorPageResult.of(
-            List.of(TransportStepFixtures.createTransportStepWithEvidenceMessage()),
+            List.of(TransportStepTestFixtures.createTransportStepWithEvidenceMessage()),
             1,
             0,
             20

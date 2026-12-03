@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector;
 
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
 import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingBusinessDomainItem;
@@ -19,8 +20,13 @@ import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingR
 import eu.ecodex.connector.domain.routing.ConnectorRoutingRulePattern;
 import java.util.Map;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "checkstyle:LineLength"})
-public class MessageRoutingConfigurationTestFixtures {
+/**
+ * Builds the message routing configurations used by the tests.
+ */
+public final class MessageRoutingConfigurationTestFixtures {
+    private MessageRoutingConfigurationTestFixtures() {
+    }
+
     public static ConnectorMessageRoutingConfiguration getRoutingProperties() {
         return routingProperties();
     }
@@ -40,7 +46,8 @@ public class MessageRoutingConfigurationTestFixtures {
             .build();
     }
 
-    private static ConnectorMessageRoutingBusinessDomainProperties defaultBusinessDomainProperties() {
+    private static ConnectorMessageRoutingBusinessDomainProperties
+    defaultBusinessDomainProperties() {
         var backendRoutingRule = ConnectorMessageRoutingRule
             .builder()
             .linkName("backend_connector_test")
@@ -71,7 +78,8 @@ public class MessageRoutingConfigurationTestFixtures {
             .build();
     }
 
-    public static ConnectorMessageRoutingConfiguration getRoutingPropertiesWithNoDefaultBackendName() {
+    public static ConnectorMessageRoutingConfiguration
+    getRoutingPropertiesWithNoDefaultBackendName() {
         var routingProperties = routingProperties();
         var backendRoutingRule = routingProperties
             .businessDomainRouting()
@@ -107,7 +115,8 @@ public class MessageRoutingConfigurationTestFixtures {
             .build();
     }
 
-    public static ConnectorMessageRoutingConfiguration getRoutingPropertiesWithNoDefaultBackendRules() {
+    public static ConnectorMessageRoutingConfiguration
+    getRoutingPropertiesWithNoDefaultBackendRules() {
         var routingProperties = routingProperties();
         var backendRoutingRule = routingProperties.businessDomainRouting().get(
             BusinessDomainIdentifierTestFixtures.createDefaultBusinessDomainIdentifier()

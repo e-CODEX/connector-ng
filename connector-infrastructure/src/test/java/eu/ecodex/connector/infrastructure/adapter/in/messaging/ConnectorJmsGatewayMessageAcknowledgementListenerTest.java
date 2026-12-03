@@ -18,11 +18,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.port.api.transport.ConnectorAckMessageTransportStep;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.infrastructure.adapter.in.messaging.inbound.ConnectorJmsGatewayMessageAcknowledgementListener;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import jakarta.jms.JMSException;
 import jakarta.jms.MapMessage;
 import org.junit.jupiter.api.DisplayName;
@@ -83,7 +83,7 @@ public class ConnectorJmsGatewayMessageAcknowledgementListenerTest extends BaseJ
             when(mapMessage.getStringProperty("messageId"))
                 .thenReturn(MESSAGE_ID);
             when(transportStepRepository.findByStepOrMessageOrRemoteSystemIdentifier(any()))
-                .thenReturn(TransportStepFixtures.createTransportStepWithBusinessMessage());
+                .thenReturn(TransportStepTestFixtures.createTransportStepWithBusinessMessage());
             doNothing()
                 .when(acknowledgeMessageTransportStep)
                 .execute(any(), any());

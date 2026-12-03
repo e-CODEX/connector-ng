@@ -15,9 +15,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
 import eu.ecodex.connector.application.port.api.evidence.ConnectorRetrieveEvidence;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.evidence.ConnectorEvidenceAdminController;
 import org.junit.jupiter.api.DisplayName;

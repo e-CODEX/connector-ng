@@ -23,6 +23,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.Connector
 import eu.ecodex.connector.infrastructure.adapter.out.auth.accesstoken.ConnectorJwtParser;
 import eu.ecodex.connector.infrastructure.config.property.auth.ConnectorJwtProperties;
 import eu.ecodex.connector.infrastructure.config.property.auth.ConnectorRefreshTokenProperties;
+import eu.ecodex.connector.user.UserTestFixtures;
 import io.jsonwebtoken.Claims;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,7 +50,7 @@ class ConnectorJwtAuthenticationProviderTest {
     @Test
     void generateToken_should_return_token() {
         // Given
-        var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var user = UserTestFixtures.createDefaultUserWithRoles();
         var userDetails = ConnectorUserTestFixtures.createUserDetails();
 
         when(tokenGenerator.generateAccessToken(any())).thenReturn("token");

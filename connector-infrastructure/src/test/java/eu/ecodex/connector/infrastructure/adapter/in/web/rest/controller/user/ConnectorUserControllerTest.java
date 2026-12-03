@@ -26,6 +26,7 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorUpdateUserPasswordRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditSelfRequest;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -68,7 +69,7 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
                  .expectStatus().isNoContent();
 
         // Then
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
         var userPasswordCommand = ConnectorUpdateUserPasswordRequest.from(
             connectorUser.uuid(),
             userPrincipal.accessToken(), userPasswordRequest
@@ -82,7 +83,7 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
     void should_edit_the_user_data() {
         // Given
         var newEmail = "test_user_new@email.com";
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser()
+        var connectorUser = UserTestFixtures.createDefaultUser()
                                                      .toBuilder().email(newEmail).build();
         var userPrincipal = ConnectorUserTestFixtures.createUserDetails();
         var editSelfRequest = ConnectorUserTestFixtures.createDefaultPatchMeUserRequest();
@@ -116,7 +117,7 @@ class ConnectorUserControllerTest extends AbstractWebMvcTest {
     @Test
     void should_return_the_user_found() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
         var connectorUserDto = ConnectorUserTestFixtures.createUserDto();
         var userPrincipal = ConnectorUserTestFixtures.createUserDetails();
 

@@ -51,7 +51,7 @@ public class ConnectorFindLinkPartnerServiceTest {
             var linkPartner = findLinkPartnerService.findByCertificateDn("cn=alice");
 
             assertThat(linkPartner).isNotNull();
-            assertThat(linkPartner.name().name()).isEqualTo("backend_alice");
+            assertThat(linkPartner.name().name()).isEqualTo(LinkPartnerTestFixtures.ALICE_BACKEND_NAME);
             assertThat(linkPartner.certificateDn()).isEqualTo("cn=alice");
         }
 
@@ -104,7 +104,7 @@ public class ConnectorFindLinkPartnerServiceTest {
 
             var linkPartner = findLinkPartnerService.findByApiKey("my-api-key");
 
-            assertThat(linkPartner.name().name()).isEqualTo("backend_alice");
+            assertThat(linkPartner.name().name()).isEqualTo(LinkPartnerTestFixtures.ALICE_BACKEND_NAME);
         }
 
         @Test

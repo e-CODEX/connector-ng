@@ -13,8 +13,8 @@ package eu.ecodex.connector.application.service.pmode;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.ProcessingModeTestFixtures;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
+import eu.ecodex.connector.pmode.ProcessingModeTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

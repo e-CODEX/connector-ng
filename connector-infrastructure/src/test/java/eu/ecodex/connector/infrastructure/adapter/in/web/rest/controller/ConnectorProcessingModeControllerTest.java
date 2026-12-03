@@ -15,20 +15,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
-import eu.ecodex.connector.ActionTestFixtures;
-import eu.ecodex.connector.PartyTestFixtures;
-import eu.ecodex.connector.ServiceTestFixtures;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorListProcessingModeActions;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorListProcessingModeParties;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorListProcessingModeServices;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
-import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.pmode.ConnectorProcessingModeController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeActionDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeServiceDto;
 import eu.ecodex.connector.infrastructure.config.property.c2ctest.Connector2ConnectorTestMessageProperties;
 import eu.ecodex.connector.infrastructure.config.property.c2ctest.TestServiceProperties;
+import eu.ecodex.connector.pmode.ActionTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
+import eu.ecodex.connector.pmode.ServiceTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,8 @@ public class ConnectorProcessingModeControllerTest extends AbstractWebMvcTest {
     private static final String SERVICE_URL = "/api/v1/processing-modes/%s/services";
     private static final String ACTION_URL = "/api/v1/processing-modes/%s/actions";
     private static final String PARTY_URL = "/api/v1/processing-modes/%s/parties";
-    private static final String BUSINESS_DOMAIN = "default_business_domain";
+    private static final String BUSINESS_DOMAIN =
+        BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER;
 
     @MockitoBean
     private ConnectorListProcessingModeServices listProcessingModeServices;
@@ -98,8 +99,9 @@ public class ConnectorProcessingModeControllerTest extends AbstractWebMvcTest {
 
     @Test
     void should_return_200_with_the_parties() {
+        var party = PartyTestFixtures.createToParty();
         when(listProcessingModeParties.execute(any()))
-            .thenReturn(List.of(PartyTestFixtures.createToParty()));
+            .thenReturn(List.of(party));
 
         apiClient.get()
                  .uri(PARTY_URL.formatted(BUSINESS_DOMAIN))
@@ -117,11 +119,11 @@ public class ConnectorProcessingModeControllerTest extends AbstractWebMvcTest {
                          ConnectorProcessingModeParty::roleType
                      )
                      .containsExactly(
-                         "service_red_ecodex",
-                         "RE",
-                         "urn:oasis:names:tc:ebcore:partyid-type:ecodex",
-                         "GW",
-                         ConnectorPartyRoleType.RESPONDER
+                         party.name(),
+                         party.identifier(),
+                         party.identifierType(),
+                         party.role(),
+                         party.roleType()
                      ));
     }
 }

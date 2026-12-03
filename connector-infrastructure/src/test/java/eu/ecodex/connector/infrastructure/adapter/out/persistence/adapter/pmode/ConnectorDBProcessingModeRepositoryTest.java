@@ -15,11 +15,10 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.ProcessingModeTestFixtures;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
@@ -28,6 +27,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.Abstra
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithPartyAndActionData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithProcessingModeData;
+import eu.ecodex.connector.pmode.ProcessingModeTestFixtures;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;

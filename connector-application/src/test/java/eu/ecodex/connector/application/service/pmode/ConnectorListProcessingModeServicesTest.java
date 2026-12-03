@@ -16,8 +16,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.ServiceTestFixtures;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeServiceRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
+import eu.ecodex.connector.pmode.ServiceTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ public class ConnectorListProcessingModeServicesTest {
         when(serviceRepository.findAllByBusinessDomainIdentifier(any()))
             .thenReturn(List.of(ServiceTestFixtures.createService()));
 
-        var services = listProcessingModeServices.execute("default_business_domain");
+        var services = listProcessingModeServices.execute(BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER);
 
         assertThat(services).isNotEmpty();
         assertThat(services).hasSize(1);

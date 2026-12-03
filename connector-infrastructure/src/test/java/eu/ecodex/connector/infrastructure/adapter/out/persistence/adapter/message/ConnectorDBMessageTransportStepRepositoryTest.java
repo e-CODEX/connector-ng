@@ -16,7 +16,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
@@ -28,6 +27,8 @@ import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAs4Properties;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithTransportStepData;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -51,7 +52,7 @@ public class ConnectorDBMessageTransportStepRepositoryTest extends AbstractRepos
         "7b70aa96-dadc-4bca-87d8-5765846bf9ca@connector.ecodex.eu";
     private static final String PENDING_STEP_IDENTIFIER =
         "b0f19c4c-ac3e-438c-9951-8e3a5211fed4@connector.ecodex.eu_backend_alice";
-    private static final String BACKEND_NAME = "backend_alice";
+    private static final String BACKEND_NAME = LinkPartnerTestFixtures.ALICE_BACKEND_NAME;
 
     @Autowired
     private ConnectorMessageTransportStepRepository repository;

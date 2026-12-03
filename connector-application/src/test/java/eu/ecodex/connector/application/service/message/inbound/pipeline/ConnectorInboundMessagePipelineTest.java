@@ -18,13 +18,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceMessageTestFixtures;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -73,7 +73,7 @@ public class ConnectorInboundMessagePipelineTest {
 
             when(backendNameStep.execute(any())).thenReturn(inboundMessage);
             when(acceptanceStep.execute(any()))
-                .thenReturn(EvidenceMessageTestFixtures.createRelayRMMDAcceptanceEvidenceMessage());
+                .thenReturn(EvidenceMessageTestFixtures.createRelayREMMDAcceptanceEvidenceMessage());
             when(securityStep.execute(any())).thenReturn(inboundMessage);
             when(linkSubmissionStep.execute(any())).thenReturn(inboundMessage);
 
@@ -92,7 +92,7 @@ public class ConnectorInboundMessagePipelineTest {
 
             when(backendNameStep.execute(any())).thenReturn(inboundMessage);
             when(acceptanceStep.execute(any()))
-                .thenReturn(EvidenceMessageTestFixtures.createRelayREMMDRejectionEvidenceEvidenceMessage());
+                .thenReturn(EvidenceMessageTestFixtures.createRelayREMMDRejectionEvidenceMessage());
             doThrow(RuntimeException.class).when(securityStep).execute(any());
             when(linkSubmissionStep.execute(any())).thenReturn(inboundMessage);
 

@@ -23,6 +23,7 @@ import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUserRoles
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorEditUserRolesRequest;
+import eu.ecodex.connector.user.UserTestFixtures;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,7 +41,7 @@ class ConnectorRoleAssignmentControllerTest extends AbstractWebMvcTest {
     void should_return_the_user_with_its_new_roles() {
         // Given
         var userIdentifier = "user-identifier";
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles();
         var request = ConnectorUserTestFixtures.createEditUserRolesRequest();
 
         when(connectorEditUserRoles.execute(any(), anySet())).thenReturn(connectorUser);

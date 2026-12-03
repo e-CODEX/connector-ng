@@ -12,10 +12,10 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.token.validation
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.BaseTokenTest;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.ConnectorMessageDocumentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

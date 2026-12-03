@@ -10,32 +10,47 @@
 
 package eu.ecodex.connector.link;
 
+import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class LinkPartnerTestFixtures {
+/**
+ * Builds the link partners used by the tests.
+ */
+public final class LinkPartnerTestFixtures {
+    /**
+     * The name of the backend link partner that owns the fixture messages and transport steps.
+     */
+    public static final String ALICE_BACKEND_NAME = "backend_alice";
+
+    private LinkPartnerTestFixtures() {
+    }
+
     public static ConnectorLinkPartner createDefaultGatewayLinkPartner() {
         var builder = createAbstractLinkPartner();
         builder.type(ConnectorLinkType.GATEWAY);
-        builder.name(ConnectorLinkPartnerName.builder().name("default_gateway").build());
+        builder.name(
+            ConnectorLinkPartnerName.builder().name(ConnectorDefaults.DEFAULT_GATEWAY_NAME).build()
+        );
         return builder.build();
     }
 
     public static ConnectorLinkPartner createDefaultBackendLinkPartner() {
         var builder = createAbstractLinkPartner();
         builder.type(ConnectorLinkType.BACKEND);
-        builder.name(ConnectorLinkPartnerName.builder().name("default_backend").build());
+        builder.name(
+            ConnectorLinkPartnerName.builder().name(ConnectorDefaults.DEFAULT_BACKEND_NAME).build()
+        );
         return builder.build();
     }
 
     public static ConnectorLinkPartner createAliceBackendLinkPartner() {
         var builder = createAbstractLinkPartner();
         builder.type(ConnectorLinkType.BACKEND);
-        builder.name(ConnectorLinkPartnerName.builder().name("backend_alice").build());
+        builder.name(ConnectorLinkPartnerName.builder().name(ALICE_BACKEND_NAME).build());
         builder.encryptionAlias("alice");
         builder.certificateDn("cn=alice");
         return builder.build();
@@ -45,7 +60,9 @@ public class LinkPartnerTestFixtures {
         return ConnectorLinkPartner
             .builder()
             .name(
-                ConnectorLinkPartnerName.builder().name("default_gateway").build()
+                ConnectorLinkPartnerName.builder()
+                                        .name(ConnectorDefaults.DEFAULT_GATEWAY_NAME)
+                                        .build()
             )
             .description("linkPartnerDescription")
             .enabled(true)

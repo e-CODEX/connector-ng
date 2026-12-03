@@ -19,7 +19,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.QueuesStatsTestFixtures;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueDlqNotSupportedException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageDeleteException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
@@ -40,6 +39,7 @@ import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.jms.ConnectorJmsAdminController;
+import eu.ecodex.connector.queue.QueuesTestFixtures;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +77,7 @@ public class ConnectorJmsAdminControllerTest extends AbstractWebMvcTest {
         @Test
         void should_return_200_with_the_queue_stats() {
             when(retrieveQueuesStats.execute())
-                .thenReturn(List.of(QueuesStatsTestFixtures.create()));
+                .thenReturn(List.of(QueuesTestFixtures.createQueueStats()));
 
             apiClient.get()
                      .uri(BASE_URL)

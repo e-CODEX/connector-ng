@@ -13,7 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.provider;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import eu.ecodex.connector.RepositoryContextConfiguration;
+import eu.ecodex.connector.ProviderContextConfiguration;
 import eu.ecodex.connector.WithUploadTempDirectory;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
@@ -28,9 +28,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SuppressWarnings("DataFlowIssue")
 @DisplayName("ConnectorLinkPartnerRepository")
 @ActiveProfiles(value = {"dss", "security", "evidence", "local"})
-@SpringBootTest(
-    classes = RepositoryContextConfiguration.class
-)
+@SpringBootTest(classes = ProviderContextConfiguration.class)
 public class ConnectorLinkPartnerProviderTest {
     @Autowired
     private ConnectorLinkPartnerProvider repository;

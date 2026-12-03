@@ -18,16 +18,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.ActionTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.PartyTestFixtures;
-import eu.ecodex.connector.ServiceTestFixtures;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeActionRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModePartyRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeServiceRepository;
 import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.pmode.ActionTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
+import eu.ecodex.connector.pmode.ServiceTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -166,7 +166,7 @@ public class ConnectorBusinessMessageVerifierServiceTest {
             assertThrows(
                 ConnectorProcessingModeVerificationException.class,
                 () -> verifierService.verify(
-                    BusinessMessageTestFixtures.createEmptyToPartyOutboundBusinessMessage(),
+                    BusinessMessageTestFixtures.createEmptyToPartyOutboundMessage(),
                     ProcessingModeVerificationMode.STRICT
                 )
             );

@@ -18,8 +18,6 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepRetryException;
 import eu.ecodex.connector.application.port.api.message.ConnectorRetrieveMessage;
@@ -31,6 +29,8 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.transport.ConnectorMessageTransportStepAdminController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -61,7 +61,7 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
     @DisplayName("Retry a transport step")
     class RetryTransportStep {
         private static final String TRANSPORT_ID =
-            "1c544c2e-7e60-4647-a4b2-c3c89958b2a7@connector.ecodex.eu";
+            TransportStepTestFixtures.TRANSPORT_STEP_ID;
 
         @Test
         void should_return_404_when_not_found_transport_step() {
@@ -104,7 +104,7 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
         @Test
         void should_return_200_with_the_paged_transport_steps() {
             var pageResult = new ConnectorPageResult<>(
-                List.of(TransportStepFixtures.createTransportStepWithEvidenceMessage()), 1, 1, 1
+                List.of(TransportStepTestFixtures.createTransportStepWithEvidenceMessage()), 1, 1, 1
             );
 
             when(listTransportSteps.execute(any())).thenReturn(pageResult);
@@ -131,14 +131,14 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
     @DisplayName("retrieve transport steps transported message")
     class RetrieveTransportStepsTransportedMessage {
         private static final String TRANSPORT_ID =
-            "1c544c2e-7e60-4647-a4b2-c3c89958b2a7@connector.ecodex.eu";
+            TransportStepTestFixtures.TRANSPORT_STEP_ID;
         private static final String TRANSPORTED_MESSAGE_ID =
-            "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
+            BusinessMessageTestFixtures.MESSAGE_IDENTIFIER;
 
         @Test
         void should_return_200_with_found_transport_step_transported_evidence_message() {
             when(retrieveTransportStep.execute(TRANSPORT_ID))
-                .thenReturn(TransportStepFixtures.createTransportStepWithEvidenceMessage());
+                .thenReturn(TransportStepTestFixtures.createTransportStepWithEvidenceMessage());
 
             apiClient.get()
                      .uri(RETRIEVE_URL.formatted(TRANSPORT_ID))
@@ -155,7 +155,7 @@ public class ConnectorMessageTransportStepAdminControllerTest extends AbstractWe
         @Test
         void should_return_200_with_found_transport_step_transported_business_message() {
             when(retrieveTransportStep.execute(TRANSPORT_ID))
-                .thenReturn(TransportStepFixtures.createTransportStepWithBusinessMessage());
+                .thenReturn(TransportStepTestFixtures.createTransportStepWithBusinessMessage());
             when(retrieveMessage.execute(any()))
                 .thenReturn(BusinessMessageTestFixtures.createValidatedInboundMessage());
 

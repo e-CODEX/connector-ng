@@ -8,13 +8,18 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStatsItem;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class MessageStatsTestFixtures {
+/**
+ * Builds the message statistics used by the tests.
+ */
+public final class MessageStatsTestFixtures {
+    private MessageStatsTestFixtures() {
+    }
+
     public static ConnectorMessageStats createStats() {
         return ConnectorMessageStats.builder()
                                     .all(createAll())

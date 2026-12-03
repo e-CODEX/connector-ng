@@ -20,11 +20,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.AS4PropertiesTestFixtures;
-import eu.ecodex.connector.BusinessDomainTestFixtures;
-import eu.ecodex.connector.EvidenceTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotEnabledException;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeInvalidTruststoreException;
@@ -38,11 +33,16 @@ import eu.ecodex.connector.application.port.api.message.inbound.ConnectorInbound
 import eu.ecodex.connector.application.port.api.pmode.ConnectorProcessingModeVerifier;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

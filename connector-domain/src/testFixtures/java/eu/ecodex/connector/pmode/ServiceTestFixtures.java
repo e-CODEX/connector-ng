@@ -8,12 +8,17 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.pmode;
 
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class ServiceTestFixtures {
+/**
+ * Builds the {@code ConnectorProcessingModeService} used by the tests.
+ */
+public final class ServiceTestFixtures {
+    private ServiceTestFixtures() {
+    }
+
     public static ConnectorProcessingModeService createService() {
         return ConnectorProcessingModeService.builder()
                                              .name("Connector-TEST")

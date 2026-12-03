@@ -23,10 +23,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainTestFixtures;
-import eu.ecodex.connector.EvidenceMessageTestFixtures;
-import eu.ecodex.connector.EvidenceTestFixtures;
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
@@ -34,6 +30,7 @@ import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvide
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
@@ -55,9 +52,13 @@ import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
 import eu.ecodex.connector.domain.transition.DomibsConnectorAcknowledgementType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendDeliveryWebService;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.in.messaging.outbound.ConnectorJmsBackendMessageDeliveryListener;
 import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliveryServiceClient;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +79,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 public class ConnectorJmsBackendMessageDeliveryListenerTest {
     private static final String MESSAGE_ID = "msg-001";
-    private static final String BACKEND_NAME = "backend_alice";
+    private static final String BACKEND_NAME = LinkPartnerTestFixtures.ALICE_BACKEND_NAME;
     private static final String BACKEND_MESSAGE_ID = "backend-message-id";
 
     @Mock
@@ -642,7 +643,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             ConnectorMessageTransportStatus status) {
             when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
             when(transportStepRepository.findByTransportedMessageIdentifierForUpdate(MESSAGE_ID))
-                .thenReturn(TransportStepFixtures
+                .thenReturn(TransportStepTestFixtures
                     .createTransportStepWithBusinessMessage(status, 1));
 
             listener.handle(triggerBusinessMessage());
@@ -667,7 +668,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             stubDelivery(true, BACKEND_MESSAGE_ID);
             when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
             when(transportStepRepository.findByTransportedMessageIdentifierForUpdate(MESSAGE_ID))
-                .thenReturn(TransportStepFixtures
+                .thenReturn(TransportStepTestFixtures
                     .createTransportStepWithBusinessMessage(status, 1));
 
             listener.handle(triggerBusinessMessage());

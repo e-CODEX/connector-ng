@@ -8,13 +8,18 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
 import eu.ecodex.connector.domain.model.message.content.ConnectorBusinessDocumentAESType;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessDocument;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class ConnectorMessageDocumentTestFixtures {
+/**
+ * Builds the business documents of a message content.
+ */
+public final class ConnectorMessageDocumentTestFixtures {
+    private ConnectorMessageDocumentTestFixtures() {
+    }
+
     public static ConnectorMessageBusinessDocument createSignatureBasedDocument() {
         return ConnectorMessageBusinessDocument
             .builder()

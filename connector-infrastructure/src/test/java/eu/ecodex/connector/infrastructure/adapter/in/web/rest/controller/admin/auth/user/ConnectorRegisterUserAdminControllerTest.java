@@ -21,6 +21,7 @@ import eu.ecodex.connector.application.port.spi.auth.login.ConnectorUserPassword
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorCreateUserRequest;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,7 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractConnectorUserAdmi
     @Test
     void should_register_user_without_roles_successfully() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
         var connectorUserRequest = ConnectorUserTestFixtures.createDefaultUserRequest();
         when(connectorRegisterUser.execute(any())).thenReturn(connectorUser);
 
@@ -66,7 +67,7 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractConnectorUserAdmi
     @Test
     void should_register_user_with_user_roles_successfully() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles();
         var connectorUserRequest = ConnectorUserTestFixtures.createDefaultUserRequestWithRoles();
         when(connectorRegisterUser.execute(any())).thenReturn(connectorUser);
 

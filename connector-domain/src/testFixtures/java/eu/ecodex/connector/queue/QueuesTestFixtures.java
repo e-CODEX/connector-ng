@@ -8,14 +8,19 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.queue;
 
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
 import eu.ecodex.connector.domain.model.queue.MonitoredQueueCategory;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class QueuesStatsTestFixtures {
-    public static ConnectorQueueStats create() {
+/**
+ * Builds the JMS queue data used by the tests.
+ */
+public final class QueuesTestFixtures {
+    private QueuesTestFixtures() {
+    }
+
+    public static ConnectorQueueStats createQueueStats() {
         return ConnectorQueueStats.of(
             "connector.queues.outbound-message-staging-queue",
             "Staging area for outbound messages awaiting processing",

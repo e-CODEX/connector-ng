@@ -8,15 +8,22 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.pmode;
 
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import java.util.Set;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "checkstyle:LineLength"})
-public class ProcessingModeTestFixtures {
+/**
+ * Builds the processing modes used by the tests.
+ */
+@SuppressWarnings("checkstyle:LineLength")
+public final class ProcessingModeTestFixtures {
+    private ProcessingModeTestFixtures() {
+    }
+
     static String pmodeString = """
         <db:configuration xmlns:db="http://domibus.eu/configuration" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                           xsi:schemaLocation="http://domibus.eu/configuration file:/C:/development/git-repos/domibus/Domibus-MSH/domibus-configuration.xsd"
@@ -104,13 +111,6 @@ public class ProcessingModeTestFixtures {
                                    .content(new byte[1])
                                    .build()
             )
-            .build();
-    }
-
-    public static ConnectorProcessingMode createWithNoBusinessDomainAndNoHomeParty() {
-        return createWithNoBusinessDomain()
-            .toBuilder()
-            .content(pmodeString.replaceFirst("party=\"service_blue_ecodex\"", ""))
             .build();
     }
 

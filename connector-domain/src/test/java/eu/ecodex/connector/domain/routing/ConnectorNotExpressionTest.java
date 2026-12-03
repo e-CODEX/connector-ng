@@ -12,7 +12,8 @@ package eu.ecodex.connector.domain.routing;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.pmode.ActionTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ public class ConnectorNotExpressionTest {
 
     @Test
     void should_return_false_when_expression_does_not_match() {
-        var equalsExpression = new ConnectorEqualsExpression(TokenType.AS4_ACTION, "ConTest_Form");
+        var equalsExpression = new ConnectorEqualsExpression(TokenType.AS4_ACTION, ActionTestFixtures.ACTION_NAME);
         var notExpression = new ConnectorNotExpression(equalsExpression, null);
 
         var evaluationResult = notExpression.evaluate(

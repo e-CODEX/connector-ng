@@ -22,15 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.MultipartFileTestFixtures;
-import eu.ecodex.connector.TriggeredEvidenceMessageTestFixtures;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
@@ -45,6 +42,11 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.parser.ConnectorRe
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.evidence.ConnectorEvidenceTriggerMessageRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.outbound.ConnectorOutboundMessageBusinessContent;
 import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.TriggeredEvidenceMessageTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -66,12 +68,13 @@ public class ConnectorMessageControllerTest extends AbstractWebMvcTest {
     private static final String OUTBOUND_MESSAGE_URL = "/api/v1/messages/outbound";
     private static final String EVIDENCE_TRIGGER_URL = "/api/v1/messages/evidence-trigger";
 
-    private static final String BUSINESS_DOMAIN_IDENTIFIER = "default_business_domain";
+    private static final String BUSINESS_DOMAIN_IDENTIFIER =
+        BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER;
     private static final String BACKEND_MESSAGE_IDENTIFIER =
         "56ed1a8f-b089-4615-9ddd-da302a665a11@backend_system";
-    private static final String CONVERSATION_IDENTIFIER = "e6a173ec-de21-46dc-8a19-63a6cb74915d";
+    private static final String CONVERSATION_IDENTIFIER = AS4PropertiesTestFixtures.CONVERSATION_IDENTIFIER;
     private static final String PARTY_IDENTIFIER_TYPE =
-        "urn:oasis:names:tc:ebcore:partyid-type:ecodex";
+        PartyTestFixtures.PARTY_ID_TYPE;
     private static final String REFERENCE_TO_IDENTIFIER = "msg-ref-001";
     private static final String BACKEND_NAME =
         LinkPartnerTestFixtures.createAliceBackendLinkPartner().name().name();

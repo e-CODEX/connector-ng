@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 
 class ConnectorRetrieveUserAdminControllerTest extends AbstractConnectorUserAdminControllerTest {
@@ -25,7 +26,7 @@ class ConnectorRetrieveUserAdminControllerTest extends AbstractConnectorUserAdmi
     void should_return_the_user_found() {
         // Given
         var identifier = "uuid";
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
 
         when(connectorRetrieveUserByIdentifier.execute(any())).thenReturn(connectorUser);
 

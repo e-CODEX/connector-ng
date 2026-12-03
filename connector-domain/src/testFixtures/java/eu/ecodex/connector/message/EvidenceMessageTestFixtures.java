@@ -8,109 +8,101 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
+import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
-import java.util.ArrayList;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import java.util.List;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "LineLength"})
-public class EvidenceMessageTestFixtures {
+/**
+ * Builds the evidence messages used by the tests, one for each type of evidence.
+ */
+public final class EvidenceMessageTestFixtures {
+    private EvidenceMessageTestFixtures() {
+    }
+
     public static ConnectorEvidenceMessage createSubmissionAcceptanceEvidenceMessage() {
         var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
-    public static ConnectorEvidenceMessage createRelayRMMDAcceptanceEvidenceMessage() {
+    public static ConnectorEvidenceMessage createRelayREMMDAcceptanceEvidenceMessage() {
         var evidence = EvidenceTestFixtures.createRelayREMMDAcceptanceEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
-    public static ConnectorEvidenceMessage createRelayREMMDRejectionEvidenceEvidenceMessage() {
+    public static ConnectorEvidenceMessage createRelayREMMDRejectionEvidenceMessage() {
         var evidence = EvidenceTestFixtures.createRelayREMMDRejectionEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
     public static ConnectorEvidenceMessage createNonDeliveryEvidenceMessage() {
         var evidence = EvidenceTestFixtures.createNonDeliveryEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
     public static ConnectorEvidenceMessage createDeliveryEvidenceMessage() {
         var evidence = EvidenceTestFixtures.createDeliveryEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
     public static ConnectorEvidenceMessage createEvidenceTriggerMessage() {
         var evidence = EvidenceTestFixtures.createEvidenceTrigger();
-        var transported = new ArrayList<ConnectorMessageEvidence>();
-        transported.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(transported)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
     public static ConnectorEvidenceMessage createRejectedMessage() {
         var evidence = EvidenceTestFixtures.createSubmissionRejectionEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
     public static ConnectorEvidenceMessage createConfirmedMessage() {
         var evidence = EvidenceTestFixtures.createSubmissionAcceptanceEvidence();
-        var evidences = new ArrayList<ConnectorMessageEvidence>();
-        evidences.add(evidence);
 
         return backendToGatewayMessage()
-            .transportedEvidences(evidences)
+            .transportedEvidences(List.of(evidence))
             .build();
     }
 
-    private static ConnectorEvidenceMessage.ConnectorEvidenceMessageBuilder backendToGatewayMessage() {
+    private static ConnectorEvidenceMessage.ConnectorEvidenceMessageBuilder
+        backendToGatewayMessage() {
         return ConnectorEvidenceMessage
             .builder()
             .businessDomainIdentifier(
                 BusinessDomainTestFixtures.createDefaultBusinessDomain()
                                           .identifier()
             )
-            .identifier("223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu")
-            .backendMessageIdentifier(
-                "85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu")
-            .backendName("default_backend")
-            .gatewayName("default_gateway")
+            .identifier(BusinessMessageTestFixtures.MESSAGE_IDENTIFIER)
+            .backendMessageIdentifier(BusinessMessageTestFixtures.BACKEND_MESSAGE_IDENTIFIER)
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
+            .gatewayName(ConnectorDefaults.DEFAULT_GATEWAY_NAME)
             .as4Properties(AS4PropertiesTestFixtures.defaultAS4Properties().build())
             .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
-            .transportedEvidences(new ArrayList<>());
+            .transportedEvidences(List.of());
     }
 }

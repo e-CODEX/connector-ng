@@ -16,8 +16,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.ActionTestFixtures;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeActionRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
+import eu.ecodex.connector.pmode.ActionTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +48,7 @@ public class ConnectorListProcessingModeActionsServiceTest {
         when(actionRepository.findAllByBusinessDomainIdentifier(any()))
             .thenReturn(List.of(ActionTestFixtures.createAction()));
 
-        var actions = this.listProcessingModeActionsService.execute("default_business_domain");
+        var actions = this.listProcessingModeActionsService.execute(BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER);
 
         assertThat(actions).isNotEmpty();
         assertThat(actions).hasSize(1);

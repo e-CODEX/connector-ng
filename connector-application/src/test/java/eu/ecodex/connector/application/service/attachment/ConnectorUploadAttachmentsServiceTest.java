@@ -16,11 +16,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.port.api.attachment.FileUploadCommand;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,7 +59,7 @@ public class ConnectorUploadAttachmentsServiceTest {
     class WhenUploadSucceeds {
         @Test
         void should_upload_the_attachments() throws IOException {
-            var savedAttachment = MessageAttachmentTestFixtures.createdAttachment();
+            var savedAttachment = MessageAttachmentTestFixtures.createPersistedAttachment();
             when(attachmentRepository.save(any())).thenReturn(savedAttachment);
             when(storageProvider.save(
                 any(),

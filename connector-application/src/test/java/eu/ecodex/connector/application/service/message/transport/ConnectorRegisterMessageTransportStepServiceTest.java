@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.transport;
 
-import static eu.ecodex.connector.TransportStepFixtures.TRANSPORT_STEP_ID;
+import static eu.ecodex.connector.message.TransportStepTestFixtures.TRANSPORT_STEP_ID;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,9 +23,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceMessageTestFixtures;
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
@@ -35,6 +32,9 @@ import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -120,10 +120,10 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
         void should_update_existing_transport_step_status_and_nb_of_attempts(
             ConnectorMessageTransportStatus status) {
             when(transportStepRepository.findByTransportedMessageIdentifier(any())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, 0)
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 0)
             );
             when(transportStepRepository.update(any(), any(), anyInt())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, 1));
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 1));
 
             var result = service.execute(message(), status);
 
@@ -142,11 +142,11 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
         void should_update_the_business_message_status_when_a_new_attempt_is_recorded(
             ConnectorMessageTransportStatus status) {
             when(transportStepRepository.findByTransportedMessageIdentifier(any())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(
                     ConnectorMessageTransportStatus.FAILED, 2)
             );
             when(transportStepRepository.update(any(), any(), anyInt())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, 3));
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 3));
 
             service.execute(message(), status);
 
@@ -158,11 +158,11 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
         @Test
         void should_not_update_any_message_status_for_an_evidence_message_attempt() {
             when(transportStepRepository.findByTransportedMessageIdentifier(any())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(
                     ConnectorMessageTransportStatus.FAILED, 0)
             );
             when(transportStepRepository.update(any(), any(), anyInt())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(
                     ConnectorMessageTransportStatus.SUBMITTED, 1));
 
             service.execute(evidenceMessage(), ConnectorMessageTransportStatus.SUBMITTED);
@@ -210,7 +210,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
 
         @Test
         void should_return_the_step_returned_by_the_repository() {
-            var saved = TransportStepFixtures.createTransportStepWithBusinessMessage()
+            var saved = TransportStepTestFixtures.createTransportStepWithBusinessMessage()
                 .toBuilder()
                 .transportedMessage(message())
                 .build();
@@ -298,7 +298,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
     class WhenTheMessageAlreadyHasATransportStep {
         private void existing(ConnectorMessageTransportStatus status, int attempts) {
             when(transportStepRepository.findByTransportedMessageIdentifier(any())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, attempts)
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, attempts)
             );
         }
 
@@ -311,7 +311,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             ConnectorMessageTransportStatus status) {
             existing(ConnectorMessageTransportStatus.READY_FOR_PULL, 2);
             when(transportStepRepository.update(any(), any(), anyInt())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, 3));
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 3));
 
             service.execute(message(), status);
 
@@ -328,7 +328,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             ConnectorMessageTransportStatus status) {
             existing(ConnectorMessageTransportStatus.SUBMITTED, 2);
             when(transportStepRepository.update(any(), any(), anyInt())).thenReturn(
-                TransportStepFixtures.createTransportStepWithBusinessMessage(status, 2));
+                TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 2));
 
             var result = service.execute(message(), status);
 
@@ -390,7 +390,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             for (var existingStatus : ConnectorMessageTransportStatus.values()) {
                 existing(existingStatus, 1);
                 lenient().when(transportStepRepository.update(any(), any(), anyInt()))
-                    .thenReturn(TransportStepFixtures.createTransportStepWithBusinessMessage());
+                    .thenReturn(TransportStepTestFixtures.createTransportStepWithBusinessMessage());
 
                 service.execute(message(), ConnectorMessageTransportStatus.FAILED);
             }

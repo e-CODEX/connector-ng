@@ -8,16 +8,23 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.businessdomain;
 
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class BusinessDomainIdentifierTestFixtures {
+/**
+ * Builds the identifier of the default business domain.
+ */
+public final class BusinessDomainIdentifierTestFixtures {
+    public static final String DEFAULT_IDENTIFIER = "default_business_domain";
+
+    private BusinessDomainIdentifierTestFixtures() {
+    }
+
     public static ConnectorBusinessDomainIdentifier createDefaultBusinessDomainIdentifier() {
         return ConnectorBusinessDomainIdentifier
                 .builder()
-                .messageLaneIdentifier("default_business_domain")
+                .messageLaneIdentifier(DEFAULT_IDENTIFIER)
                 .build();
     }
 }

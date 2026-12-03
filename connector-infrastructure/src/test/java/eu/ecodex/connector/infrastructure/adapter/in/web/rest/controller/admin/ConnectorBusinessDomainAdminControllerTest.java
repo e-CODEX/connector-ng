@@ -15,11 +15,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainTestFixtures;
 import eu.ecodex.connector.JsonTestFixtures;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainAlreadyExistsException;
 import eu.ecodex.connector.application.port.api.businessdomain.ConnectorListBusinessDomain;
 import eu.ecodex.connector.application.port.api.businessdomain.ConnectorRegisterBusinessDomain;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
@@ -89,7 +90,7 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
             assert responseBody != null;
 
             assertThat(responseBody.enabled()).isTrue();
-            assertThat(responseBody.identifier()).isEqualTo("default_business_domain");
+            assertThat(responseBody.identifier()).isEqualTo(BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER);
             assertThat(responseBody.source())
                 .isEqualTo(ConnectorConfigurationSource.IMPLEMENTATION);
         }

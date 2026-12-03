@@ -19,7 +19,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import eu.ecodex.connector.ProcessingModeTestFixtures;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorListProcessingModes;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorRegisterProcessingMode;
@@ -29,6 +28,7 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.pmode.ConnectorProcessingModeAdminController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeDetailDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.pmode.ConnectorProcessingModeDto;
+import eu.ecodex.connector.pmode.ProcessingModeTestFixtures;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

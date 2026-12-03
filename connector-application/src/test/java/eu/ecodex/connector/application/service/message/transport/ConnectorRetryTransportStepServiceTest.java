@@ -20,7 +20,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepRetryException;
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
@@ -28,6 +27,7 @@ import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTranspor
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,7 +55,7 @@ class ConnectorRetryTransportStepServiceTest {
     )
     void retry_should_submit_transported_message(ConnectorMessageTransportStatus status) {
         // Given
-        var step = TransportStepFixtures.createTransportStepWithBusinessMessage(status, 0);
+        var step = TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 0);
         when(transportStepRepository.findByIdentifierForUpdate(any())).thenReturn(step);
         doNothing().when(linkSubmitter).submit(any());
 
@@ -71,7 +71,7 @@ class ConnectorRetryTransportStepServiceTest {
     @Test
     void retry_should_submit_an_evidence_message() {
         // Given
-        var step = TransportStepFixtures.createTransportStepWithEvidenceMessage().toBuilder()
+        var step = TransportStepTestFixtures.createTransportStepWithEvidenceMessage().toBuilder()
             .status(ConnectorMessageTransportStatus.FAILED)
             .build();
         when(transportStepRepository.findByIdentifierForUpdate(any())).thenReturn(step);
@@ -92,7 +92,7 @@ class ConnectorRetryTransportStepServiceTest {
     void retry_should_submit_a_message_going_from_the_gateway_to_the_backend(
         ConnectorMessageTransportStatus status) {
         // Given
-        var base = TransportStepFixtures.createTransportStepWithBusinessMessage(status, 1);
+        var base = TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 1);
         var inbound = ((ConnectorBusinessMessage) base.transportedMessage()).toBuilder()
             .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
             .build();
@@ -115,7 +115,7 @@ class ConnectorRetryTransportStepServiceTest {
     void retry_should_throw_retry_exception_when_not_retriable(
         ConnectorMessageTransportStatus status) {
         // Given
-        var step = TransportStepFixtures.createTransportStepWithBusinessMessage(status, 1);
+        var step = TransportStepTestFixtures.createTransportStepWithBusinessMessage(status, 1);
         when(transportStepRepository.findByIdentifierForUpdate(any())).thenReturn(step);
 
         // When
@@ -132,7 +132,7 @@ class ConnectorRetryTransportStepServiceTest {
     @Test
     void retry_should_throw_retry_exception_with_the_cause_when_any_exception_occurred() {
         // Given
-        var step = TransportStepFixtures.createTransportStepWithBusinessMessage(
+        var step = TransportStepTestFixtures.createTransportStepWithBusinessMessage(
             ConnectorMessageTransportStatus.FAILED, 0);
         var failure = new IllegalArgumentException("gateway unreachable");
         when(transportStepRepository.findByIdentifierForUpdate(any())).thenReturn(step);
@@ -151,7 +151,7 @@ class ConnectorRetryTransportStepServiceTest {
     @Test
     void retry_should_not_leak_the_failure_reason_in_the_exception_message() {
         // Given
-        var step = TransportStepFixtures.createTransportStepWithBusinessMessage(
+        var step = TransportStepTestFixtures.createTransportStepWithBusinessMessage(
             ConnectorMessageTransportStatus.FAILED, 0);
         when(transportStepRepository.findByIdentifierForUpdate(any())).thenReturn(step);
         doThrow(new IllegalStateException("jdbc:mysql://internal-host/db")).when(linkSubmitter)

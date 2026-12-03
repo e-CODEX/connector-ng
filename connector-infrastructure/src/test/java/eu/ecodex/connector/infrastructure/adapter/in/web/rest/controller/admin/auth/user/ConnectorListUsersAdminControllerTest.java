@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
+import eu.ecodex.connector.user.UserTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
@@ -24,7 +25,7 @@ class ConnectorListUsersAdminControllerTest extends AbstractConnectorUserAdminCo
     @Test
     void should_return_all_the_users() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
         when(connectorListUsers.execute()).thenReturn(List.of(connectorUser));
 
         // When

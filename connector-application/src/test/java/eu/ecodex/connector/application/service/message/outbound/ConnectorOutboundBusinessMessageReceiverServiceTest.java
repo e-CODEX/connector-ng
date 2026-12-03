@@ -21,9 +21,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.AS4PropertiesTestFixtures;
-import eu.ecodex.connector.BusinessDomainTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotEnabledException;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
@@ -39,12 +36,17 @@ import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutbou
 import eu.ecodex.connector.application.port.api.pmode.ConnectorProcessingModeVerifier;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -102,9 +104,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
                                           .identifier()
             )
             .businessContent(MessageContentTestFixtures.createContent())
-            .backendMessageIdentifier(
-                "85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu")
-            .backendName("default_backend")
+            .backendMessageIdentifier(BusinessMessageTestFixtures.BACKEND_MESSAGE_IDENTIFIER)
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
             .as4Properties(AS4PropertiesTestFixtures.defaultAS4Properties().build())
             .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
             .build();

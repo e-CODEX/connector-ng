@@ -8,12 +8,17 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class MessageContentTestFixtures {
+/**
+ * Builds the business content of the fixture messages.
+ */
+public final class MessageContentTestFixtures {
+    private MessageContentTestFixtures() {
+    }
+
     public static ConnectorMessageBusinessContent createContent() {
         return ConnectorMessageBusinessContent
             .builder()

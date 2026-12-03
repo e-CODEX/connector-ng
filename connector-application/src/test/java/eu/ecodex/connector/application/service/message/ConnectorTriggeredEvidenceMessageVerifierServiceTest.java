@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -23,6 +22,8 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,7 +57,7 @@ public class ConnectorTriggeredEvidenceMessageVerifierServiceTest {
         return ConnectorTriggeredEvidenceMessage
             .builder()
             .identifier("2df7c881-5548-4edd-8bcd-868af750b859@connector.ecodex.eu")
-            .backendName("default_backend")
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
             .direction(TRIGGER_DIRECTION)
             .evidenceType(ConnectorEvidenceType.DELIVERY)
             .referenceToIdentifier(referenceToIdentifier)

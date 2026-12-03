@@ -23,12 +23,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
-import eu.ecodex.connector.MessageReportTestFixtures;
-import eu.ecodex.connector.MessageStatsTestFixtures;
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.exception.c2ctest.ConnectorC2CTestMessageDisabledException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
@@ -40,6 +34,7 @@ import eu.ecodex.connector.application.port.api.message.c2ctest.ConnectorSendOut
 import eu.ecodex.connector.application.port.api.message.c2ctest.ConnectorTestBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveTransportStepByMessageIdentifier;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageReportExporter;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
@@ -56,6 +51,13 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.Connec
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.parser.ConnectorRestOutboundMessageParser;
 import eu.ecodex.connector.infrastructure.adapter.out.export.ConnectorMessageReportExporterFactory;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.MessageReportTestFixtures;
+import eu.ecodex.connector.message.MessageStatsTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -91,13 +93,14 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     private static final String URL_TRANSPORT_STEP = "/api/v1/admin/messages/%s/transport-steps";
 
     private static final String MESSAGE_ID =
-        "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
-    private static final String BUSINESS_DOMAIN_IDENTIFIER = "default_business_domain";
+        BusinessMessageTestFixtures.MESSAGE_IDENTIFIER;
+    private static final String BUSINESS_DOMAIN_IDENTIFIER =
+        BusinessDomainIdentifierTestFixtures.DEFAULT_IDENTIFIER;
     private static final String BACKEND_MESSAGE_IDENTIFIER =
         "56ed1a8f-b089-4615-9ddd-da302a665a11@backend_system";
-    private static final String CONVERSATION_IDENTIFIER = "e6a173ec-de21-46dc-8a19-63a6cb74915d";
+    private static final String CONVERSATION_IDENTIFIER = AS4PropertiesTestFixtures.CONVERSATION_IDENTIFIER;
     private static final String PARTY_IDENTIFIER_TYPE =
-        "urn:oasis:names:tc:ebcore:partyid-type:ecodex";
+        PartyTestFixtures.PARTY_ID_TYPE;
 
     @MockitoBean
     private ConnectorListMessages listMessages;
@@ -294,7 +297,8 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
                      .exchange()
                      .expectStatus().isOk()
                      .expectHeader().contentType(MediaType.APPLICATION_JSON)
-                     .expectBody(new ParameterizedTypeReference<ConnectorPageResult<ConnectorMessageDto>>() { })
+                     .expectBody(new ParameterizedTypeReference<ConnectorPageResult<ConnectorMessageDto>>() {
+                     })
                      .value(page -> {
                          assertThat(page.totalElements()).isEqualTo(1);
                          assertThat(page.totalPages()).isEqualTo(1);
@@ -345,7 +349,7 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
         @Test
         void should_return_200_with_the_transport_steps() {
             when(retrieveTransportStep.execute(any()))
-                .thenReturn(TransportStepFixtures.createTransportStepWithEvidenceMessage());
+                .thenReturn(TransportStepTestFixtures.createTransportStepWithEvidenceMessage());
 
             apiClient.get()
                      .uri(URL_TRANSPORT_STEP.formatted(MESSAGE_ID))

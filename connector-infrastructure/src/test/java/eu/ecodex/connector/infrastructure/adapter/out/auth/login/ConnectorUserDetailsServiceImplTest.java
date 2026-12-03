@@ -21,6 +21,7 @@ import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByUsername;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUserDetailsServiceImpl;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,7 +42,7 @@ class ConnectorUserDetailsServiceImplTest {
         // Given
         var username = "test";
         var userDetails = ConnectorUserTestFixtures.createUserDetails();
-        var user = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var user = UserTestFixtures.createDefaultUserWithRoles();
 
         when(retrieveUserByUsername.execute(any())).thenReturn(user);
 

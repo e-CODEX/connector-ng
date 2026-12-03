@@ -22,10 +22,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.FileTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.attachment.ConnectorAttachmentController;
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;

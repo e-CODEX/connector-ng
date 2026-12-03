@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUserCommand;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
@@ -28,11 +29,11 @@ class ConnectorEditUserAdminControllerTest extends AbstractConnectorUserAdminCon
     @Test
     void should_edit_user_successfully() {
         // Given
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
+        var connectorUser = UserTestFixtures.createDefaultUser();
         var connectorUserRequest = ConnectorUserTestFixtures.createDefaultPatchUserRequest();
         var editUserCommand = ConnectorEditUserCommand.builder()
                                                       .uuid(connectorUser.uuid())
-                                                      .email("test_user@email.com")
+                                                      .email(connectorUserRequest.email())
                                                       .enabled(Boolean.TRUE)
                                                       .build();
 

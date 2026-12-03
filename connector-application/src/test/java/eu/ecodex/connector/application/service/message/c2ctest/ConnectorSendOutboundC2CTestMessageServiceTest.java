@@ -20,9 +20,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessDomainIdentifierTestFixtures;
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.application.exception.c2ctest.ConnectorC2CTestMessageDisabledException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorAttachmentVerifier;
 import eu.ecodex.connector.application.port.api.businessdomain.ConnectorBusinessDomainVerifier;
@@ -34,6 +31,7 @@ import eu.ecodex.connector.application.port.api.pmode.ConnectorProcessingModeVer
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
+import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -43,6 +41,10 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttac
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -58,13 +60,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("ConnectorSendOutboundC2CTestMessageService")
 class ConnectorSendOutboundC2CTestMessageServiceTest {
     private static final String MESSAGE_ID =
-        "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
+        BusinessMessageTestFixtures.MESSAGE_IDENTIFIER;
     private static final String BACKEND_MESSAGE_IDENTIFIER =
         "56ed1a8f-b089-4615-9ddd-da302a665a11@backend_system";
     private static final String EBMS_IDENTIFIER = "ebms-id-001@connector.ecodex.eu";
-    private static final String CONVERSATION_IDENTIFIER = "e6a173ec-de21-46dc-8a19-63a6cb74915d";
+    private static final String CONVERSATION_IDENTIFIER = AS4PropertiesTestFixtures.CONVERSATION_IDENTIFIER;
     private static final String PARTY_IDENTIFIER_TYPE =
-        "urn:oasis:names:tc:ebcore:partyid-type:ecodex";
+        PartyTestFixtures.PARTY_ID_TYPE;
     private static final String TEST_SERVICE_NAME = "Connector-TEST";
     private static final String TEST_SERVICE_TYPE = "urn:e-codex:services:";
     private static final String TEST_ACTION = "ConTest_Form";
@@ -127,8 +129,8 @@ class ConnectorSendOutboundC2CTestMessageServiceTest {
             .builder()
             .ebmsIdentifier(EBMS_IDENTIFIER)
             .conversationIdentifier(CONVERSATION_IDENTIFIER)
-            .originalSender("alice")
-            .finalRecipient("bob")
+            .originalSender(AS4PropertiesTestFixtures.ORIGINAL_SENDER)
+            .finalRecipient(AS4PropertiesTestFixtures.FINAL_RECIPIENT)
             .fromParty(fromParty)
             .toParty(toParty)
             .build();

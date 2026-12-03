@@ -11,9 +11,6 @@
 package eu.ecodex.connector;
 
 
-import eu.ecodex.connector.domain.model.user.ConnectorRole;
-import eu.ecodex.connector.domain.model.user.ConnectorRoleName;
-import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorUpdateUserPasswordRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorCreateUserRequest;
@@ -23,64 +20,42 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.Conne
 import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUserDetails;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorRoleEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorUserEntity;
+import eu.ecodex.connector.user.UserTestFixtures;
 import java.util.Set;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class ConnectorUserTestFixtures {
-    public static ConnectorUser createDefaultUser() {
-        return ConnectorUser.builder()
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .username("test_user")
-            .email("test_user@email.com")
-            .password("encoded")
-            .enabled(true)
-            .mustChangePassword(false)
-            .build();
+/**
+ * Builds the user entities, DTOs and requests used by the tests. The domain users and roles
+ * are built by {@code UserTestFixtures}.
+ */
+public final class ConnectorUserTestFixtures {
+    private ConnectorUserTestFixtures() {
     }
+
 
     public static ConnectorUserEntity createDefaultUserEntity() {
         return ConnectorUserEntity.builder()
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .username("test_user")
-            .email("test_user@email.com")
-            .password("encoded")
+            .uuid(UserTestFixtures.DEFAULT_UUID)
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
+            .password(UserTestFixtures.DEFAULT_ENCODED_PASSWORD)
             .enabled(true)
             .mustChangePassword(false)
-            .build();
-    }
-
-    public static ConnectorUser createDefaultUserWithRoles() {
-        return ConnectorUser.builder()
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .username("test_user")
-            .email("test_user@email.com")
-            .password("encoded")
-            .enabled(true)
-            .mustChangePassword(false)
-            .roles(Set.of(createDefaultAdminRole()))
-            .build();
-    }
-
-    public static ConnectorRole createDefaultAdminRole() {
-        return ConnectorRole
-            .builder()
-            .name("ROLE_".concat(ConnectorRoleName.ADMIN.name()))
             .build();
     }
 
     public static ConnectorRoleEntity createDefaultAdminRoleEntity() {
         return ConnectorRoleEntity
             .builder()
-            .name("ROLE_".concat(ConnectorRoleName.ADMIN.name()))
+            .name(UserTestFixtures.ADMIN_ROLE_NAME)
             .build();
     }
 
     public static ConnectorUserEntity createDefaultUserWithRolesEntity() {
         return ConnectorUserEntity.builder()
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .username("test_user")
-            .email("test_user@email.com")
-            .password("encoded")
+            .uuid(UserTestFixtures.DEFAULT_UUID)
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
+            .password(UserTestFixtures.DEFAULT_ENCODED_PASSWORD)
             .enabled(true)
             .mustChangePassword(false)
             .roles(Set.of(createDefaultAdminRoleEntity()))
@@ -89,9 +64,9 @@ public class ConnectorUserTestFixtures {
 
     public static ConnectorUserDto createUserDto() {
         return ConnectorUserDto.builder()
-            .username("test_user")
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .email("test_user@email.com")
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .uuid(UserTestFixtures.DEFAULT_UUID)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
             .enabled(true)
             .mustChangePassword(false)
             .build();
@@ -99,9 +74,9 @@ public class ConnectorUserTestFixtures {
 
     public static ConnectorUserDto createUserDtoWithRoles() {
         return ConnectorUserDto.builder()
-            .username("test_user")
-            .uuid("0ecd850c-3f8e-47a8-b95d-d56d336bb83a")
-            .email("test_user@email.com")
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .uuid(UserTestFixtures.DEFAULT_UUID)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
             .enabled(true)
             .mustChangePassword(false)
             .roles(Set.of("ROLE_ADMIN"))
@@ -110,8 +85,8 @@ public class ConnectorUserTestFixtures {
 
     public static ConnectorCreateUserRequest createDefaultUserRequest() {
         return ConnectorCreateUserRequest.builder()
-            .username("test_user")
-            .email("test_user@email.com")
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
             .password("test_password")
             .enabled(true)
             .build();
@@ -135,7 +110,7 @@ public class ConnectorUserTestFixtures {
 
     public static ConnectorEditUserRequest createDefaultPatchUserRequest() {
         return ConnectorEditUserRequest.builder()
-            .email("test_user@email.com")
+            .email(UserTestFixtures.DEFAULT_EMAIL)
             .enabled(Boolean.TRUE)
             .build();
     }
@@ -160,8 +135,8 @@ public class ConnectorUserTestFixtures {
 
     public static ConnectorCreateUserRequest createDefaultUserRequestWithRoles() {
         return ConnectorCreateUserRequest.builder()
-            .username("test_user")
-            .email("test_user@email.com")
+            .username(UserTestFixtures.DEFAULT_USERNAME)
+            .email(UserTestFixtures.DEFAULT_EMAIL)
             .password("test_password")
             .enabled(true)
             .roles(Set.of("ROLE_ADMIN"))
@@ -184,7 +159,7 @@ public class ConnectorUserTestFixtures {
     }
 
     public static ConnectorUserDetails createUserDetails(String accessToken) {
-        return new ConnectorUserDetails(createDefaultUserWithRoles(), accessToken);
+        return new ConnectorUserDetails(UserTestFixtures.createDefaultUserWithRoles(), accessToken);
     }
 }
 

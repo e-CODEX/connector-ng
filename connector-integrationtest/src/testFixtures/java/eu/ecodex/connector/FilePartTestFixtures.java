@@ -15,8 +15,13 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class FilePartTestFixtures {
+/**
+ * Builds the file parts of the multipart requests sent in the integration tests.
+ */
+public final class FilePartTestFixtures {
+    private FilePartTestFixtures() {
+    }
+
     public static HttpEntity<ByteArrayResource> filePart(
             String filename,
             byte[] content,

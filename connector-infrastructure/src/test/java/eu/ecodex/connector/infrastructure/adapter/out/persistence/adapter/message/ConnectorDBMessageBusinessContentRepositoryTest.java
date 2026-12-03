@@ -16,8 +16,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -26,6 +24,8 @@ import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.Abstra
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithContentAndDocumentData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAndSecondAttachmentData;
+import eu.ecodex.connector.message.ConnectorMessageDocumentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;

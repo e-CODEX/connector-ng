@@ -12,7 +12,7 @@ package eu.ecodex.connector.domain.routing;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -26,6 +26,8 @@ import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutbou
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -65,8 +67,8 @@ public class ConnectorOutboundEvidenceMessageReceiverServiceTest {
         return ConnectorOutboundEvidenceMessageCommand
             .builder()
             .evidenceType(ConnectorEvidenceType.DELIVERY)
-            .backendName("backend_alice")
-            .referenceToMessageIdentifier("85964ab5-b04b-4d45-97d1-962b565e22df@connector.ecodex.eu")
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
+            .referenceToMessageIdentifier(BusinessMessageTestFixtures.BACKEND_MESSAGE_IDENTIFIER)
             .build();
     }
 

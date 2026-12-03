@@ -19,11 +19,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.ActionTestFixtures;
-import eu.ecodex.connector.BusinessDomainTestFixtures;
-import eu.ecodex.connector.PartyTestFixtures;
-import eu.ecodex.connector.ProcessingModeTestFixtures;
-import eu.ecodex.connector.ServiceTestFixtures;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeException;
 import eu.ecodex.connector.application.port.spi.ConnectorBusinessDomainRepository;
@@ -32,11 +27,16 @@ import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeAct
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModePartyRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeServiceRepository;
+import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeAction;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
+import eu.ecodex.connector.pmode.ActionTestFixtures;
+import eu.ecodex.connector.pmode.PartyTestFixtures;
+import eu.ecodex.connector.pmode.ProcessingModeTestFixtures;
+import eu.ecodex.connector.pmode.ServiceTestFixtures;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;

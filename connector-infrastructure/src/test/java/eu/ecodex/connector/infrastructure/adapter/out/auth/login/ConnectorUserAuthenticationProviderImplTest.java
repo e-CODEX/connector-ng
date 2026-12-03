@@ -24,6 +24,7 @@ import eu.ecodex.connector.application.port.api.auth.refreshtoken.ConnectorRevok
 import eu.ecodex.connector.application.port.spi.auth.accesstoken.ConnectorAuthenticationTokenProvider;
 import eu.ecodex.connector.application.service.auth.refreshtoken.ConnectorRegisterUserRefreshTokenService;
 import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
+import eu.ecodex.connector.user.UserTestFixtures;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,7 +71,7 @@ class ConnectorUserAuthenticationProviderImplTest {
         var username = "test";
         var password = "password";
         var principal = ConnectorUserTestFixtures.createUserDetails();
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles();
         var authenticatedToken = new UsernamePasswordAuthenticationToken(
             principal, password, principal.getAuthorities());
         var token = "refresh-token-abc";

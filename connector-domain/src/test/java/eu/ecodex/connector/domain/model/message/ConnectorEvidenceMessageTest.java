@@ -13,8 +13,8 @@ package eu.ecodex.connector.domain.model.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.EvidenceMessageTestFixtures;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
+import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

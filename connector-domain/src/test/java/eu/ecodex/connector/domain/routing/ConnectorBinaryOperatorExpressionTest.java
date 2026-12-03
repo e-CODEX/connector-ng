@@ -13,8 +13,9 @@ package eu.ecodex.connector.domain.routing;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
+import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ public class ConnectorBinaryOperatorExpressionTest {
         @Test
         void should_be_true_when_only_the_first_expression_is_true() {
             var expression1 =
-                new ConnectorEqualsExpression(TokenType.AS4_FINAL_RECIPIENT, "bob");
+                new ConnectorEqualsExpression(TokenType.AS4_FINAL_RECIPIENT, AS4PropertiesTestFixtures.FINAL_RECIPIENT);
             var expression2 =
                 new ConnectorStartsWithExpression(TokenType.AS4_ACTION, "Incorrect");
 

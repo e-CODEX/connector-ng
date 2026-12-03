@@ -13,8 +13,8 @@ package eu.ecodex.connector.application.service.queue;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.QueuesStatsTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
+import eu.ecodex.connector.queue.QueuesTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ public class ConnectorRetrieveQueuesStatsServiceTest {
 
     @Test
     void should_retrieve_queues_stats() {
-        when(queueManagementProvider.getAllQueueStats()).thenReturn(List.of(QueuesStatsTestFixtures.create()));
+        when(queueManagementProvider.getAllQueueStats()).thenReturn(List.of(QueuesTestFixtures.createQueueStats()));
 
         var stats = service.execute();
 

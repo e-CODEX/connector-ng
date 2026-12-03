@@ -15,10 +15,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.TransportStepFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.TransportStepTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @DisplayName("ConnectorRetrieveTransportStepByMessageIdentifierService")
 public class ConnectorRetrieveTransportStepByMessageIdentifierServiceTest {
     private static final String MESSAGE_ID =
-        "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu";
+        BusinessMessageTestFixtures.MESSAGE_IDENTIFIER;
 
     @Mock
     private ConnectorMessageTransportStepRepository transportStepRepository;
@@ -47,7 +48,7 @@ public class ConnectorRetrieveTransportStepByMessageIdentifierServiceTest {
         @Test
         void should_retrieve_the_transport_step() {
             when(transportStepRepository.findByStepOrMessageOrRemoteSystemIdentifier(MESSAGE_ID))
-                .thenReturn(TransportStepFixtures.createTransportStepWithEvidenceMessage());
+                .thenReturn(TransportStepTestFixtures.createTransportStepWithEvidenceMessage());
 
             var transportStep = retrieveTransportStepService.execute(MESSAGE_ID);
 

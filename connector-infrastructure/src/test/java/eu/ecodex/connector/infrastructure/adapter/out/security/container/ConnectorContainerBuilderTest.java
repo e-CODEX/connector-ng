@@ -14,14 +14,14 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.infrastructure.adapter.out.security.BaseContainerTest;
 import eu.ecodex.connector.infrastructure.adapter.out.security.SecurityUtil;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.ConnectorMessageDocumentTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

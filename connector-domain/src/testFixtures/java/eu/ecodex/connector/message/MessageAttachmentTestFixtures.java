@@ -8,17 +8,25 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
+import eu.ecodex.connector.FixtureTimes;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
-import java.time.Instant;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class MessageAttachmentTestFixtures {
+/**
+ * Builds the message attachments used by the tests, one for each attachment
+ * type.
+ */
+public final class MessageAttachmentTestFixtures {
+    public static final String ATTACHMENT_NAME = "test_attachment";
+
+    private MessageAttachmentTestFixtures() {
+    }
+
     public static ConnectorMessageAttachment createAttachment() {
-        var name = "test_attachment";
+        var name = ATTACHMENT_NAME;
         var identifier = String.format("%s_%s", "c12f879b-3c9a-4d26-b36c-b6d67a84f0ed", name);
         return ConnectorMessageAttachment
                 .builder()
@@ -32,10 +40,10 @@ public class MessageAttachmentTestFixtures {
                 .build();
     }
 
-    public static ConnectorMessageAttachment createdAttachment() {
+    public static ConnectorMessageAttachment createPersistedAttachment() {
         return createAttachment().toBuilder()
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
+                .createdAt(FixtureTimes.NOW)
+                .updatedAt(FixtureTimes.NOW)
                 .build();
     }
 

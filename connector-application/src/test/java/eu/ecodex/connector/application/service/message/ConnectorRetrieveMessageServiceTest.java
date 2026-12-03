@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,7 @@ public class ConnectorRetrieveMessageServiceTest {
             when(messageRepository.findByIdentifier(any())).thenReturn(message);
 
             var retrievedMessage = retrieveMessageService.execute(
-                "223caef9-cae9-4387-a38c-ad4879f94b4e@connector.ecodex.eu");
+                BusinessMessageTestFixtures.MESSAGE_IDENTIFIER);
 
             assertThat(retrievedMessage).isNotNull();
             assertThat(retrievedMessage).isEqualTo(message);

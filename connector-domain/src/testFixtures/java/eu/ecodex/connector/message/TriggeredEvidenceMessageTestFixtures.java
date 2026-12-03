@@ -8,19 +8,25 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.message;
 
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.ConnectorTriggeredEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
+import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod", "LineLength"})
-public class TriggeredEvidenceMessageTestFixtures {
+/**
+ * Builds the triggered evidence messages used by the tests.
+ */
+public final class TriggeredEvidenceMessageTestFixtures {
+    private TriggeredEvidenceMessageTestFixtures() {
+    }
+
     public static ConnectorTriggeredEvidenceMessage createDeliveryTriggeredEvidenceMessage() {
         return ConnectorTriggeredEvidenceMessage
             .builder()
             .identifier("aa86b9d2-59f8-4d20-8051-35d67f0e8fd1@connector.ecodex.eu")
-            .backendName("default_backend")
+            .backendName(LinkPartnerTestFixtures.ALICE_BACKEND_NAME)
             .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
             .evidenceType(ConnectorEvidenceType.DELIVERY)
             .referenceToIdentifier("a63c5d50-c951-49d3-b5ba-8e54ce69ebbc@connector.ecodex.eu")

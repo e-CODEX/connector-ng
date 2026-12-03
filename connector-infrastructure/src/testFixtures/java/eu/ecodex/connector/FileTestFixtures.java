@@ -13,11 +13,17 @@ package eu.ecodex.connector;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Random;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.util.StreamUtils;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class FileTestFixtures {
+/**
+ * Reads the test resources of the classpath and generates fake files.
+ */
+public final class FileTestFixtures {
+    private FileTestFixtures() {
+    }
+
     public static byte[] readAsBytes(String path) {
         try {
             ClassPathResource resource = new ClassPathResource(path);
@@ -47,5 +53,12 @@ public class FileTestFixtures {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    public static byte[] generateFakeFile(int sizeInMegaByte) {
+        byte[] largeFile = new byte[sizeInMegaByte * 1024 * 1024];
+        new Random().nextBytes(largeFile);
+
+        return largeFile;
     }
 }

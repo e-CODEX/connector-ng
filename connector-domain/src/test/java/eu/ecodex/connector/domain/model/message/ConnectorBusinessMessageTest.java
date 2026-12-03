@@ -13,7 +13,7 @@ package eu.ecodex.connector.domain.model.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -17,9 +17,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.infrastructure.config.property.filestorage.ConnectorFileStorageProperties;
 import eu.ecodex.connector.infrastructure.config.property.filestorage.ConnectorS3ProviderProperties;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -93,7 +93,7 @@ public class ConnectorS3FileStorageProviderTest {
             var attachment = MessageAttachmentTestFixtures.createAttachment();
             var identifier = fileStorageProvider.save(attachment, provideTemporaryPath());
 
-            assertThat(identifier).endsWith("test_attachment");
+            assertThat(identifier).endsWith(MessageAttachmentTestFixtures.ATTACHMENT_NAME);
         }
 
         @Test

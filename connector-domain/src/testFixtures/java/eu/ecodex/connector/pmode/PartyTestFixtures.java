@@ -8,50 +8,40 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector;
+package eu.ecodex.connector.pmode;
 
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class PartyTestFixtures {
+/**
+ * Builds the from and to parties of the fixture processing mode.
+ */
+public final class PartyTestFixtures {
+    public static final String PARTY_ID_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:ecodex";
+    public static final String FROM_PARTY_NAME = "service_blue_ecodex";
+    public static final String TO_PARTY_NAME = "service_red_ecodex";
+
+    private PartyTestFixtures() {
+    }
+
     public static ConnectorProcessingModeParty createFromParty() {
         return ConnectorProcessingModeParty
             .builder()
-            .name("service_blue_ecodex")
+            .name(FROM_PARTY_NAME)
             .identifier("BL")
-            .identifierType("urn:oasis:names:tc:ebcore:partyid-type:ecodex")
+            .identifierType(PARTY_ID_TYPE)
             .role("GW")
             .roleType(ConnectorPartyRoleType.INITIATOR)
             .build();
     }
 
-    public static ConnectorProcessingModeParty createStagingFromParty() {
-        return createFromParty().toBuilder()
-                                .name(null)
-                                .identifier("BL")
-                                .identifierType("urn:oasis:names:tc:ebcore:partyid-type:ecodex")
-                                .role("GW")
-                                .build();
-    }
-
     public static ConnectorProcessingModeParty createToParty() {
         return ConnectorProcessingModeParty.builder()
-                                           .name("service_red_ecodex")
+                                           .name(TO_PARTY_NAME)
                                            .identifier("RE")
-                                           .identifierType(
-                                               "urn:oasis:names:tc:ebcore:partyid-type:ecodex")
+                                           .identifierType(PARTY_ID_TYPE)
                                            .role("GW")
                                            .roleType(ConnectorPartyRoleType.RESPONDER)
                                            .build();
-    }
-
-    public static ConnectorProcessingModeParty createToStagingParty() {
-        return createToParty().toBuilder()
-                              .name(null)
-                              .identifier("RE")
-                              .identifierType("urn:oasis:names:tc:ebcore:partyid-type:ecodex")
-                              .role("GW")
-                              .build();
     }
 }

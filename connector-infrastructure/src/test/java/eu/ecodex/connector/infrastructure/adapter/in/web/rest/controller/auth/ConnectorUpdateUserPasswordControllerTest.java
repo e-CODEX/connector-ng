@@ -22,6 +22,7 @@ import eu.ecodex.connector.application.exception.user.ConnectorUserInvalidPasswo
 import eu.ecodex.connector.application.port.api.auth.user.ConnectorUpdateUserPasswordCommand;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorUpdateUserPasswordRequest;
 import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUserDetails;
+import eu.ecodex.connector.user.UserTestFixtures;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -42,7 +43,7 @@ class ConnectorUpdateUserPasswordControllerTest
         var accessToken = "access-token";
         var userPasswordRequest =
             ConnectorUserTestFixtures.createDefaultUpdateUserPasswordRequest();
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles();
         var userPrincipal = new ConnectorUserDetails(connectorUser, accessToken);
 
         doNothing().when(updateUserPasswordAtFirstLogin).execute(any());
@@ -77,7 +78,7 @@ class ConnectorUpdateUserPasswordControllerTest
         var accessToken = "access-token";
         var userPasswordRequest =
             ConnectorUserTestFixtures.createDefaultUpdateUserPasswordRequest();
-        var connectorUser = ConnectorUserTestFixtures.createDefaultUserWithRoles();
+        var connectorUser = UserTestFixtures.createDefaultUserWithRoles();
         var userPrincipal = new ConnectorUserDetails(connectorUser, accessToken);
 
         doThrow(ConnectorUserInvalidPasswordException.class).when(

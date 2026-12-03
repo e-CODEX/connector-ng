@@ -12,8 +12,13 @@ package eu.ecodex.connector;
 
 import org.springframework.mock.web.MockMultipartFile;
 
-@SuppressWarnings({"checkstyle:MissingJavadocMethod", "checkstyle:MissingJavadocType"})
-public class MultipartFileTestFixtures {
+/**
+ * Builds the multipart files sent to the REST controllers in the tests.
+ */
+public final class MultipartFileTestFixtures {
+    private MultipartFileTestFixtures() {
+    }
+
     @SuppressWarnings("checkstyle:MissingJavadocMethod")
     public static MockMultipartFile createPart(
             String partName, String mediaType, String resourcePath, String filename) {

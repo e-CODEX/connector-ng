@@ -13,9 +13,9 @@ package eu.ecodex.connector.domain.model.message;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.time.Instant;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;

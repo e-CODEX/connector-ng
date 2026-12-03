@@ -12,15 +12,15 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.ConnectorMessageDocumentTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.out.security.SecurityUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.BaseTokenTest;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.pdf.ConnectorPDFTrustOKTokenGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.ConnectorTokenValidationGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.technical.ConnectorTokenValidationFactory;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.ConnectorMessageDocumentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.IOException;

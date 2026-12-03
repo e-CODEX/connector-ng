@@ -20,8 +20,13 @@ import eu.ecodex.connector.infrastructure.config.property.evidence.EvidencesSign
 import eu.ecodex.connector.infrastructure.config.property.evidence.PostalAddressProperties;
 import eu.europa.esig.dss.enumerations.DigestAlgorithm;
 
-@SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
-public class ConnectorEvidencesPropertiesTestFixture {
+/**
+ * Builds the evidences properties used by the tests.
+ */
+public final class ConnectorEvidencesPropertiesTestFixtures {
+    private ConnectorEvidencesPropertiesTestFixtures() {
+    }
+
     public static ConnectorEvidencesProperties evidencesProperties() {
         var keystore = new KeystoreProperties();
         keystore.setPath(

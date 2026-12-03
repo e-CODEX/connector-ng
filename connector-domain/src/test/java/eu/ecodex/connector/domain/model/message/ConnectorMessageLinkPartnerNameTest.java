@@ -12,8 +12,8 @@ package eu.ecodex.connector.domain.model.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceMessageTestFixtures;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import org.junit.jupiter.api.Test;
 
 class ConnectorMessageLinkPartnerNameTest {

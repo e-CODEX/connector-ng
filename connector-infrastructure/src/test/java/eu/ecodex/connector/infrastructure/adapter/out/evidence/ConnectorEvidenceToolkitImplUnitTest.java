@@ -18,25 +18,25 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.BusinessMessageTestFixtures;
-import eu.ecodex.connector.EvidenceTestFixtures;
-import eu.ecodex.connector.MessageAttachmentTestFixtures;
-import eu.ecodex.connector.MessageContentTestFixtures;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceException;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
-import eu.ecodex.connector.config.properties.ConnectorEvidencesPropertiesTestFixture;
+import eu.ecodex.connector.config.properties.ConnectorEvidencesPropertiesTestFixtures;
 import eu.ecodex.connector.domain.model.ConnectorMessageRejectionReason;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
+import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.out.evidence.builder.ConnectorEvidenceBuilder;
 import eu.ecodex.connector.infrastructure.adapter.out.evidence.exception.ConnectorEvidenceBuilderException;
 import eu.ecodex.connector.infrastructure.adapter.out.evidence.model.ConnectorEvidenceMessageDetails;
 import eu.ecodex.connector.infrastructure.config.property.evidence.ConnectorEvidencesProperties;
 import eu.ecodex.connector.infrastructure.helper.HashValueBuilder;
+import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
+import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -93,7 +93,7 @@ class ConnectorEvidenceToolkitImplUnitTest {
         when(hashValueBuilder.getAlgorithm()).thenReturn("SHA-256");
         defaultEvidenceBuilderStubs();
 
-        var evidencesProperties = ConnectorEvidencesPropertiesTestFixture.evidencesProperties();
+        var evidencesProperties = ConnectorEvidencesPropertiesTestFixtures.evidencesProperties();
 
         toolkit = new ConnectorEvidenceToolkitImpl(
             attachmentRepository,

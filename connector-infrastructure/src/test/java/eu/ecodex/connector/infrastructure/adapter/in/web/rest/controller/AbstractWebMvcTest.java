@@ -20,21 +20,22 @@ import eu.ecodex.connector.infrastructure.adapter.out.auth.identity.ConnectorUse
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Base abstract class for testing Spring MVC controllers.
- * Provides basic configuration and utilities for testing controllers
- * annotated with @WebMvcTest. It simplifies the setup and mocking
+ * Base abstract class for testing Spring MVC controllers. Provides basic configuration and
+ * utilities for testing controllers annotated with @WebMvcTest. It simplifies the setup and mocking
  * necessary for performing unit tests on Web MVC REST endpoints.
  *
  * <p>Mocks the components necessary for JWT token processing (e.g., JwtTokenService and
@@ -47,20 +48,35 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @ContextConfiguration(classes = TestConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 public abstract class AbstractWebMvcTest {
+    @Autowired
+    protected MockMvc mockMvc;
+    @Autowired
+    protected RestTestClient apiClient;
     @MockitoBean
     protected ConnectorJwtGenerator jwtTokenService;
     @MockitoBean
     protected ConnectorJwtAuthenticationFilter jwtAuthenticationFilter;
 
-    protected static RequestPostProcessor authenticatedAs(ConnectorUserDetails principal) {
-        return (MockHttpServletRequest request) -> {
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
-            );
-            SecurityContextHolder.setContext(context);
-            return request;
-        };
+    /**
+     * Authenticates the calls of the test as the given user.
+     *
+     * <p>The security filters are off in these tests, so the controller only reads the security
+     * context. The call runs on the thread of the test, so setting the context here is enough. It
+     * is cleared after each test.
+     *
+     * @param principal the user the calls are made as
+     */
+    protected static void authenticateAs(ConnectorUserDetails principal) {
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(
+            new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities())
+        );
+        SecurityContextHolder.setContext(context);
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
     }
 
     /**
@@ -72,9 +88,8 @@ public abstract class AbstractWebMvcTest {
      * {@code @AutoConfigureMockMvc(addFilters = false)}.
      *
      * <p>The {@link ConnectorJwtAuthenticationFilter} bean is still mocked because some MVC test
-     * contexts
-     * may need it during Spring context creation, especially when security configuration is
-     * discovered.
+     * contexts may need it during Spring context creation, especially when security configuration
+     * is discovered.
      *
      * <p>This setup makes the mocked filter safe if it is invoked accidentally: it simply
      * continues the filter chain and lets the controller produce the real response status.
@@ -91,5 +106,4 @@ public abstract class AbstractWebMvcTest {
             .when(jwtAuthenticationFilter)
             .doFilter(any(), any(), any());
     }
-
 }

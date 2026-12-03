@@ -11,9 +11,6 @@
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -23,8 +20,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
@@ -35,6 +30,7 @@ import eu.ecodex.connector.application.port.api.transport.ConnectorListPendingTr
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.transport.ConnectorMessageTransportStepController;
 import java.util.List;
 import java.util.stream.Stream;
@@ -45,13 +41,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorMessageTransportStepController")
 @WebMvcTest(ConnectorMessageTransportStepController.class)
@@ -73,46 +68,49 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
     @MockitoBean
     private ConnectorAckMessageTransportStep ackMessageTransportStep;
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    private ResultActions acknowledge(String body)
-        throws Exception {
-        return mockMvc.perform(
-            post(ACK_URL, STEP_ID).contentType(MediaType.APPLICATION_JSON)
-                                  .accept(MediaType.APPLICATION_JSON)
-                                  .content(body)
-        );
+    private RestTestClient.ResponseSpec acknowledge(String body) {
+        return apiClient.post()
+                        .uri(ACK_URL, STEP_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON)
+                        .body(body)
+                        .exchange();
     }
 
     @Nested
     @DisplayName("listing the pending transport steps")
     class ListThePendingTransportSteps {
         @Test
-        void should_list_the_pending_transport_steps_of_the_authenticated_backend()
-            throws Exception {
+        void should_list_the_pending_transport_steps_of_the_authenticated_backend() {
             when(backendClientVerifier.getAuthenticatedBackendClient()).thenReturn(BACKEND_NAME);
             when(listPendingTransportStepsIds.execute(BACKEND_NAME))
                 .thenReturn(List.of("step-1", "step-2"));
 
-            mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$", hasSize(2)))
-                   .andExpect(jsonPath("$[0]").value("step-1"))
-                   .andExpect(jsonPath("$[1]").value("step-2"));
+            apiClient.get()
+                     .uri(URL)
+                     .accept(MediaType.APPLICATION_JSON)
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(new ParameterizedTypeReference<List<String>>() { })
+                     .value(identifiers -> assertThat(identifiers)
+                         .containsExactly("step-1", "step-2"));
 
             verify(listPendingTransportStepsIds).execute(BACKEND_NAME);
         }
 
         @Test
-        void should_return_an_empty_list_when_nothing_is_pending() throws Exception {
+        void should_return_an_empty_list_when_nothing_is_pending() {
             when(backendClientVerifier.getAuthenticatedBackendClient()).thenReturn(BACKEND_NAME);
             when(listPendingTransportStepsIds.execute(BACKEND_NAME)).thenReturn(List.of());
 
-            mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(jsonPath("$", hasSize(0)));
+            apiClient.get()
+                     .uri(URL)
+                     .accept(MediaType.APPLICATION_JSON)
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectBody(new ParameterizedTypeReference<List<String>>() { })
+                     .value(identifiers -> assertThat(identifiers).isEmpty());
         }
     }
 
@@ -124,8 +122,11 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
             when(backendClientVerifier.getAuthenticatedBackendClient())
                 .thenThrow(new AuthenticationCredentialsNotFoundException("not a backend"));
 
-            assertThatThrownBy(() -> mockMvc.perform(get(URL).accept(MediaType.APPLICATION_JSON)))
-                .hasRootCauseInstanceOf(AuthenticationCredentialsNotFoundException.class);
+            apiClient.get()
+                     .uri(URL)
+                     .accept(MediaType.APPLICATION_JSON)
+                     .exchange()
+                     .expectStatus().is5xxServerError();
 
             verifyNoInteractions(listPendingTransportStepsIds);
         }
@@ -138,15 +139,14 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
         @DisplayName("when the backend answers")
         class WhenTheBackendAnswers {
             @Test
-            void should_mark_the_step_as_delivered_with_the_identifier_given_by_the_backend()
-                throws Exception {
+            void should_mark_the_step_as_delivered_with_the_identifier_given_by_the_backend() {
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenReturn(BACKEND_NAME);
 
                 acknowledge("""
                                 {"status": "SUCCESS", "assignedBackendMessageIdentifier": "backend-1"}
                                 """)
-                    .andExpect(status().isNoContent());
+                    .expectStatus().isNoContent();
 
                 var command = ArgumentCaptor.forClass(UpdateMessageTransportCommand.class);
                 verify(ackMessageTransportStep).execute(eq(STEP_ID), command.capture());
@@ -158,11 +158,11 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
             }
 
             @Test
-            void should_mark_the_step_as_failed_with_the_errors_of_the_backend() throws Exception {
+            void should_mark_the_step_as_failed_with_the_errors_of_the_backend() {
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenReturn(BACKEND_NAME);
 
-                acknowledge(FAILURE).andExpect(status().isNoContent());
+                acknowledge(FAILURE).expectStatus().isNoContent();
 
                 var command = ArgumentCaptor.forClass(UpdateMessageTransportCommand.class);
                 verify(ackMessageTransportStep).execute(eq(STEP_ID), command.capture());
@@ -232,30 +232,32 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
 
             @ParameterizedTest(name = "{0}")
             @MethodSource("invalidAcknowledgements")
-            void should_refuse_an_invalid_acknowledgement(String description, String body)
-                throws Exception {
-                acknowledge(body).andExpect(status().isBadRequest());
+            void should_refuse_an_invalid_acknowledgement(String description, String body) {
+                acknowledge(body).expectStatus().isBadRequest();
 
                 verifyNoInteractions(ackMessageTransportStep);
             }
 
             @Test
-            void should_refuse_a_body_which_is_not_json() throws Exception {
-                acknowledge("not json").andExpect(status().isBadRequest());
+            void should_refuse_a_body_which_is_not_json() {
+                acknowledge("not json").expectStatus().isBadRequest();
 
                 verifyNoInteractions(ackMessageTransportStep);
             }
 
             @Test
-            void should_answer_400_when_the_connector_refuses_the_answer() throws Exception {
+            void should_answer_400_when_the_connector_refuses_the_answer() {
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenReturn(BACKEND_NAME);
                 doThrow(new ConnectorMessageTransportStepAnswerException("Errors must be provided"))
                     .when(ackMessageTransportStep).execute(eq(STEP_ID), any());
 
                 acknowledge(FAILURE)
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.message").value("Errors must be provided"));
+                    .expectStatus().isBadRequest()
+                    .expectBody(ErrorResponse.class)
+                    .value(error -> assertThat(error).isEqualTo(
+                        new ErrorResponse(400, "Errors must be provided")
+                    ));
             }
         }
 
@@ -266,26 +268,26 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
                 "{\"status\": \"SUCCESS\", \"assignedBackendMessageIdentifier\": \"backend-1\"}";
 
             @Test
-            void should_answer_404_when_the_step_does_not_exist() throws Exception {
+            void should_answer_404_when_the_step_does_not_exist() {
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenReturn(BACKEND_NAME);
                 doThrow(new ConnectorMessageTransportStepNotFoundException("no such step"))
                     .when(ackMessageTransportStep).execute(eq(STEP_ID), any());
 
-                acknowledge(SUCCESS).andExpect(status().isNotFound());
+                acknowledge(SUCCESS).expectStatus().isNotFound();
             }
 
             @Test
-            void should_answer_404_without_telling_that_the_step_belongs_to_another_backend()
-                throws Exception {
+            void should_answer_404_without_telling_that_the_step_belongs_to_another_backend() {
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenReturn(BACKEND_NAME);
                 doThrow(new ConnectorLinkPartnerNotOwnerException("belongs to backend_bob"))
                     .when(ackMessageTransportStep).execute(eq(STEP_ID), any());
 
                 acknowledge(SUCCESS)
-                    .andExpect(status().isNotFound())
-                    .andExpect(content().string(not(containsString("backend_bob"))));
+                    .expectStatus().isNotFound()
+                    .expectBody(String.class)
+                    .value(body -> assertThat(body).doesNotContain("backend_bob"));
             }
 
             @Test
@@ -293,8 +295,7 @@ public class ConnectorMessageTransportStepControllerTest extends AbstractWebMvcT
                 when(backendClientVerifier.getAuthenticatedBackendClient())
                     .thenThrow(new AuthenticationCredentialsNotFoundException("not a backend"));
 
-                assertThatThrownBy(() -> acknowledge(SUCCESS))
-                    .hasRootCauseInstanceOf(AuthenticationCredentialsNotFoundException.class);
+                acknowledge(SUCCESS).expectStatus().is5xxServerError();
 
                 verifyNoInteractions(ackMessageTransportStep);
             }

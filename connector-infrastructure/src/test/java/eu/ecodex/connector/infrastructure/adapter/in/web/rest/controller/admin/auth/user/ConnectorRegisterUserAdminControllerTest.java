@@ -13,49 +13,23 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserAlreadyExistsException;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorListUsers;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRegisterUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRemoveUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByIdentifier;
 import eu.ecodex.connector.application.port.spi.auth.login.ConnectorUserPasswordEncoder;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.user.ConnectorCreateUserRequest;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorUserAdminController.class)
-class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
-    private static final String URL = "/api/v1/admin/users";
-
+class ConnectorRegisterUserAdminControllerTest extends AbstractConnectorUserAdminControllerTest {
     @MockitoBean
     ConnectorUserPasswordEncoder passwordEncoder;
-    @MockitoBean
-    private ConnectorRetrieveUserByIdentifier connectorRetrieveUserByIdentifier;
-    @MockitoBean
-    private ConnectorRegisterUser connectorRegisterUser;
-    @MockitoBean
-    private ConnectorEditUser connectorEditUser;
-    @MockitoBean
-    private ConnectorRemoveUser connectorRemoveUser;
-    @MockitoBean
-    private ConnectorListUsers connectorListUsers;
-
-    @Autowired
-    private RestTestClient apiClient;
 
     @Test
     void should_register_user_without_roles_successfully() {
@@ -66,13 +40,13 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         var response = apiClient.post()
-            .uri(URL)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(connectorUserRequest)
-            .exchange()
-            .expectStatus()
-            .isCreated()
-            .returnResult(ConnectorUserDto.class);
+                                .uri(URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(connectorUserRequest)
+                                .exchange()
+                                .expectStatus()
+                                .isCreated()
+                                .returnResult(ConnectorUserDto.class);
 
         // Then
         var responseBody = response.getResponseBody();
@@ -98,13 +72,13 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         var response = apiClient.post()
-            .uri(URL)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(connectorUserRequest)
-            .exchange()
-            .expectStatus()
-            .isCreated()
-            .returnResult(ConnectorUserDto.class);
+                                .uri(URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(connectorUserRequest)
+                                .exchange()
+                                .expectStatus()
+                                .isCreated()
+                                .returnResult(ConnectorUserDto.class);
 
         // Then
         var responseBody = response.getResponseBody();
@@ -130,12 +104,12 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         apiClient.post()
-            .uri(URL)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(connectorUserRequest)
-            .exchange()
-            .expectStatus()
-            .is4xxClientError();
+                 .uri(URL)
+                 .contentType(MediaType.APPLICATION_JSON)
+                 .body(connectorUserRequest)
+                 .exchange()
+                 .expectStatus()
+                 .is4xxClientError();
 
         // Then
         assertNoMoreInteractions();
@@ -150,12 +124,12 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         var response = apiClient.post()
-            .uri(URL)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(connectorUserRequest)
-            .exchange()
-            .expectStatus()
-            .isEqualTo(HttpStatus.CONFLICT);
+                                .uri(URL)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(connectorUserRequest)
+                                .exchange()
+                                .expectStatus()
+                                .isEqualTo(HttpStatus.CONFLICT);
 
         // Then
         assertThat(response).isNotNull();
@@ -165,11 +139,5 @@ class ConnectorRegisterUserAdminControllerTest extends AbstractWebMvcTest {
             ConnectorCreateUserRequest.toDomain(connectorUserRequest)
         );
         assertNoMoreInteractions();
-    }
-
-    private void assertNoMoreInteractions() {
-        verifyNoMoreInteractions(connectorEditUser,
-                                 connectorListUsers, connectorRemoveUser,
-                                 connectorRegisterUser, connectorRetrieveUserByIdentifier);
     }
 }

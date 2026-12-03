@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
@@ -17,10 +18,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +43,7 @@ import eu.ecodex.connector.application.port.spi.ConnectorMessageReportExporter;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
+import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
 import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
 import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
@@ -51,6 +51,9 @@ import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.message.ConnectorMessageAdminController;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDto;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.transport.ConnectorMessageTransportStepDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.parser.ConnectorRestOutboundMessageParser;
 import eu.ecodex.connector.infrastructure.adapter.out.export.ConnectorMessageReportExporterFactory;
 import java.io.IOException;
@@ -65,14 +68,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 @ExtendWith(MockitoExtension.class)
@@ -119,8 +121,6 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     private ConnectorMessageReportExporter jsonExporter;
     @Mock
     private ConnectorMessageReportExporter xlsxExporter;
-    @Autowired
-    private MockMvc mockMvc;
 
     private ConnectorMessageReportExporter exporterFor(ConnectorMessageReportExportFormat format) {
         return switch (format) {
@@ -278,7 +278,7 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     @DisplayName("GET (list messages)")
     class ListMessages {
         @Test
-        void should_return_200_with_the_paged_messages() throws Exception {
+        void should_return_200_with_the_paged_messages() {
             var pageResult = ConnectorPageResult.of(
                 List.of(BusinessMessageTestFixtures.createConfirmedMessage()), 1, 1, 1
             );
@@ -286,17 +286,21 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
             when(listMessages.execute(any()))
                 .thenReturn(pageResult);
 
-            mockMvc.perform(get(URL)
-                                .param("page", "0")
-                                .param("size", "20")
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$.totalElements").value(1))
-                   .andExpect(jsonPath("$.totalPages").value(1))
-                   .andExpect(jsonPath("$.size").value(1))
-                   .andExpect(jsonPath("$.content").isArray())
-                   .andExpect(jsonPath("$.content.length()").value(1));
+            apiClient.get()
+                     .uri(uri -> uri.path(URL)
+                                    .queryParam("page", "0")
+                                    .queryParam("size", "20")
+                                    .build())
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(new ParameterizedTypeReference<ConnectorPageResult<ConnectorMessageDto>>() { })
+                     .value(page -> {
+                         assertThat(page.totalElements()).isEqualTo(1);
+                         assertThat(page.totalPages()).isEqualTo(1);
+                         assertThat(page.size()).isEqualTo(1);
+                         assertThat(page.content()).hasSize(1);
+                     });
 
             // messages are always listed newest first; no filter was sent
             verify(listMessages).execute(any());
@@ -307,28 +311,31 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     @DisplayName("GET (retrieve a message)")
     class RetrieveMessage {
         @Test
-        void should_return_200_with_the_message() throws Exception {
+        void should_return_200_with_the_message() {
             when(retrieveMessage.execute(any()))
                 .thenReturn(BusinessMessageTestFixtures.createConfirmedMessage());
 
-            mockMvc.perform(get(URL_MESSAGE_DETAIL.formatted(MESSAGE_ID))
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$.identifier").value(MESSAGE_ID));
+            apiClient.get()
+                     .uri(URL_MESSAGE_DETAIL.formatted(MESSAGE_ID))
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageDetailDto.class)
+                     .value(message -> assertThat(message.identifier()).isEqualTo(MESSAGE_ID));
 
             verify(retrieveMessage).execute(MESSAGE_ID);
         }
 
         @Test
-        void should_return_404_when_the_message_is_not_found() throws Exception {
+        void should_return_404_when_the_message_is_not_found() {
             doThrow(ConnectorMessageNotFoundException.class)
                 .when(retrieveMessage).execute(any());
 
-            mockMvc.perform(get(URL_MESSAGE_DETAIL.formatted("unknown-identifier"))
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isNotFound())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            apiClient.get()
+                     .uri(URL_MESSAGE_DETAIL.formatted("unknown-identifier"))
+                     .exchange()
+                     .expectStatus().isNotFound()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON);
         }
     }
 
@@ -336,28 +343,32 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     @DisplayName("GET (retrieve a message's transport steps)")
     class RetrieveTransportSteps {
         @Test
-        void should_return_200_with_the_transport_steps() throws Exception {
+        void should_return_200_with_the_transport_steps() {
             when(retrieveTransportStep.execute(any()))
                 .thenReturn(TransportStepFixtures.createTransportStepWithEvidenceMessage());
 
-            mockMvc.perform(get(URL_TRANSPORT_STEP.formatted(MESSAGE_ID))
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$.transportedMessageIdentifier").value(MESSAGE_ID));
+            apiClient.get()
+                     .uri(URL_TRANSPORT_STEP.formatted(MESSAGE_ID))
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageTransportStepDto.class)
+                     .value(step -> assertThat(step.transportedMessageIdentifier())
+                         .isEqualTo(MESSAGE_ID));
 
             verify(retrieveTransportStep).execute(MESSAGE_ID);
         }
 
         @Test
-        void should_return_404_when_the_message_is_not_found() throws Exception {
+        void should_return_404_when_the_message_is_not_found() {
             doThrow(ConnectorMessageTransportStepNotFoundException.class)
                 .when(retrieveTransportStep).execute(any());
 
-            mockMvc.perform(get(URL_TRANSPORT_STEP.formatted("unknown-identifier"))
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isNotFound())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+            apiClient.get()
+                     .uri(URL_TRANSPORT_STEP.formatted("unknown-identifier"))
+                     .exchange()
+                     .expectStatus().isNotFound()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON);
         }
     }
 
@@ -365,25 +376,17 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     @DisplayName("GET (message stats)")
     class MessageStats {
         @Test
-        void should_return_200_with_the_message_stats() throws Exception {
-            when(retrieveMessageStats.execute(any(), any()))
-                .thenReturn(MessageStatsTestFixtures.createStats());
+        void should_return_200_with_the_message_stats() {
+            var stats = MessageStatsTestFixtures.createStats();
+            when(retrieveMessageStats.execute(any(), any())).thenReturn(stats);
 
-            mockMvc.perform(get(URL_STATS).contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$.all.total").value(100))
-                   .andExpect(jsonPath("$.all.delivered").value(90))
-                   .andExpect(jsonPath("$.all.rejected").value(10))
-                   .andExpect(jsonPath("$.all.pending").value(0))
-                   .andExpect(jsonPath("$.outbound.total").value(80))
-                   .andExpect(jsonPath("$.outbound.delivered").value(75))
-                   .andExpect(jsonPath("$.outbound.rejected").value(5))
-                   .andExpect(jsonPath("$.outbound.pending").value(0))
-                   .andExpect(jsonPath("$.inbound.total").value(20))
-                   .andExpect(jsonPath("$.inbound.delivered").value(15))
-                   .andExpect(jsonPath("$.inbound.rejected").value(5))
-                   .andExpect(jsonPath("$.inbound.pending").value(0));
+            apiClient.get()
+                     .uri(URL_STATS)
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageStats.class)
+                     .isEqualTo(stats);
         }
     }
 
@@ -391,51 +394,18 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
     @DisplayName("GET (message report)")
     class MessageReport {
         @Test
-        void should_return_200_with_the_message_report() throws Exception {
-            when(retrieveMessageReport.execute(any(), any()))
-                .thenReturn(ConnectorMessageReportSummary.of(MessageReportTestFixtures.createReport()));
+        void should_return_200_with_the_message_report() {
+            var summary =
+                ConnectorMessageReportSummary.of(MessageReportTestFixtures.createReport());
+            when(retrieveMessageReport.execute(any(), any())).thenReturn(summary);
 
-            mockMvc.perform(get(URL_REPORT).contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(jsonPath("$.services").isArray())
-                   .andExpect(jsonPath("$.services").isNotEmpty())
-                   .andExpect(jsonPath("$.services[0]").value("EPO"))
-                   .andExpect(jsonPath("$.services[1]").value("FP"))
-                   .andExpect(jsonPath("$.parties").isArray())
-                   .andExpect(jsonPath("$.parties").isNotEmpty())
-                   .andExpect(jsonPath("$.parties[0]").value("RE"))
-                   .andExpect(jsonPath("$.months").isArray())
-                   .andExpect(jsonPath("$.months").isNotEmpty())
-                   .andExpect(jsonPath("$.months[0].year").value(2026))
-                   .andExpect(jsonPath("$.months[0].month").value(5))
-                   .andExpect(jsonPath("$.months[1].year").value(2026))
-                   .andExpect(jsonPath("$.months[1].month").value(6))
-                   .andExpect(jsonPath("$.years").isArray())
-                   .andExpect(jsonPath("$.years").isNotEmpty())
-                   .andExpect(jsonPath("$.years[0].year").value(2026))
-                   .andExpect(jsonPath("$.years[0].months").isArray())
-                   .andExpect(jsonPath("$.years[0].months").isNotEmpty())
-                   .andExpect(jsonPath("$.years[0].months[0].month").value(5))
-                   .andExpect(jsonPath("$.years[0].months[0].label").value("May"))
-                   .andExpect(jsonPath("$.years[0].months[0].totalInbound").value(1))
-                   .andExpect(jsonPath("$.years[0].months[0].totalOutbound").value(0))
-                   .andExpect(jsonPath("$.years[0].months[0].total").value(1))
-                   .andExpect(jsonPath("$.years[0].months[0].reports[0].party").value("RE"))
-                   .andExpect(jsonPath("$.years[0].months[0].reports[0].service").value("FP"))
-                   .andExpect(jsonPath("$.years[0].months[0].reports[0].inbound").value(1))
-                   .andExpect(jsonPath("$.years[0].months[0].reports[0].outbound").value(0))
-                   .andExpect(jsonPath("$.years[0].months[0].reports[0].total").value(1))
-                   .andExpect(jsonPath("$.years[0].months[1].month").value(6))
-                   .andExpect(jsonPath("$.years[0].months[1].label").value("June"))
-                   .andExpect(jsonPath("$.years[0].months[1].totalInbound").value(0))
-                   .andExpect(jsonPath("$.years[0].months[1].totalOutbound").value(1))
-                   .andExpect(jsonPath("$.years[0].months[1].total").value(1))
-                   .andExpect(jsonPath("$.years[0].months[1].reports[0].party").value("RE"))
-                   .andExpect(jsonPath("$.years[0].months[1].reports[0].service").value("EPO"))
-                   .andExpect(jsonPath("$.years[0].months[1].reports[0].inbound").value(0))
-                   .andExpect(jsonPath("$.years[0].months[1].reports[0].outbound").value(1))
-                   .andExpect(jsonPath("$.years[0].months[1].reports[0].total").value(1));
+            apiClient.get()
+                     .uri(URL_REPORT)
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                     .expectBody(ConnectorMessageReportSummary.class)
+                     .isEqualTo(summary);
         }
     }
 
@@ -445,7 +415,7 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
         @ParameterizedTest
         @EnumSource(ConnectorMessageReportExportFormat.class)
         void should_export_the_report_in_the_requested_format(
-            ConnectorMessageReportExportFormat format) throws Exception {
+            ConnectorMessageReportExportFormat format) {
             var exporter = exporterFor(format);
             var reportSummary =
                 ConnectorMessageReportSummary.of(MessageReportTestFixtures.createReport());
@@ -457,19 +427,20 @@ public class ConnectorMessageAdminControllerTest extends AbstractWebMvcTest {
             when(exporter.export(any())).thenReturn(exportedContent);
             when(exporter.getFormat()).thenReturn(format);
 
-            mockMvc.perform(get(URL_REPORT_EXPORT.formatted(format))
-                                .contentType(MediaType.APPLICATION_JSON))
-                   .andExpect(status().isOk())
-                   .andExpect(content().contentType(MediaType.valueOf(format.getContentType())))
-                   .andExpect(header().longValue(
-                       HttpHeaders.CONTENT_LENGTH,
-                       exportedContent.length
-                   ))
-                   .andExpect(header().string(
-                       HttpHeaders.CONTENT_DISPOSITION,
-                       "attachment; filename=connector-message-report." + format.getExtension()
-                   ))
-                   .andExpect(content().bytes(exportedContent));
+            apiClient.get()
+                     .uri(URL_REPORT_EXPORT.formatted(format))
+                     .exchange()
+                     .expectStatus().isOk()
+                     .expectHeader().contentType(MediaType.valueOf(format.getContentType()))
+                     .expectHeader().valueEquals(
+                         HttpHeaders.CONTENT_LENGTH,
+                         exportedContent.length
+                     )
+                     .expectHeader().valueEquals(
+                         HttpHeaders.CONTENT_DISPOSITION,
+                         "attachment; filename=connector-message-report." + format.getExtension()
+                     )
+                     .expectBody(byte[].class).isEqualTo(exportedContent);
 
             verify(reportExporterFactory).create(format);
             verify(exporter).export(reportSummary);

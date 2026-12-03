@@ -37,14 +37,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 @DisplayName("ConnectorProcessingModeAdminController")
@@ -60,10 +57,6 @@ public class ConnectorProcessingModeAdminControllerTest extends AbstractWebMvcTe
     private static final byte[] TRUSTSTORE_CONTENT =
         "binary-truststore-content".getBytes(StandardCharsets.UTF_8);
 
-    @Autowired
-    private MockMvc mockMvc;
-    @Autowired
-    private RestTestClient apiClient;
     @MockitoBean
     private ConnectorRegisterProcessingMode registerProcessingMode;
     @MockitoBean

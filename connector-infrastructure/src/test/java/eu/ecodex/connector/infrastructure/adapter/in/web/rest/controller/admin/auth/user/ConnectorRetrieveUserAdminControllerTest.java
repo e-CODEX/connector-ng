@@ -13,44 +13,16 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.ConnectorUserTestFixtures;
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorEditUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorListUsers;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRegisterUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRemoveUser;
-import eu.ecodex.connector.application.port.api.auth.user.ConnectorRetrieveUserByIdentifier;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorUserDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
-@WebMvcTest(ConnectorUserAdminController.class)
-class ConnectorRetrieveUserAdminControllerTest extends AbstractWebMvcTest {
-    private static final String URL = "/api/v1/admin/users";
-
-    @MockitoBean
-    private ConnectorRetrieveUserByIdentifier connectorRetrieveUserByIdentifier;
-    @MockitoBean
-    private ConnectorRegisterUser connectorRegisterUser;
-    @MockitoBean
-    private ConnectorEditUser connectorEditUser;
-    @MockitoBean
-    private ConnectorRemoveUser connectorRemoveUser;
-    @MockitoBean
-    private ConnectorListUsers connectorListUsers;
-
-    @Autowired
-    private RestTestClient apiClient;
-
+class ConnectorRetrieveUserAdminControllerTest extends AbstractConnectorUserAdminControllerTest {
     @Test
-    void getByIdentifier_should_return_user_found() {
+    void should_return_the_user_found() {
         // Given
         var identifier = "uuid";
         var connectorUser = ConnectorUserTestFixtures.createDefaultUser();
@@ -59,11 +31,11 @@ class ConnectorRetrieveUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         var response = apiClient.get()
-            .uri(URL + "/" + identifier)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(ConnectorUserDto.class);
+                                .uri(URL + "/" + identifier)
+                                .exchange()
+                                .expectStatus()
+                                .isOk()
+                                .returnResult(ConnectorUserDto.class);
 
         // Then
         var responseBody = response.getResponseBody();
@@ -77,7 +49,7 @@ class ConnectorRetrieveUserAdminControllerTest extends AbstractWebMvcTest {
     }
 
     @Test
-    void getByIdentifier_should_return_404_when_user_not_found() {
+    void should_return_404_when_the_user_is_not_found() {
         // Given
         var identifier = "uuid";
         when(connectorRetrieveUserByIdentifier.execute(any())).thenThrow(
@@ -85,18 +57,13 @@ class ConnectorRetrieveUserAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         apiClient.get()
-            .uri(URL + "/" + identifier)
-            .exchange()
-            .expectStatus()
-            .isNotFound();
+                 .uri(URL + "/" + identifier)
+                 .exchange()
+                 .expectStatus()
+                 .isNotFound();
 
         // Then
         verify(connectorRetrieveUserByIdentifier).execute(identifier);
         assertNoMoreInteractions();
-    }
-
-    private void assertNoMoreInteractions() {
-        verifyNoMoreInteractions(connectorEditUser, connectorListUsers, connectorRemoveUser,
-            connectorRegisterUser, connectorRetrieveUserByIdentifier);
     }
 }

@@ -14,9 +14,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.EvidenceTestFixtures;
 import eu.ecodex.connector.application.exception.evidence.ConnectorEvidenceNotFoundException;
@@ -25,11 +22,9 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.evidence.ConnectorEvidenceAdminController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ConnectorEvidenceAdminController.class)
 
@@ -41,29 +36,28 @@ public class ConnectorMessageEvidenceControllerTest extends AbstractWebMvcTest {
     @MockitoBean
     private ConnectorRetrieveEvidence downloadEvidence;
 
-    @Autowired
-    private MockMvc mockMvc;
-
     @Test
-    void should_return_200_with_the_evidence() throws Exception {
+    void should_return_200_with_the_evidence() {
         when(downloadEvidence.execute(any()))
             .thenReturn(EvidenceTestFixtures.createSubmissionAcceptanceEvidence());
 
-        mockMvc.perform(get(URL_DOWNLOAD.formatted(EVIDENCE_UUID))
-                            .contentType(MediaType.APPLICATION_JSON))
-               .andExpect(status().isOk())
-               .andExpect(content().contentType(MediaType.APPLICATION_XML));
+        apiClient.get()
+                 .uri(URL_DOWNLOAD.formatted(EVIDENCE_UUID))
+                 .exchange()
+                 .expectStatus().isOk()
+                 .expectHeader().contentType(MediaType.APPLICATION_XML);
 
         verify(downloadEvidence).execute(EVIDENCE_UUID);
     }
 
     @Test
-    void should_return_404_when_the_evidence_is_not_found() throws Exception {
+    void should_return_404_when_the_evidence_is_not_found() {
         doThrow(ConnectorEvidenceNotFoundException.class).when(downloadEvidence).execute(any());
 
-        mockMvc.perform(get(URL_DOWNLOAD.formatted("unknown-identifier"))
-                            .contentType(MediaType.APPLICATION_JSON))
-               .andExpect(status().isNotFound())
-               .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+        apiClient.get()
+                 .uri(URL_DOWNLOAD.formatted("unknown-identifier"))
+                 .exchange()
+                 .expectStatus().isNotFound()
+                 .expectHeader().contentType(MediaType.APPLICATION_JSON);
     }
 }

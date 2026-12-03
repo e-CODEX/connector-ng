@@ -28,12 +28,10 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorBusin
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @SuppressWarnings("checkstyle:MissingJavadocType")
 @DisplayName("ConnectorBusinessDomainAdminController")
@@ -46,9 +44,6 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
     @MockitoBean
     private ConnectorListBusinessDomain listBusinessDomain;
 
-    @Autowired
-    private RestTestClient apiClient;
-
     @Nested
     @DisplayName("POST (create a business domain)")
     class CreateBusinessDomain {
@@ -57,20 +52,20 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
             var body = JsonTestFixtures.readJson(
                 "json/business-domain/business-domain-creation-with-invalid-source.json");
             var response = apiClient.post()
-                .uri(URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .exchange()
-                .expectStatus().is4xxClientError()
-                .returnResult(ErrorResponse.class);
+                                    .uri(URL)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .body(body)
+                                    .exchange()
+                                    .expectStatus().is4xxClientError()
+                                    .returnResult(ErrorResponse.class);
 
             var responseBody = response.getResponseBody();
             assertThat(responseBody).isNotNull();
             assert responseBody != null;
             assertThat(responseBody.status()).isEqualTo(HttpStatus.BAD_REQUEST.value());
             assertThat(responseBody.message()).isNotNull()
-                .isEqualTo(
-                    "source must be one of [DATABASE, IMPLEMENTATION, ENVIRONMENT, APPLICATION]");
+                                              .isEqualTo(
+                                                  "source must be one of [DATABASE, IMPLEMENTATION, ENVIRONMENT, APPLICATION]");
         }
 
         @Test
@@ -81,12 +76,12 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
             var body = JsonTestFixtures.readJson(
                 "json/business-domain/business-domain.creation.json");
             var response = apiClient.post()
-                .uri(URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .exchange()
-                .expectStatus().isCreated()
-                .returnResult(ConnectorBusinessDomainDto.class);
+                                    .uri(URL)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .body(body)
+                                    .exchange()
+                                    .expectStatus().isCreated()
+                                    .returnResult(ConnectorBusinessDomainDto.class);
 
             var responseBody = response.getResponseBody();
 
@@ -107,12 +102,12 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
             var body = JsonTestFixtures.readJson(
                 "json/business-domain/business-domain.creation.json");
             var response = apiClient.post()
-                .uri(URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .exchange()
-                .expectStatus().is4xxClientError()
-                .returnResult(ErrorResponse.class);
+                                    .uri(URL)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .body(body)
+                                    .exchange()
+                                    .expectStatus().is4xxClientError()
+                                    .returnResult(ErrorResponse.class);
 
             var responseBody = response.getResponseBody();
 
@@ -124,11 +119,11 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
         @Test
         void should_return_400_when_the_request_body_is_invalid() {
             apiClient.post()
-                .uri(URL)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("{}")
-                .exchange()
-                .expectStatus().isBadRequest();
+                     .uri(URL)
+                     .contentType(MediaType.APPLICATION_JSON)
+                     .body("{}")
+                     .exchange()
+                     .expectStatus().isBadRequest();
         }
     }
 
@@ -138,9 +133,9 @@ public class ConnectorBusinessDomainAdminControllerTest extends AbstractWebMvcTe
         @Test
         void should_return_200_when_listing_the_business_domains() {
             apiClient.get()
-                .uri(URL)
-                .exchange()
-                .expectStatus().isOk();
+                     .uri(URL)
+                     .exchange()
+                     .expectStatus().isOk();
         }
     }
 }

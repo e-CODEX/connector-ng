@@ -21,11 +21,9 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.Abstrac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.user.ConnectorRoleDto;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 @WebMvcTest(ConnectorRoleAdminController.class)
 class ConnectorRoleAdminControllerTest extends AbstractWebMvcTest {
@@ -34,12 +32,8 @@ class ConnectorRoleAdminControllerTest extends AbstractWebMvcTest {
     @MockitoBean
     ConnectorListRole listRole;
 
-    @Autowired
-    private RestTestClient apiClient;
-
-
     @Test
-    void getAll_should_return_all_roles() {
+    void should_return_all_the_roles() {
         // Given
         var roleDto = ConnectorRoleDto.builder().name("new_role").build();
         var role = ConnectorRole.builder().name("new_role").build();
@@ -48,12 +42,12 @@ class ConnectorRoleAdminControllerTest extends AbstractWebMvcTest {
 
         // When
         var response = apiClient.get()
-            .uri(URL)
-            .exchange()
-            .expectStatus()
-            .isOk()
-            .returnResult(new ParameterizedTypeReference<List<ConnectorRoleDto>>() {
-            });
+                                .uri(URL)
+                                .exchange()
+                                .expectStatus()
+                                .isOk()
+                                .returnResult(new ParameterizedTypeReference<List<ConnectorRoleDto>>() {
+                                });
 
         // Then
         var responseBody = response.getResponseBody();
@@ -63,5 +57,4 @@ class ConnectorRoleAdminControllerTest extends AbstractWebMvcTest {
         verify(listRole).execute();
         verifyNoMoreInteractions(listRole);
     }
-
 }

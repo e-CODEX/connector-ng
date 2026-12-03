@@ -109,12 +109,11 @@ public class ConnectorBackendWebServiceControllerTest {
     @Mock
     private WebServiceContext webServiceContext;
 
-    private ConnectorSOAPMessageAttachmentHelpers attachmentHelpers;
     private DomibusConnectorBackendWebService backendWebService;
 
     @BeforeEach
     void setUp() {
-        attachmentHelpers = new ConnectorSOAPMessageAttachmentHelpers(
+        var attachmentHelpers = new ConnectorSOAPMessageAttachmentHelpers(
             new ConnectorTempFilesHelper(new ConnectorFileStorageProperties(uploadDirectory, null))
         );
 

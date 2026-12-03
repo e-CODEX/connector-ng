@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-insert into connector_messages (
+INSERT INTO connector_messages (
     id,
     identifier,
     backend_message_identifier,
@@ -24,7 +24,7 @@ insert into connector_messages (
     updated_at,
     business_domain_id
 )
-values
+VALUES
     (
         1,
         'fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu',
@@ -33,13 +33,13 @@ values
         'default_gateway',
         'BACKEND_TO_GATEWAY',
         'CREATED',
-        null,
-        null,
-        null,
-        null,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
         now(),
         now(),
-        1
+        (SELECT id FROM connector_business_domains WHERE identifier = 'default_business_domain')
     ),
     (
         2,
@@ -49,43 +49,43 @@ values
         'default_gateway',
         'GATEWAY_TO_BACKEND',
         'CREATED',
-        null,
-        null,
-        null,
-        null,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
         now(),
         now(),
-        1
+        (SELECT id FROM connector_business_domains WHERE identifier = 'default_business_domain')
     ),
     (
         3,
         '7a169fa8-1f0d-4a2c-aade-796b0b02fe58@connector.ecodex.eu',
-        null,
+        NULL,
         'backend_alice',
         'default_gateway',
         'GATEWAY_TO_BACKEND',
         'CREATED',
-        null,
-        null,
-        null,
-        null,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
         now(),
         now(),
-        1
+        (SELECT id FROM connector_business_domains WHERE identifier = 'default_business_domain')
     ),
     (
         4,
         '3fae4358-7cc9-4929-a17b-4432cbb8b9cc@connector.ecodex.eu',
-        null,
+        NULL,
         'backend_alice',
         'default_gateway',
         'GATEWAY_TO_BACKEND',
         'CREATED',
-        null,
-        null,
-        null,
-        null,
+        NULL,
+        NULL,
+        NULL,
+        NULL,
         now(),
         now(),
-        1
+        (SELECT id FROM connector_business_domains WHERE identifier = 'default_business_domain')
     );

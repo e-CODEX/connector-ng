@@ -26,5 +26,5 @@ VALUES (
            'connector-truststore.jks',
            '12345',
            'JKS',
-           1
+           (SELECT id FROM connector_processing_modes WHERE uuid = '4f10aed9-2e5f-4780-87f7-5fe1070d5ccf')
        );

@@ -16,12 +16,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.WithTransportStepsWithoutAttachments;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.GetMessageByIdRequest;
+import eu.ecodex.connector.fixture.WithTransportStepData;
 import eu.ecodex.connector.infrastructure.adapter.out.provider.ConnectorS3FileStorageProvider;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
 import jakarta.xml.ws.soap.SOAPFaultException;
@@ -51,7 +51,7 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
     }
 
     @Test
-    @WithTransportStepsWithoutAttachments
+    @WithTransportStepData
     void should_retrieve_pending_message_by_transport_step_identifier() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
                 ConnectorMessageTransportStep.class));
@@ -67,7 +67,7 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
     }
 
     @Test
-    @WithTransportStepsWithoutAttachments
+    @WithTransportStepData
     void should_fail_when_identifier_does_not_exist() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
                 ConnectorMessageTransportStep.class));
@@ -80,7 +80,7 @@ public class ConnectorGetPendingMessageIT extends AbstractSoapBackendServiceTest
     }
 
     @Test
-    @WithTransportStepsWithoutAttachments
+    @WithTransportStepData
     void should_fail_when_the_backend_link_partner_does_not_own_the_message() {
         when(registerMessageTransportStep.execute(any(), any())).thenReturn(mock(
             ConnectorMessageTransportStep.class));

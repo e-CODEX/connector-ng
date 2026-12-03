@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector;
 
+import eu.ecodex.connector.fixture.WithReferenceData;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -17,7 +18,8 @@ import java.lang.annotation.Target;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * Test annotation that loads the processing mode data (see {@link WithProcessingModeData}) with its truststore before a test.
+ * Test annotation that loads the processing mode data (see {@link WithReferenceData}) with its
+ * truststore before a test.
  *
  * <p>The fixture groups of this package are not meant to be combined with each other, as the
  * larger ones already include the smaller ones. Only {@link WithUsers} can be added to any of

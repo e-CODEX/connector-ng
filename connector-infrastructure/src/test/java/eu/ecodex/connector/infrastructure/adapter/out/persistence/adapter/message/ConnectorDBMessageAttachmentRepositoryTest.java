@@ -24,8 +24,8 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentSt
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
+import eu.ecodex.connector.fixture.WithMessageAndAttachmentData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAndAttachmentData;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.time.Duration;
 import java.time.Instant;

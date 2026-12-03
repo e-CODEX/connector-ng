@@ -14,10 +14,10 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithMessageEvidences;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.fixture.WithFullMessageData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDto;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -80,7 +80,7 @@ public class ConnectorListMessagesIT extends AbstractIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("messageFilters")
-    @WithMessageEvidences
+    @WithFullMessageData
     @WithUsers
     void should_list_connector_messages(
         String description,

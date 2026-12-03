@@ -23,9 +23,9 @@ import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeSer
 import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
+import eu.ecodex.connector.fixture.WithProcessingModeData;
+import eu.ecodex.connector.fixture.WithServiceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithProcessingModeData;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithServiceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.pmode.ConnectorProcessingModeEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.pmode.ConnectorProcessingModeServiceJpaRepository;
 import eu.ecodex.connector.pmode.ServiceTestFixtures;

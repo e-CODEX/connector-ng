@@ -20,10 +20,10 @@ import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAtta
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
+import eu.ecodex.connector.fixture.WithContentAndDocumentData;
+import eu.ecodex.connector.fixture.WithMessage;
+import eu.ecodex.connector.fixture.WithMessageAndSecondAttachmentData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithContentAndDocumentData;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessage;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithMessageAndSecondAttachmentData;
 import eu.ecodex.connector.message.ConnectorMessageDocumentTestFixtures;
 import eu.ecodex.connector.message.MessageContentTestFixtures;
 import java.util.function.Consumer;

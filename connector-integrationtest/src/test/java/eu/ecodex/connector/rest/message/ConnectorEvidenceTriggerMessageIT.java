@@ -13,10 +13,10 @@ package eu.ecodex.connector.rest.message;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithMessageEvidences;
-import eu.ecodex.connector.WithProcessingModeData;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
+import eu.ecodex.connector.fixture.WithFullMessageData;
+import eu.ecodex.connector.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.evidence.ConnectorEvidenceTriggerMessageRequest;
@@ -42,7 +42,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
     @DisplayName("POST (submit an evidence trigger message)")
     class SubmitEvidenceTrigger {
         @Test
-        @WithMessageEvidences
+        @WithFullMessageData
         void should_return_201_when_the_trigger_is_submitted() {
             apiClient.post()
                      .uri(URL)
@@ -59,7 +59,7 @@ public class ConnectorEvidenceTriggerMessageIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @WithProcessingModeData
+        @WithReferenceData
         void should_return_404_when_the_related_business_message_is_not_found() {
             apiClient.post()
                      .uri(URL)

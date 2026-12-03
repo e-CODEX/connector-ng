@@ -13,9 +13,9 @@ package eu.ecodex.connector.rest.admin.businessdomain;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithBusinessDomain;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.fixture.WithBusinessDomain;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorBusinessDomainDto;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

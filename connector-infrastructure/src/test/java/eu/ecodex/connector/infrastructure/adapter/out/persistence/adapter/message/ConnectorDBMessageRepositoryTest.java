@@ -23,9 +23,9 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
+import eu.ecodex.connector.fixture.WithFullMessageData;
+import eu.ecodex.connector.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithFullMessageData;
-import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.fixture.WithReferenceData;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message.ConnectorMessageJpaRepository;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.sql.Timestamp;
@@ -72,7 +72,7 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
         @Test
         @WithReferenceData
         @Sql({
-            "classpath:sql/attachment2.sql",
+            "classpath:sql/attachment-pending.sql",
         })
         void should_save_the_message_successfully() {
             var message = BusinessMessageTestFixtures.createOutboundMessage();

@@ -13,10 +13,10 @@ package eu.ecodex.connector.rest.admin.message;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
-import eu.ecodex.connector.WithMessageEvidences;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
+import eu.ecodex.connector.fixture.WithFullMessageData;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ import org.springframework.core.ParameterizedTypeReference;
 public class ConnectorRetrieveMessageIT extends AbstractIntegrationTest {
 
     @Test
-    @WithMessageEvidences
+    @WithFullMessageData
     @WithUsers
     void should_retrieve_connector_message() {
         var messageId = "fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu";

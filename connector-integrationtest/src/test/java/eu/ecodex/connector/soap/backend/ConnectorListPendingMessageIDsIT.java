@@ -12,10 +12,10 @@ package eu.ecodex.connector.soap.backend;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
-import eu.ecodex.connector.WithTransportStepsWithoutAttachments;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.EmptyRequestType;
+import eu.ecodex.connector.fixture.WithTransportStepData;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +36,7 @@ public class ConnectorListPendingMessageIDsIT extends AbstractSoapBackendService
     }
 
     @Test
-    @WithTransportStepsWithoutAttachments
+    @WithTransportStepData
     void should_retrieve_pending_message_identifiers() {
         var response = soapClient.listPendingMessageIds(new EmptyRequestType());
 

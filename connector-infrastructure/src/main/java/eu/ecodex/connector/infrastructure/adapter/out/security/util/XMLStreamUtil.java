@@ -21,8 +21,14 @@ import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.Marshaller;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.parsers.SAXParserFactory;
+import javax.xml.transform.sax.SAXSource;
 import lombok.extern.slf4j.Slf4j;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
 /**
@@ -33,6 +39,8 @@ import org.xml.sax.SAXParseException;
  */
 @Slf4j
 public class XMLStreamUtil {
+    private static final String DISALLOW_DOCTYPE =
+        "http://apache.org/xml/features/disallow-doctype-decl";
     private static final TokenJAXBObjectFactory FACTORY = new TokenJAXBObjectFactory();
 
     /**
@@ -64,17 +72,20 @@ public class XMLStreamUtil {
     /**
      * Unmarshals a {@link ConnectorToken} from an XML input stream.
      *
+     * <p>The stream is untrusted: it is parsed with a hardened parser that refuses any DOCTYPE and
+     * resolves no external entity.
+     *
      * @param xmlInputStream the XML stream to decode
      *
      * @return the decoded token
      *
-     * @throws JAXBException           if the stream cannot be unmarshalled
+     * @throws JAXBException           if the stream cannot be parsed or unmarshalled
      * @throws ConnectorTokenException if the root element is not a ConnectorToken
      */
     public static ConnectorToken decodeXMLStream(InputStream xmlInputStream) throws JAXBException {
         var unmarshaller = JAXBContextHolder.INSTANCE.createUnmarshaller();
 
-        var result = unmarshaller.unmarshal(xmlInputStream);
+        var result = unmarshaller.unmarshal(hardenedSource(xmlInputStream));
 
         if (!(result instanceof JAXBElement<?> element)
             || !(element.getValue() instanceof ConnectorToken token)) {
@@ -96,7 +107,8 @@ public class XMLStreamUtil {
     public static boolean isXmlFile(DSSDocument document) {
         try (var inputStream = document.openStream()) {
             var factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature(DISALLOW_DOCTYPE, true);
             var parser = factory.newDocumentBuilder();
             parser.parse(inputStream);
 
@@ -109,6 +121,24 @@ public class XMLStreamUtil {
                 document.getName(), e.getMessage(), e
             );
             return false;
+        }
+    }
+
+    private static SAXSource hardenedSource(InputStream xmlInputStream) throws JAXBException {
+        try {
+            var factory = SAXParserFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setXIncludeAware(false);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature(DISALLOW_DOCTYPE, true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+
+            return new SAXSource(
+                factory.newSAXParser().getXMLReader(), new InputSource(xmlInputStream)
+            );
+        } catch (ParserConfigurationException | SAXException e) {
+            throw new JAXBException("The XML parser could not be hardened", e);
         }
     }
 

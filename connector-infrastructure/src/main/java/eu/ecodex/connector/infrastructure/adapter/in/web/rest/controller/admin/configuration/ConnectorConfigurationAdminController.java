@@ -75,9 +75,7 @@ public class ConnectorConfigurationAdminController implements ConnectorConfigura
 
     @Override
     public ConnectorBusinessDomainPropertiesDto listBusinessDomains() {
-        return ConnectorBusinessDomainPropertiesDto.builder()
-                                                   .defaults(businessDomainProperties.getDefaults())
-                                                   .build();
+        return ConnectorBusinessDomainPropertiesDto.from(businessDomainProperties);
     }
 
     @Override
@@ -126,10 +124,7 @@ public class ConnectorConfigurationAdminController implements ConnectorConfigura
 
     @Override
     public ConnectorEvidencesPropertiesDto listEvidences() {
-        return ConnectorEvidencesPropertiesDto.builder()
-                                              .signature(evidencesProperties.getSignature())
-                                              .issuer(evidencesProperties.getIssuer())
-                                              .build();
+        return ConnectorEvidencesPropertiesDto.from(evidencesProperties);
     }
 
     @Override

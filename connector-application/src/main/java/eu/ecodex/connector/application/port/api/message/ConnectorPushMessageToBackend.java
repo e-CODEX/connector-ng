@@ -8,18 +8,10 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.domain.model.message;
-
-import lombok.Builder;
+package eu.ecodex.connector.application.port.api.message;
 
 /**
- * Backend should implement this to reply to the message delivery pushed by the connector
+ * Connector pushes message to backend for delivery in push mode.
  */
-@Builder
-public record ConnectorAckMessageDelivery(
-    boolean result,
-    String resultMessage,
-    String messageIdentifier,
-    String backendIdentifier
-) {
+public interface ConnectorPushMessageToBackend {
 }

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.application.port.spi;
 
-import eu.ecodex.connector.domain.model.message.ConnectorAckMessageDelivery;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
+import eu.ecodex.connector.domain.model.message.ConnectorMessageDeliveryAcknowledgement;
 
 /**
  * Provide a client that deliver a message to the member state backend when connector is configured
@@ -21,11 +21,11 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessage;
  * marked as delivered. Any failure is reported as failed
  * {@link eu.ecodex.connector.application.exception.message.ConnectorBackendDeliveryException}.
  */
-public interface ConnectorDeliverMessageToBackend {
+public interface ConnectorPushMessageToBackendProvider {
     /**
      * Pushes the given message to the backend and waits for its acknowledgment.
      *
      * @param message the message to deliver
      */
-    ConnectorAckMessageDelivery execute(ConnectorMessage message);
+    ConnectorMessageDeliveryAcknowledgement execute(ConnectorMessage message);
 }

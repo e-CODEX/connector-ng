@@ -8,10 +8,18 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.restapi.dto;
+package eu.ecodex.connector.domain.model.message;
+
+import lombok.Builder;
 
 /**
- * Input connector should implement in order to process Backend reply after ack
+ * Backend should implement this to reply to the message delivery pushed by the connector.
  */
-public record ConnectorDeliveryReply() {
+@Builder
+public record ConnectorMessageDeliveryAcknowledgement(
+    boolean result,
+    String resultMessage,
+    String messageIdentifier,
+    String backendIdentifier
+) {
 }

@@ -34,5 +34,6 @@ dependencies {
     implementation(libs.spring.doc)
     // other
     implementation(libs.lombok)
+    annotationProcessor(libs.lombok)
 }
 

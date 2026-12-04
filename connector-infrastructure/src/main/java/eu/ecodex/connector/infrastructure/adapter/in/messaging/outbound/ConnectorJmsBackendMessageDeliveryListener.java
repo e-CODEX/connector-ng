@@ -13,7 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.messaging.outbound;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
-import eu.ecodex.connector.application.port.spi.ConnectorDeliverMessageToBackend;
+import eu.ecodex.connector.application.port.spi.ConnectorPushMessageToBackendProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -57,7 +57,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
     private final ConnectorLinkPartnerProvider linkPartnerProvider;
     private final LegacyMessageHelper legacyMessageHelper;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
-    private final ConnectorDeliverMessageToBackend backendDeliveryRestClient;
+    private final ConnectorPushMessageToBackendProvider backendDeliveryRestClient;
 
     @Value("${connector.message-processing.auto-trigger-delivery-evidences:false}")
     private boolean autoTriggerDeliveryEvidences;
@@ -90,7 +90,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
         ConnectorLinkPartnerProvider linkPartnerProvider,
         LegacyMessageHelper legacyMessageHelper,
         ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver,
-        ConnectorDeliverMessageToBackend backendDeliveryRestClient) {
+        ConnectorPushMessageToBackendProvider backendDeliveryRestClient) {
         this.registerMessageTransportStep = registerMessageTransportStep;
         this.transportStepRepository = transportStepRepository;
         this.messageRepository = messageRepository;

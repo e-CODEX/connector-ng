@@ -138,7 +138,8 @@ public class WebSecurityConfiguration {
                 "/api/v1/processing-modes/{identifier}/parties",
                 "/api/v1/link-partners",
                 "/api/v1/transport-steps/pending",
-                "/api/v1/transport-steps/{identifier}/acknowledge"
+                "/api/v1/transport-steps/{identifier}/acknowledge",
+                "/api/v1/messages/delivery"
             )
             .csrf(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)

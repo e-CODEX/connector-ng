@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.restapi.controller;
 
-import eu.ecodex.connector.domain.model.message.ConnectorAckMessageDelivery;
-import eu.ecodex.connector.restapi.dto.ConnectorDeliveryReply;
+import eu.ecodex.connector.restapi.dto.ConnectorMessageDeliveryAcknowledgmentDto;
+import eu.ecodex.connector.restapi.dto.ConnectorMessageDeliveryReply;
 import eu.ecodex.connector.restapi.dto.ConnectorMessageDeliveryRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -43,11 +43,11 @@ public interface BackendDeliveryApi {
     @ApiResponse(responseCode = "400", description = "Bad Request")
     @ApiResponse(responseCode = "401", description = "Unauthorized")
     @PostMapping("/delivery")
-    ResponseEntity<ConnectorAckMessageDelivery> acknowledgeDelivery(
+    ResponseEntity<ConnectorMessageDeliveryAcknowledgmentDto> acknowledgeDelivery(
         @RequestHeader("X-API-Key") String apiKey,
         @Valid @RequestBody ConnectorMessageDeliveryRequest request);
 
     @Operation(summary = "Notify of processing result")
     @PostMapping(value = "/delivery/reply")
-    ResponseEntity<Void> replyDelivery(@Valid @RequestBody ConnectorDeliveryReply reply);
+    ResponseEntity<Void> replyDelivery(@Valid @RequestBody ConnectorMessageDeliveryReply reply);
 }

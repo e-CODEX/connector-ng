@@ -12,12 +12,14 @@ package eu.ecodex.connector.infrastructure.adapter.out.rest;
 
 import eu.ecodex.connector.application.exception.linkpartner.ConnectorLinkPartnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorBackendDeliveryException;
-import eu.ecodex.connector.application.port.spi.ConnectorDeliverMessageToBackend;
+import eu.ecodex.connector.application.port.spi.ConnectorPushMessageToBackendProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
-import eu.ecodex.connector.domain.model.message.ConnectorAckMessageDelivery;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
+import eu.ecodex.connector.domain.model.message.ConnectorMessageDeliveryAcknowledgement;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorApiKeyAuthenticationFilter;
+import eu.ecodex.connector.restapi.dto.ConnectorMessageDeliveryAcknowledgmentDto;
+import eu.ecodex.connector.restapi.dto.ConnectorMessageDeliveryRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -30,7 +32,7 @@ import org.springframework.web.client.RestClientException;
 @Slf4j
 @Component
 public class ConnectorBackendDeliveryRestClient implements
-    ConnectorDeliverMessageToBackend {
+    ConnectorPushMessageToBackendProvider {
     private static final String DELIVERY_URI = "/api/v1/messages/delivery";
     private final ConnectorLinkPartnerProvider linkPartnerProvider;
     private final RestClient restClient;
@@ -43,7 +45,7 @@ public class ConnectorBackendDeliveryRestClient implements
     }
 
     @Override
-    public ConnectorAckMessageDelivery execute(ConnectorMessage message) {
+    public ConnectorMessageDeliveryAcknowledgement execute(ConnectorMessage message) {
         try {
             var linkPartnerName = new ConnectorLinkPartnerName(message.linkPartnerName());
             var partner = linkPartnerProvider.findByName(linkPartnerName);
@@ -62,14 +64,33 @@ public class ConnectorBackendDeliveryRestClient implements
 
             log.debug("Pushing message {} to {}", message.identifier(), deliveryEndpoint);
 
-            return restClient.post()
+            var request = ConnectorMessageDeliveryRequest.builder()
+                .identifier(message.identifier())
+                .backendMessageIdentifier(message.backendMessageIdentifier())
+                .backendName(message.backendName())
+                .businessDomainIdentifier(
+                    message.businessDomainIdentifier().messageLaneIdentifier())
+                .direction(message.direction())
+                .as4Properties(message.as4Properties())
+                .transportedEvidences(message.transportedEvidences())
+                .build();
+
+            var deliveryReply = restClient.post()
                 .uri(deliveryEndpoint)
                 //.header("Idempotency-Key", message.backendMessageIdentifier())
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(ConnectorApiKeyAuthenticationFilter.HEADER, apiKey)
-                .body(message)
+                .body(request)
                 .retrieve()
-                .body(ConnectorAckMessageDelivery.class);
+                .body(ConnectorMessageDeliveryAcknowledgmentDto.class);
+
+            assert deliveryReply != null;
+            return ConnectorMessageDeliveryAcknowledgement.builder()
+                .result(deliveryReply.result())
+                .backendIdentifier(deliveryReply.backendIdentifier())
+                .messageIdentifier(deliveryReply.messageIdentifier())
+                .resultMessage(deliveryReply.resultMessage())
+                .build();
 
         } catch (RestClientException | ConnectorLinkPartnerException ex) {
             throw new ConnectorBackendDeliveryException("Backend is unreachable.", ex.getCause());

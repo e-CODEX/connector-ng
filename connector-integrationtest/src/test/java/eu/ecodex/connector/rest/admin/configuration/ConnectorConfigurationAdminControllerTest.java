@@ -23,11 +23,72 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.ConnectorMessageRoutingPropertiesDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.ConnectorQueuePropertiesDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration.container.ConnectorContainerPropertiesDto;
+import eu.ecodex.connector.infrastructure.config.property.businessdocument.ConnectorBusinessDocumentProperties;
+import eu.ecodex.connector.infrastructure.config.property.businessdomain.ConnectorBusinessDomainProperties;
+import eu.ecodex.connector.infrastructure.config.property.businessdomain.DefaultBusinessDomainProperties;
+import eu.ecodex.connector.infrastructure.config.property.common.KeystoreProperties;
+import eu.ecodex.connector.infrastructure.config.property.common.PrivateKeyProperties;
+import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
+import eu.ecodex.connector.infrastructure.config.property.evidence.ConnectorEvidencesProperties;
+import eu.ecodex.connector.infrastructure.config.property.link.ConnectorLinkProperties;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 
 public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrationTest {
     private static final String BASE_URL = "/api/v1/admin/configurations";
+
+    @Autowired
+    private ConnectorBusinessDomainProperties businessDomainProperties;
+    @Autowired
+    private ConnectorContainerProperties containerProperties;
+    @Autowired
+    private ConnectorEvidencesProperties evidencesProperties;
+    @Autowired
+    private ConnectorBusinessDocumentProperties businessDocumentProperties;
+    @Autowired
+    private ConnectorLinkProperties linkProperties;
+
+    /**
+     * Collects the passwords the connector is configured with, so that the tests can check that
+     * the API never sends them.
+     */
+    private List<String> configuredPasswords() {
+        var passwords = new ArrayList<String>();
+        businessDomainProperties.getDefaults().stream()
+                                .map(DefaultBusinessDomainProperties::getPmode)
+                                .filter(Objects::nonNull)
+                                .forEach(pmode -> passwords.add(pmode.getTruststorePassword()));
+        passwords.add(password(containerProperties.getSignature().getKeystore()));
+        passwords.add(passwordOf(containerProperties.getSignature().getPrivateKey()));
+        passwords.add(password(evidencesProperties.getSignature().getKeystore()));
+        passwords.add(passwordOf(evidencesProperties.getSignature().getPrivateKey()));
+        var validation = businessDocumentProperties.getSignature().getValidation();
+        passwords.add(password(validation.getTruststore()));
+        passwords.add(password(validation.getIgnoreStore()));
+        linkProperties.getBackend().forEach(backend -> {
+            var endpoint = backend.getLinkConfig().getProperties().getEndpoint();
+            passwords.add(password(endpoint.getKeystore()));
+            passwords.add(passwordOf(endpoint.getPrivateKey()));
+            passwords.add(password(endpoint.getTruststore()));
+        });
+
+        return passwords.stream().filter(StringUtils::isNotBlank).distinct().toList();
+    }
+
+    private static String password(KeystoreProperties keystore) {
+        return keystore == null ? null : keystore.getPassword();
+    }
+
+    private static String passwordOf(PrivateKeyProperties privateKey) {
+        return privateKey == null ? null : privateKey.getPassword();
+    }
 
     @Test
     @WithUsers
@@ -122,6 +183,80 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractIntegrati
                      assertThat(result.signature()).isNotNull();
                      assertThat(result.issuer()).isNotNull();
                  });
+    }
+
+    @Test
+    @WithUsers
+    void should_return_the_keystore_and_the_alias_of_the_evidence_signature() {
+        var signature = evidencesProperties.getSignature();
+
+        apiClient.get()
+                 .uri(BASE_URL + "/evidence")
+                 .headers(asAdmin())
+                 .exchange()
+                 .expectStatus().isOk()
+                 .expectBody(ConnectorEvidencesPropertiesDto.class)
+                 .value(result -> {
+                     assertThat(result).isNotNull();
+                     assert result != null;
+                     assertThat(result.signature().keystore().path())
+                         .isEqualTo(signature.getKeystore().getPath());
+                     assertThat(result.signature().keystore().type())
+                         .isEqualTo(signature.getKeystore().getType());
+                     assertThat(result.signature().privateKey().alias())
+                         .isEqualTo(signature.getPrivateKey().getAlias());
+                 });
+    }
+
+    @Test
+    @WithUsers
+    void should_return_the_files_of_the_default_business_domains() {
+        var configured = businessDomainProperties.getDefaults().getFirst();
+
+        apiClient.get()
+                 .uri(BASE_URL + "/business-domains")
+                 .headers(asAdmin())
+                 .exchange()
+                 .expectStatus().isOk()
+                 .expectBody(ConnectorBusinessDomainPropertiesDto.class)
+                 .value(result -> {
+                     assertThat(result).isNotNull();
+                     assert result != null;
+                     var first = result.defaults().getFirst();
+                     assertThat(first.identifier()).isEqualTo(configured.getIdentifier());
+                     assertThat(first.enabled()).isEqualTo(configured.isEnabled());
+                     if (configured.getPmode() == null) {
+                         assertThat(first.pmode()).isNull();
+                     } else {
+                         assertThat(first.pmode().file())
+                             .isEqualTo(configured.getPmode().getFile());
+                         assertThat(first.pmode().truststore())
+                             .isEqualTo(configured.getPmode().getTruststore());
+                     }
+                 });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "/business-domains", "/container", "/queues", "/message-processing", "/evidence",
+        "/business-document", "/routing", "/backend-link-partners"
+    })
+    @WithUsers
+    void should_never_return_a_configured_password(String path) {
+        var passwords = configuredPasswords();
+        assertThat(passwords).isNotEmpty();
+
+        var body = apiClient.get()
+                            .uri(BASE_URL + path)
+                            .headers(asAdmin())
+                            .exchange()
+                            .expectStatus().isOk()
+                            .expectBody(String.class)
+                            .returnResult()
+                            .getResponseBody();
+
+        assertThat(body).isNotBlank().doesNotContainIgnoringCase("password");
+        passwords.forEach(password -> assertThat(body).doesNotContain(password));
     }
 
     @Test

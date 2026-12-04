@@ -461,11 +461,9 @@ class ConnectorRemEvidenceBuilderXmlTest {
                 document.capture(), any(), eq(DigestAlgorithm.SHA256),
                 any()
             );
-            assertThat(new String(
-                document.getValue().openStream().readAllBytes(),
-                StandardCharsets.UTF_8
-            ))
-                .contains("<SubmissionAcceptanceRejection");
+            var signedXml = document.getValue().openStream().readAllBytes();
+            assertThat(xpath(signedXml, "local-name(/*)"))
+                .isEqualTo("SubmissionAcceptanceRejection");
         }
 
         @Test

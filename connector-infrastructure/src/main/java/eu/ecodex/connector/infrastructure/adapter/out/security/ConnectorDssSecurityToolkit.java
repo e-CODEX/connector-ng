@@ -18,6 +18,7 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentSt
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerBuilder;
+import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileDefinitions;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerValidator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
@@ -135,8 +136,8 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         var attachment = ConnectorMessageAttachment
             .builder()
             .identifier(String.format("message-%s-asics", messageIdentifier))
-            .name("container-signed-xades-baseline-b.scs")
-            .contentType("application/vnd.etsi.asic-s+zip")
+            .name(ConnectorContainerFileDefinitions.ASICS_ATTACHMENT_NAME)
+            .contentType(ConnectorContainerFileDefinitions.ASICS_CONTENT_TYPE)
             .size(DSSDocumentUtil.size(container.asicDocument()))
             .description(String.format("ASIC-S container for message: %s", messageIdentifier))
             .storage(ConnectorAttachmentStorage.S3_BUCKET)
@@ -157,7 +158,7 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         var attachment = ConnectorMessageAttachment
             .builder()
             .identifier(String.format("message-%s-trustok-token.xml", messageIdentifier))
-            .name("Token.xml")
+            .name(ConnectorContainerFileDefinitions.XML_TOKEN_ATTACHMENT_NAME)
             .contentType(MediaType.APPLICATION_XML_VALUE)
             .size(DSSDocumentUtil.size(container.tokenXML()))
             .description(String.format("XML TrustOK Token for message: %s", messageIdentifier))

@@ -412,7 +412,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                 ));
 
             verify(attachmentRepository).attachToMessage(
-                argThat(id -> id.contains(ConnectorContainerValidator.LEGACY_PDF_TOKEN_NAME)),
+                argThat(id -> id.contains(ConnectorContainerFileDefinitions.PDF_TOKEN_ATTACHMENT_NAME)),
                 eq(MESSAGE_ID)
             );
         }

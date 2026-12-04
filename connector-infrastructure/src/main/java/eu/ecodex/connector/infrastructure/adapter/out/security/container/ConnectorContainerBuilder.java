@@ -170,7 +170,7 @@ public class ConnectorContainerBuilder {
             if (detachedSignature != null) {
                 var sigName = detachedSignature.name() != null
                     ? detachedSignature.name()
-                    : "detachedSignature";
+                    : ConnectorContainerFileDefinitions.DEFAULT_DETACHED_SIGNATURE_NAME;
                 var signature = this.fileStorageProvider.findByIdentifier(
                     detachedSignature.identifier()
                 );
@@ -192,7 +192,7 @@ public class ConnectorContainerBuilder {
             );
             dssBusinessDocument = new InMemoryDocument(
                 requireContent(xmlContent, businessContent.xmlContent()),
-                "mainDocument.xml",
+                ConnectorContainerFileDefinitions.XML_MAIN_DOCUMENT_NAME,
                 MimeTypeEnum.XML
             );
         }
@@ -244,7 +244,11 @@ public class ConnectorContainerBuilder {
 
             // Put the main document
             var documentName = checkEntryName(
-                resolveDocumentName(businessContent.getDocument(), "businessdocument"), entryNames
+                resolveDocumentName(
+                    businessContent.getDocument(),
+                    ConnectorContainerFileDefinitions.DEFAULT_BUSINESS_DOCUMENT_NAME
+                ),
+                entryNames
             );
             writeZipEntry(zipOutputStream, documentName, businessContent.getDocument());
 
@@ -253,7 +257,7 @@ public class ConnectorContainerBuilder {
                 var signatureName = checkEntryName(
                     resolveDocumentName(
                         businessContent.getDetachedSignature(),
-                        "detachedsignature"
+                        ConnectorContainerFileDefinitions.DEFAULT_DETACHED_SIGNATURE_NAME
                     ),
                     entryNames
                 );

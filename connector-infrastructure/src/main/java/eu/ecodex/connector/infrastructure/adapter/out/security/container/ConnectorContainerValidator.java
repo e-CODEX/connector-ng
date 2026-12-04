@@ -57,8 +57,6 @@ import org.springframework.util.StringUtils;
 @Slf4j
 @Component
 public class ConnectorContainerValidator {
-    public static final String LEGACY_PDF_TOKEN_NAME = "Token.pdf";
-
     private final List<ConnectorMessageContainerChecker> checkers;
     private final ConnectorContainerDocumentSignatureChecker signatureChecker;
     private final ConnectorMessageBusinessContentRepository businessContentRepository;
@@ -356,7 +354,7 @@ public class ConnectorContainerValidator {
         throws IOException {
         return persistAttachment(
             newAttachmentMetadata(
-                LEGACY_PDF_TOKEN_NAME,
+                ConnectorContainerFileDefinitions.PDF_TOKEN_ATTACHMENT_NAME,
                 MediaType.APPLICATION_PDF_VALUE,
                 "PDF Trust OK Token",
                 ConnectorAttachmentType.PDF_TOKEN,

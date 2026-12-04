@@ -14,7 +14,6 @@ import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
-import java.io.EOFException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,10 +48,8 @@ public class ZipStreamUtil {
              var data = new DataInputStream(buffered)
         ) {
             return data.readInt() == 0x504B0304;
-        } catch (EOFException e) {
-            // Document is shorter than 4 bytes — cannot be a ZIP
-            return false;
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
+            // an unreadable document, or one shorter than 4 bytes (EOFException), is not a ZIP
             return false;
         }
     }

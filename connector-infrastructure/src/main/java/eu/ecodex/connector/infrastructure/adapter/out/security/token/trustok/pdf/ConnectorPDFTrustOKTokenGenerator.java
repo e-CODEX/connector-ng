@@ -113,7 +113,7 @@ public class ConnectorPDFTrustOKTokenGenerator implements ConnectorTrustOKTokenG
             return sign(trustOkToken);
         } catch (ConnectorTrustOKTokenException e) {
             throw e;
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             throw new ConnectorTrustOKTokenException("Failed to generate TrustOK token PDF", e);
         }
     }

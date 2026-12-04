@@ -25,6 +25,7 @@ import com.itextpdf.layout.properties.UnitValue;
 import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorTrustOKTokenException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.pdf.PDFDocumentFonts;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.pdf.TitleStyle;
+import java.io.IOException;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
@@ -102,7 +103,7 @@ public abstract class ConnectorPDFTrustOKSummarySupport {
         try {
             var resource = new ClassPathResource(path);
             return new Image(ImageDataFactory.create(resource.getURL()));
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             throw new ConnectorTrustOKTokenException(
                 "Failed to load image from classpath: " + path, e
             );

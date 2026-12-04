@@ -250,23 +250,24 @@ public class ConnectorContainerValidator {
         var businessDocumentName = token.getDocument().getFilename();
         var detachedSignatureName = token.getDocument().getSignatureFilename();
 
-        var asicsContents = ZipStreamUtil.extract(asicsDocument, zipLimits);
-        var businessContent = new ConnectorContainerBusinessContent();
-        DSSDocument pdfTrustOKToken = null;
+        var signedContent = ZipStreamUtil
+            .extract(asicsDocument, zipLimits)
+            .stream()
+            .peek(entry -> log.debug("ASiC-S entry: {}", entry.getName()))
+            .filter(entry -> ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF
+                .equalsIgnoreCase(entry.getName()))
+            .findFirst()
+            .orElseThrow(() -> new ConnectorInvalidContainerException(
+                "ASiC-S container does not contain the signed content ["
+                    + ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF + "]"));
 
-        for (var asicsContent : asicsContents) {
-            log.debug("ASiC-S entry: {}", asicsContent.getName());
-            if (!ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF
-                .equalsIgnoreCase(asicsContent.getName())) {
-                continue;
-            }
-            pdfTrustOKToken = classifyZipEntries(
-                ZipStreamUtil.extract(asicsContent, zipLimits),
-                businessContent,
-                businessDocumentName,
-                detachedSignatureName
-            );
-        }
+        var businessContent = new ConnectorContainerBusinessContent();
+        var pdfTrustOKToken = classifyZipEntries(
+            ZipStreamUtil.extract(signedContent, zipLimits),
+            businessContent,
+            businessDocumentName,
+            detachedSignatureName
+        );
 
         if (pdfTrustOKToken == null) {
             throw new ConnectorInvalidContainerException(

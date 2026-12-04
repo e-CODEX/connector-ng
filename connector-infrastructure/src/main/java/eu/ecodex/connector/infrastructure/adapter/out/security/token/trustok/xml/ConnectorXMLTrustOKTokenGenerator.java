@@ -20,6 +20,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.util.XMLStreamUti
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
+import jakarta.xml.bind.JAXBException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import lombok.NonNull;
@@ -81,7 +82,7 @@ public class ConnectorXMLTrustOKTokenGenerator implements ConnectorTrustOKTokenG
             return sign(xmlToken);
         } catch (ConnectorTrustOKTokenException e) {
             throw e;
-        } catch (Exception e) {
+        } catch (JAXBException | RuntimeException e) {
             throw new ConnectorTrustOKTokenException("Failed to generate XML TrustOK token", e);
         }
     }
@@ -90,12 +91,13 @@ public class ConnectorXMLTrustOKTokenGenerator implements ConnectorTrustOKTokenG
      * Encodes the token to XML bytes, optionally injecting the simple validation report in place of
      * the placeholder OriginalValidationReport element.
      */
-    private byte[] encodeToXMLBytes(@NonNull final ConnectorToken token) throws Exception {
+    private byte[] encodeToXMLBytes(@NonNull final ConnectorToken token)
+        throws JAXBException {
         ByteArrayOutputStream outputStream;
 
         try {
             outputStream = XMLStreamUtil.encodeXMLStream(token);
-        } catch (Exception e) {
+        } catch (JAXBException e) {
             log.error("Failed to marshal token to XML", e);
             throw e;
         }

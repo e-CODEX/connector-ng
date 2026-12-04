@@ -42,6 +42,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.C
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorTokenDocument;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.XMLStreamUtil;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
@@ -49,10 +50,13 @@ import eu.ecodex.connector.message.MessageContentTestFixtures;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import jakarta.xml.bind.JAXBException;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -653,6 +657,59 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
             )
                 .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasMessage("ASiC-S container is empty");
+        }
+    }
+
+    @Nested
+    @DisplayName("container extraction")
+    class ContainerExtraction {
+        private byte[] zip(String entryName) throws IOException {
+            var output = new ByteArrayOutputStream();
+            try (var zip = new ZipOutputStream(output)) {
+                zip.putNextEntry(new ZipEntry(entryName));
+                zip.write(new byte[] {1});
+                zip.closeEntry();
+            }
+            return output.toByteArray();
+        }
+
+        private byte[] tokenXml() throws Exception {
+            var document = new ConnectorTokenDocument();
+            document.setFilename("business.pdf");
+            var token = new ConnectorToken();
+            token.setDocument(document);
+
+            return XMLStreamUtil.encodeXMLStream(token).toByteArray();
+        }
+
+        @Test
+        void should_refuse_a_container_without_the_signed_content() throws Exception {
+            assertThatThrownBy(() -> validator.buildContainer(zip("other.bin"), tokenXml()))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("does not contain the signed content");
+        }
+
+        @Test
+        void should_refuse_a_signed_content_without_the_pdf_trust_token() throws Exception {
+            var inner = zip("business.pdf");
+            var outer = new ByteArrayOutputStream();
+            try (var zip = new ZipOutputStream(outer)) {
+                zip.putNextEntry(
+                    new ZipEntry(ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF));
+                zip.write(inner);
+                zip.closeEntry();
+            }
+
+            assertThatThrownBy(() -> validator.buildContainer(outer.toByteArray(), tokenXml()))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("does not contain a PDF trust OK token");
+        }
+
+        @Test
+        void should_refuse_a_token_which_is_not_xml() {
+            assertThatThrownBy(() -> validator.buildContainer(zip("a.bin"), new byte[] {1, 2}))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("not a valid XML token");
         }
     }
 

@@ -171,22 +171,27 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
     }
 
     /**
-     * Saves an attachment by: persisting metadata, writing to a temp file, uploading to storage,
-     * then deleting the temp file. Temp file is always cleaned up, even on failure.
+     * Saves an attachment by: writing it to a temp file, uploading it to storage, deleting the temp
+     * file, then persisting its metadata and linking it to the message. Temp file is always
+     * cleaned up, even on failure.
+     *
+     * <p>The content is uploaded first, as the container validator does: a failed upload leaves no
+     * metadata without content behind, which would collide with the fixed identifier of the
+     * attachment when the message is processed again.
      */
     private void saveAttachmentFile(
         ConnectorMessageAttachment attachment,
         String messageIdentifier,
         SaveOperation saveOperation,
         String description) throws IOException {
-        var savedAttachment = attachmentRepository.save(attachment);
-        attachmentRepository.attachToMessage(savedAttachment.identifier(), messageIdentifier);
-
-        var tempPath = tempFilesHelper.create("connector", savedAttachment.identifier());
+        var tempPath = tempFilesHelper.create("connector", attachment.identifier());
         try {
             saveOperation.save(tempPath);
-            fileStorageProvider.save(savedAttachment, tempPath);
+            fileStorageProvider.save(attachment, tempPath);
             Files.delete(tempPath);
+
+            var savedAttachment = attachmentRepository.save(attachment);
+            attachmentRepository.attachToMessage(savedAttachment.identifier(), messageIdentifier);
         } catch (Exception e) {
             Files.deleteIfExists(tempPath);
             log.error("Failed to save {} for message [{}]", description, messageIdentifier, e);

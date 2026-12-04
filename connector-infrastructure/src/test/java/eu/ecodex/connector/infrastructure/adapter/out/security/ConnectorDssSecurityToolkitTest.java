@@ -208,6 +208,31 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
         }
 
         @Test
+        void should_not_persist_the_container_when_its_upload_fails() throws IOException {
+            doThrow(new IllegalStateException("storage down"))
+                .when(fileStorageProvider).save(any(), (Path) any());
+            when(fileStorageProvider.findByIdentifier(any()))
+                .thenReturn(FileTestFixtures.readAsBytes("raw/document/NonSigned.pdf"));
+            when(tempFilesHelper.create(anyString(), anyString()))
+                .thenAnswer(invocation -> Files.createTempFile("connector", ".tmp"));
+
+            givenStoredMessage();
+            var message = createMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
+
+            assertThatThrownBy(() -> securityToolkit.buildContainer(message))
+                .isInstanceOf(ConnectorContainerException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
+
+            var attachments = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM connector_message_attachments", Integer.class
+            );
+            assertThat(attachments).isZero();
+        }
+
+        @Test
         void should_fail_when_message_is_null() {
             assertThatThrownBy(() -> securityToolkit.buildContainer(null))
                 .isInstanceOf(NullPointerException.class);

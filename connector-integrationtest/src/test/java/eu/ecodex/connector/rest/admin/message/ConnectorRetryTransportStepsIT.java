@@ -13,17 +13,19 @@ package eu.ecodex.connector.rest.admin.message;
 import static eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus.FAILED;
 import static eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus.READY_FOR_PULL;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.AbstractJmsIntegrationTest;
 import eu.ecodex.connector.WithTransportSteps;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
-import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
 import eu.ecodex.connector.application.port.spi.auth.user.ConnectorUserRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.domain.model.user.ConnectorRoleName;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
+import jakarta.jms.MapMessage;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -39,13 +41,11 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetryTransportStepsIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorRetryTransportStepsIT extends AbstractIntegrationTest {
+public class ConnectorRetryTransportStepsIT extends AbstractJmsIntegrationTest {
     @Autowired
     private ConnectorUserRepository userRepository;
     @Autowired
     private ConnectorMessageTransportStepRepository transportStepRepository;
-    @Autowired
-    private ConnectorRegisterMessageTransportStep registerMessageTransportStep;
 
     @Test
     @WithUsers
@@ -130,8 +130,8 @@ public class ConnectorRetryTransportStepsIT extends AbstractIntegrationTest {
                 + "'GATEWAY_TO_BACKEND', 'BACKEND_TO_GATEWAY') WHERE identifier = ?",
             transportIdentifier
         );
-        var attemptsBefore =
-            transportStepRepository.findByIdentifier(transportIdentifier).numberOfAttempts();
+        jdbcTemplate.queryForList("SELECT identifier FROM connector_message_attachments", String.class)
+                    .forEach(key -> storeAttachment(key, new byte[] {1, 2, 3}));
         var token = generateDefaultAdminToken();
         var callers = 4;
         var start = new CountDownLatch(1);
@@ -170,34 +170,45 @@ public class ConnectorRetryTransportStepsIT extends AbstractIntegrationTest {
             executor.shutdownNow();
         }
 
+        // the message reached the gateway, once
+        assertThat(receive(queueProperties.gatewaySubmissionQueue())).isInstanceOf(MapMessage.class);
+        assertThat(receive(queueProperties.gatewaySubmissionQueue(), Duration.ofSeconds(1)))
+            .isNull();
         var transportStep = transportStepRepository.findByIdentifier(transportIdentifier);
-        assertThat(transportStep.numberOfAttempts()).isEqualTo(attemptsBefore + 1);
+        // the step of the fixture had one attempt
+        assertThat(transportStep.numberOfAttempts()).isEqualTo(2);
     }
 
     @Test
     @WithTransportSteps
     @WithUsers
     void should_end_the_retry_on_the_same_transport_step_when_the_delivery_is_done() {
-        // Given
+        // Given: a step whose delivery failed
         var transportIdentifier =
             "b0f19c4c-ac3e-438c-9951-8e3a5211fed4@connector.ecodex.eu_backend_alice";
+        jdbcTemplate.update(
+            "UPDATE connector_message_transport_steps SET status = 'FAILED' WHERE identifier = ?",
+            transportIdentifier
+        );
         var step = transportStepRepository.findByIdentifier(transportIdentifier);
+        assertThat(step.status()).isEqualTo(FAILED);
+
+        // When: it is retried, and the delivery listener delivers the message again
         retry(transportIdentifier).expectStatus().isOk();
 
-        // When: the delivery listener reports its result
-        registerMessageTransportStep.execute(step.transportedMessage(), FAILED);
-
-        // Then: it lands on the retried step, and no second step is created
-        var ended = transportStepRepository.findByIdentifier(transportIdentifier);
-        assertThat(ended.status()).isEqualTo(FAILED);
-        assertThat(ended.numberOfAttempts()).isEqualTo(step.numberOfAttempts() + 1);
+        // Then: the result lands on the retried step, and no second step is created
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
+            var ended = transportStepRepository.findByIdentifier(transportIdentifier);
+            assertThat(ended.status()).isEqualTo(READY_FOR_PULL);
+            assertThat(ended.numberOfAttempts()).isEqualTo(step.numberOfAttempts() + 1);
+        });
         assertThat(jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM connector_message_transport_steps "
                 + "WHERE transported_message_identifier = ?",
             Integer.class, step.transportedMessageIdentifier()
         )).isOne();
 
-        // and the step can be retried again
+        // and the step, which can be pulled again, can be retried again
         retry(transportIdentifier).expectStatus().isOk();
     }
 

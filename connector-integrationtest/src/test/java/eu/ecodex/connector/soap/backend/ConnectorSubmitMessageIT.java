@@ -10,16 +10,22 @@
 
 package eu.ecodex.connector.soap.backend;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
+import jakarta.jms.MapMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 @DisplayName("ConnectorSubmitMessageIT SOAP")
@@ -27,6 +33,11 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private ConnectorMessageRepository messageRepository;
+    @Autowired
+    private ConnectorMessageTransportStepRepository transportStepRepository;
 
     private DomibusConnectorBackendWebService soapClient;
 
@@ -45,6 +56,23 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
         assertThat(ack).isNotNull();
         assertThat(ack.isResult()).isTrue();
         assertThat(ack.getMessageId()).isNotBlank();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_submit_the_message_to_the_gateway_when_a_backend_sends_it() {
+        var message = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
+
+        var ack = soapClient.submitMessage(message);
+
+        assertThat(receive(queueProperties.gatewaySubmissionQueue()))
+            .isInstanceOf(MapMessage.class);
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
+            assertThat(messageRepository.findByIdentifier(ack.getMessageId()).status())
+                .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+            assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds(
+                "backend_alice")).isNotEmpty();
+        });
     }
 
     @Test

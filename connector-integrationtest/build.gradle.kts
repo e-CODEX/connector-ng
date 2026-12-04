@@ -77,6 +77,7 @@ dependencies {
     testImplementation(libs.minio)
     testImplementation(libs.minio.container)
     testImplementation(libs.s3)
+    testImplementation("org.springframework.boot:spring-boot-starter-activemq")
     testImplementation("org.apache.activemq:activemq-broker")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -96,6 +97,15 @@ configurations {
     }
     testRuntimeClasspath {
         exclude(group = "com.atomikos")
+        // the MinIO client asks for a newer BouncyCastle than the one the application ships with
+        // (the signature library, DSS and WSS4J use bcpkix and bcutil 1.78.1): mixing the
+        // versions makes the provider fail to load as soon as a container is signed
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.bouncycastle") {
+                useVersion("1.78.1")
+                because("the version of the application, not the one of the MinIO client")
+            }
+        }
     }
 }
 

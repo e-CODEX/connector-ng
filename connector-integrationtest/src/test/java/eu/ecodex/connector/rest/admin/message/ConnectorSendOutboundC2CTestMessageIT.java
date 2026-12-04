@@ -10,24 +10,35 @@
 
 package eu.ecodex.connector.rest.admin.message;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.AbstractJmsIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
+import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
+import jakarta.jms.MapMessage;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 
 @DisplayName("ConnectorOutboundMessageIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorSendOutboundC2CTestMessageIT extends AbstractIntegrationTest {
+public class ConnectorSendOutboundC2CTestMessageIT extends AbstractJmsIntegrationTest {
+    @Autowired
+    private ConnectorMessageRepository messageRepository;
+    @Autowired
+    private ConnectorMessageTransportStepRepository transportStepRepository;
 
     @Test
     @WithProcessingModeTruststore
@@ -58,6 +69,38 @@ public class ConnectorSendOutboundC2CTestMessageIT extends AbstractIntegrationTe
 
         var response = postSuccessfulMessage(parts);
         assertThat(response).isNotNull();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    @WithUsers
+    void should_submit_the_test_message_to_the_gateway() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+
+        assertThat(receive(queueProperties.gatewaySubmissionQueue()))
+            .isInstanceOf(MapMessage.class);
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
+            var message = messageRepository.findByIdentifier(sent.identifier());
+            assertThat(message.status()).isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+            assertThat(message.evidences()).hasSize(1);
+        });
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    @WithUsers
+    void should_deliver_the_evidence_to_the_test_backend_instead_of_a_real_one() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
+            var evidences = messageRepository.findByIdentifier(sent.identifier()).evidences();
+            assertThat(evidences).hasSize(1);
+            assertThat(evidences.getFirst().type())
+                .isEqualTo(ConnectorEvidenceType.SUBMISSION_ACCEPTANCE);
+            assertThat(evidences.getFirst().deliveredToLinkPartnerAt()).isNotNull();
+        });
+        assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds("backend_alice"))
+            .isEmpty();
     }
 
     @Test

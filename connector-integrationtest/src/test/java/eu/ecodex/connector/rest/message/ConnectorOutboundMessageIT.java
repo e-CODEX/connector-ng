@@ -10,23 +10,38 @@
 
 package eu.ecodex.connector.rest.message;
 
-import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractIntegrationTest;
+import eu.ecodex.connector.AbstractJmsIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
+import eu.ecodex.connector.domain.ConnectorDefaults;
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
+import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
+import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
+import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
+import jakarta.jms.MapMessage;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 
 @DisplayName("ConnectorOutboundMessageIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
+public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
+    @Autowired
+    private ConnectorMessageRepository messageRepository;
+    @Autowired
+    private ConnectorMessageTransportStepRepository transportStepRepository;
 
     @Test
     @WithProcessingModeTruststore
@@ -54,6 +69,87 @@ public class ConnectorOutboundMessageIT extends AbstractIntegrationTest {
 
         var response = postSuccessfulMessage(parts);
         assertThat(response).isNotNull();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_submit_the_message_to_the_gateway_when_a_backend_sends_it() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+
+        assertThat(receive(queueProperties.gatewaySubmissionQueue())).isInstanceOf(MapMessage.class);
+        awaitTheFlowEnd(sent);
+
+        assertThat(messageRepository.findByIdentifier(sent.identifier()).status())
+            .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+        var step = transportStepRepository.findByTransportedMessageIdentifier(sent.identifier());
+        assertThat(step.linkPartnerName()).isEqualTo(ConnectorDefaults.DEFAULT_GATEWAY_NAME);
+        assertThat(step.status()).isEqualTo(ConnectorMessageTransportStatus.SUBMITTED);
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_submit_the_message_to_the_gateway_only_once() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        awaitTheFlowEnd(sent);
+
+        assertThat(receive(queueProperties.gatewaySubmissionQueue(), Duration.ofSeconds(1)))
+            .isNotNull();
+        assertThat(receive(queueProperties.gatewaySubmissionQueue(), Duration.ofSeconds(1)))
+            .isNull();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_keep_the_submission_acceptance_for_the_backend_to_fetch() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        awaitTheFlowEnd(sent);
+
+        var evidences = messageRepository.findByIdentifier(sent.identifier()).evidences();
+
+        assertThat(evidences).extracting(ConnectorMessageEvidence::type)
+                             .containsExactly(ConnectorEvidenceType.SUBMISSION_ACCEPTANCE);
+        assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds("backend_alice"))
+            .hasSize(1);
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_record_the_delivery_when_the_gateway_confirms_the_submission() {
+        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        awaitTheFlowEnd(sent);
+        var ebmsIdentifier = transportStepRepository
+            .findByTransportedMessageIdentifier(sent.identifier()).remoteSystemIdentifier();
+
+        replyAsTheGateway(ebmsIdentifier);
+
+        await().atMost(PROCESSING_TIMEOUT).untilAsserted(() -> assertThat(
+            transportStepRepository.findByTransportedMessageIdentifier(sent.identifier()).status()
+        ).isEqualTo(ConnectorMessageTransportStatus.DELIVERED));
+        var message = messageRepository.findByIdentifier(sent.identifier());
+        assertThat(message.deliveredToLinkPartnerAt()).isNotNull();
+        // an outbound message is only delivered to its recipient, not to the gateway
+        assertThat(message.status()).isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+    }
+
+    /**
+     * Waits for the end of the flow: the message is submitted and the backend can fetch the
+     * evidence of its submission. Nothing is left to be processed behind the back of the test.
+     */
+    private void awaitTheFlowEnd(ConnectorOutboundMessageDto sent) {
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
+            assertThat(messageRepository.findByIdentifier(sent.identifier()).status())
+                .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+            assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds(
+                "backend_alice")).isNotEmpty();
+        });
+    }
+
+    private void replyAsTheGateway(String ebmsIdentifier) {
+        jmsTemplate.send(queueProperties.gatewaySubmissionReplyQueue(), session -> {
+            var reply = session.createMapMessage();
+            reply.setStringProperty("messageId", ebmsIdentifier);
+            return reply;
+        });
     }
 
     private LinkedMultiValueMap<String, Object> buildOutboundMessageParts(

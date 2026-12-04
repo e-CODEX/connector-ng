@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotEnabledException;
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeInvalidTruststoreException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
@@ -38,6 +39,7 @@ import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
+import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
@@ -90,6 +92,13 @@ public class ConnectorInboundBusinessMessageReceiverServiceTest {
     }
 
     private ConnectorInboundBusinessMessageCommand createInboundBusinessMessageCommand() {
+        return createInboundBusinessMessageCommand(
+            List.of(EvidenceTestFixtures.createSubmissionAcceptanceEvidence())
+        );
+    }
+
+    private ConnectorInboundBusinessMessageCommand createInboundBusinessMessageCommand(
+        List<ConnectorMessageEvidence> evidences) {
         return ConnectorInboundBusinessMessageCommand
             .builder()
             .businessDomainIdentifier(
@@ -100,7 +109,7 @@ public class ConnectorInboundBusinessMessageReceiverServiceTest {
             .as4Properties(AS4PropertiesTestFixtures.defaultAS4Properties().build())
             .businessContent(MessageContentTestFixtures.createContent())
             .attachments(List.of(MessageAttachmentTestFixtures.createAttachment()))
-            .transportedEvidences(List.of(EvidenceTestFixtures.createRelayREMMDAcceptanceEvidence()))
+            .transportedEvidences(evidences)
             .build();
     }
 
@@ -125,6 +134,36 @@ public class ConnectorInboundBusinessMessageReceiverServiceTest {
             verifyNoInteractions(
                 businessDomainVerifierService,
                 processingModeVerifierService,
+                configurationProvider,
+                messageVerifierService,
+                messageIdGeneratorService,
+                stagingEventPublisher
+            );
+        }
+    }
+
+    @Nested
+    @DisplayName("when the transported evidences are invalid")
+    class WhenTransportedEvidencesAreInvalid {
+        @Test
+        void should_fail_when_no_transported_evidence_is_a_submission_acceptance() {
+            var command = createInboundBusinessMessageCommand(List.of(
+                EvidenceTestFixtures.createRelayREMMDAcceptanceEvidence(),
+                EvidenceTestFixtures.createSubmissionRejectionEvidence()
+            ));
+
+            assertFailsWithoutSubmissionAcceptance(command);
+        }
+
+        private void assertFailsWithoutSubmissionAcceptance(
+            ConnectorInboundBusinessMessageCommand command) {
+            assertThatThrownBy(() -> inboundBusinessMessageReceiver.execute(command))
+                .isInstanceOf(ConnectorMessageException.class)
+                .hasMessageContaining("SUBMISSION_ACCEPTANCE");
+
+            verify(businessDomainVerifierService).execute(command.businessDomainIdentifier());
+            verify(processingModeVerifierService).execute(command.businessDomainIdentifier());
+            verifyNoInteractions(
                 configurationProvider,
                 messageVerifierService,
                 messageIdGeneratorService,

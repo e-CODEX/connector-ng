@@ -25,7 +25,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jms.core.JmsTemplate;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -38,10 +37,9 @@ import org.springframework.test.context.DynamicPropertySource;
  * <p>The application has a broker of its own, so that no listener of another cached application
  * context of the test run consumes its messages. The queues are emptied before each test.
  *
- * <p>The backend is polled by the tests (see {@code application-jms-flow.properties}), as no
- * backend listens on the address it would be pushed to.
+ * <p>How the backend {@code backend_alice} receives its messages is left to the subclasses:
+ * {@link AbstractBackendPullIntegrationTest} or {@link AbstractBackendPushIntegrationTest}.
  */
-@ActiveProfiles("jms-flow")
 public abstract class AbstractJmsIntegrationTest extends AbstractApplicationIntegrationTest {
     /**
      * How long a test waits for the listeners to process a message.

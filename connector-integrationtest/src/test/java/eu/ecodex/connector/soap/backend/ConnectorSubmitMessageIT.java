@@ -17,7 +17,6 @@ import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
-import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.soap.AbstractSoapBackendServiceTest;
@@ -36,8 +35,6 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
 
     @Autowired
     private ConnectorMessageRepository messageRepository;
-    @Autowired
-    private ConnectorMessageTransportStepRepository transportStepRepository;
 
     private DomibusConnectorBackendWebService soapClient;
 
@@ -70,8 +67,10 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
         await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
             assertThat(messageRepository.findByIdentifier(ack.getMessageId()).status())
                 .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
-            assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds(
-                "backend_alice")).isNotEmpty();
+            assertThat(messageRepository.findByIdentifier(ack.getMessageId()).evidences())
+                .singleElement()
+                .satisfies(evidence -> assertThat(evidence.deliveredToLinkPartnerAt())
+                    .isNotNull());
         });
     }
 

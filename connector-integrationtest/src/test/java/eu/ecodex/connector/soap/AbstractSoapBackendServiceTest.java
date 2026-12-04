@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.soap;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
+import eu.ecodex.connector.AbstractBackendPushIntegrationTest;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorMerlinPropertiesFactory;
@@ -29,7 +29,7 @@ import org.apache.cxf.rt.security.SecurityConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 
-public abstract class AbstractSoapBackendServiceTest extends AbstractJmsIntegrationTest {
+public abstract class AbstractSoapBackendServiceTest extends AbstractBackendPushIntegrationTest {
     @Autowired
     private ConnectorMerlinPropertiesFactory merlinPropertiesFactory;
 

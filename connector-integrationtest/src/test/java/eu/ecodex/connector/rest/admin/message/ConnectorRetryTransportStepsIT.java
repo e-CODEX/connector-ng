@@ -15,7 +15,7 @@ import static eu.ecodex.connector.domain.model.message.transport.ConnectorMessag
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
+import eu.ecodex.connector.AbstractBackendPullIntegrationTest;
 import eu.ecodex.connector.WithTransportSteps;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 @DisplayName("ConnectorRetryTransportStepsIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorRetryTransportStepsIT extends AbstractJmsIntegrationTest {
+public class ConnectorRetryTransportStepsIT extends AbstractBackendPullIntegrationTest {
     @Autowired
     private ConnectorUserRepository userRepository;
     @Autowired

@@ -12,14 +12,14 @@ package eu.ecodex.connector.queue;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
+import eu.ecodex.connector.AbstractBackendPullIntegrationTest;
 import jakarta.jms.MapMessage;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Dead letter flow")
-public class DeadLetterFlowIT extends AbstractJmsIntegrationTest {
+public class DeadLetterFlowIT extends AbstractBackendPullIntegrationTest {
     /**
      * The dead letter queue of the embedded broker, which has a single one for all the queues.
      * The production broker has one for each queue (see {@code docker/activemq/conf/activemq.xml}).

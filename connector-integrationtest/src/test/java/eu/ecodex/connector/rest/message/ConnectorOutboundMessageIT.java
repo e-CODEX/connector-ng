@@ -13,9 +13,8 @@ package eu.ecodex.connector.rest.message;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
-import eu.ecodex.connector.FilePartTestFixtures;
-import eu.ecodex.connector.FileTestFixtures;
+import eu.ecodex.connector.AbstractBackendPushIntegrationTest;
+import eu.ecodex.connector.OutboundMessageParts;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -37,7 +36,7 @@ import org.springframework.util.LinkedMultiValueMap;
 
 @DisplayName("ConnectorOutboundMessageIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
+public class ConnectorOutboundMessageIT extends AbstractBackendPushIntegrationTest {
     @Autowired
     private ConnectorMessageRepository messageRepository;
     @Autowired
@@ -47,7 +46,7 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted() {
         var attachmentId = uploadAttachment();
-        var parts = buildOutboundMessageParts(List.of(attachmentId), true);
+        var parts = OutboundMessageParts.build(List.of(attachmentId), true);
         var response = postSuccessfulMessage(parts);
 
         assertThat(response).isNotNull();
@@ -56,7 +55,7 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     @Test
     @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted_without_attachment() {
-        var parts = buildOutboundMessageParts(null, true);
+        var parts = OutboundMessageParts.build(null, true);
 
         var response = postSuccessfulMessage(parts);
         assertThat(response).isNotNull();
@@ -65,7 +64,7 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     @Test
     @WithProcessingModeTruststore
     void should_return_201_when_outbound_message_is_submitted_without_detached_signature() {
-        var parts = buildOutboundMessageParts(null, false);
+        var parts = OutboundMessageParts.build(null, false);
 
         var response = postSuccessfulMessage(parts);
         assertThat(response).isNotNull();
@@ -74,7 +73,7 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     @Test
     @WithProcessingModeTruststore
     void should_submit_the_message_to_the_gateway_when_a_backend_sends_it() {
-        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        var sent = postSuccessfulMessage(OutboundMessageParts.build(null, false));
 
         assertThat(receive(queueProperties.gatewaySubmissionQueue())).isInstanceOf(MapMessage.class);
         awaitTheFlowEnd(sent);
@@ -89,7 +88,7 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     @Test
     @WithProcessingModeTruststore
     void should_submit_the_message_to_the_gateway_only_once() {
-        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        var sent = postSuccessfulMessage(OutboundMessageParts.build(null, false));
         awaitTheFlowEnd(sent);
 
         assertThat(receive(queueProperties.gatewaySubmissionQueue(), Duration.ofSeconds(1)))
@@ -100,22 +99,23 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
 
     @Test
     @WithProcessingModeTruststore
-    void should_keep_the_submission_acceptance_for_the_backend_to_fetch() {
-        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+    void should_deliver_the_submission_acceptance_to_the_backend() {
+        var sent = postSuccessfulMessage(OutboundMessageParts.build(null, false));
         awaitTheFlowEnd(sent);
 
         var evidences = messageRepository.findByIdentifier(sent.identifier()).evidences();
 
         assertThat(evidences).extracting(ConnectorMessageEvidence::type)
                              .containsExactly(ConnectorEvidenceType.SUBMISSION_ACCEPTANCE);
+        assertThat(evidences.getFirst().deliveredToLinkPartnerAt()).isNotNull();
         assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds("backend_alice"))
-            .hasSize(1);
+            .isEmpty();
     }
 
     @Test
     @WithProcessingModeTruststore
     void should_record_the_delivery_when_the_gateway_confirms_the_submission() {
-        var sent = postSuccessfulMessage(buildOutboundMessageParts(null, false));
+        var sent = postSuccessfulMessage(OutboundMessageParts.build(null, false));
         awaitTheFlowEnd(sent);
         var ebmsIdentifier = transportStepRepository
             .findByTransportedMessageIdentifier(sent.identifier()).remoteSystemIdentifier();
@@ -132,15 +132,18 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
     }
 
     /**
-     * Waits for the end of the flow: the message is submitted and the backend can fetch the
-     * evidence of its submission. Nothing is left to be processed behind the back of the test.
+     * Waits for the end of the flow: the message is submitted and the evidence of its
+     * submission is delivered to the backend. Nothing is left to be processed behind the back of
+     * the test.
      */
     private void awaitTheFlowEnd(ConnectorOutboundMessageDto sent) {
         await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() -> {
             assertThat(messageRepository.findByIdentifier(sent.identifier()).status())
                 .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
-            assertThat(transportStepRepository.findReadyToDownloadTransportStepsIds(
-                "backend_alice")).isNotEmpty();
+            assertThat(messageRepository.findByIdentifier(sent.identifier()).evidences())
+                .singleElement()
+                .satisfies(evidence -> assertThat(evidence.deliveredToLinkPartnerAt())
+                    .isNotNull());
         });
     }
 
@@ -150,88 +153,6 @@ public class ConnectorOutboundMessageIT extends AbstractJmsIntegrationTest {
             reply.setStringProperty("messageId", ebmsIdentifier);
             return reply;
         });
-    }
-
-    private LinkedMultiValueMap<String, Object> buildOutboundMessageParts(
-        List<String> attachmentIds,
-        boolean withDetachedSignature
-    ) {
-        var parts = new LinkedMultiValueMap<String, Object>();
-
-        parts.add("businessDomainIdentifier", "default_business_domain");
-        parts.add(
-            "backendMessageIdentifier",
-            "56ed1a8f-b089-4615-9ddd-da302a665a11@backend_system"
-        );
-
-        parts.add(
-            "businessContent.xmlContent",
-            FilePartTestFixtures.filePart(
-                "Form_A.xml",
-                FileTestFixtures.readAsBytes("raw/Form_A.xml"),
-                MediaType.APPLICATION_XML
-            )
-        );
-
-        parts.add(
-            "businessContent.businessDocument.document",
-            FilePartTestFixtures.filePart(
-                "test-pdf.pdf",
-                FileTestFixtures.readAsBytes("raw/test-pdf.pdf"),
-                MediaType.APPLICATION_PDF
-            )
-        );
-
-        parts.add(
-            "businessContent.businessDocument.aesType",
-            "SIGNATURE_BASED"
-        );
-
-        // detached signature (optional)
-        if (withDetachedSignature) {
-            parts.add(
-                "businessContent.businessDocument.detachedSignature.signature",
-                FilePartTestFixtures.filePart(
-                    "DetachedNonSigned.xml",
-                    FileTestFixtures.readAsBytes("raw/signature/DetachedNonSigned.xml"),
-                    MediaType.APPLICATION_XML
-                )
-            );
-            parts.add(
-                "businessContent.businessDocument.detachedSignature.mimeType",
-                "XML"
-            );
-        }
-
-        // AS4 properties
-        parts.add(
-            "as4Properties.conversationIdentifier",
-            "e6a173ec-de21-46dc-8a19-63a6cb74915d"
-        );
-        parts.add("as4Properties.originalSender", "alice");
-        parts.add("as4Properties.finalRecipient", "bob");
-        parts.add("as4Properties.service.name", "Connector-TEST");
-        parts.add("as4Properties.service.type", "urn:e-codex:services:");
-        parts.add("as4Properties.action.name", "ConTest_Form");
-        parts.add("as4Properties.fromParty.identifier", "BL");
-        parts.add(
-            "as4Properties.fromParty.identifierType",
-            "urn:oasis:names:tc:ebcore:partyid-type:ecodex"
-        );
-        parts.add("as4Properties.fromParty.role", "GW");
-        parts.add("as4Properties.toParty.identifier", "RE");
-        parts.add(
-            "as4Properties.toParty.identifierType",
-            "urn:oasis:names:tc:ebcore:partyid-type:ecodex"
-        );
-        parts.add("as4Properties.toParty.role", "GW");
-
-        // optional attachments list
-        if (attachmentIds != null) {
-            attachmentIds.forEach(id -> parts.add("attachments", id));
-        }
-
-        return parts;
     }
 
     private ConnectorOutboundMessageDto postSuccessfulMessage(LinkedMultiValueMap<String, Object> body) {

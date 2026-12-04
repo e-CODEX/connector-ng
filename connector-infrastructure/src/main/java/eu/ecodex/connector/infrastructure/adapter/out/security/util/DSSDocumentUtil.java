@@ -23,11 +23,11 @@ import java.io.UncheckedIOException;
  */
 public class DSSDocumentUtil {
     /**
-     * Reads the full content of a {@link DSSDocument} and returns it as a byte array.
+     * Returns the full content of a {@link DSSDocument} as a byte array.
      *
-     * <p>This method opens an {@link InputStream} from the provided document,
-     * reads all bytes using Apache Commons IO utilities, and ensures the stream is closed quietly
-     * afterward.
+     * <p>The array of an {@link InMemoryDocument} is returned as it is, without copying it: the
+     * caller must not modify it. The content of any other document is read from an
+     * {@link InputStream}, which is closed afterward.
      *
      * @param document the DSSDocument to read from (must not be null)
      *
@@ -37,6 +37,10 @@ public class DSSDocumentUtil {
     public static byte[] getDocumentData(DSSDocument document) {
         if (document == null) {
             throw new IllegalArgumentException("document must not be null");
+        }
+
+        if (document instanceof InMemoryDocument inMemory) {
+            return inMemory.getBytes();
         }
 
         return DSSUtils.toByteArray(document.openStream());

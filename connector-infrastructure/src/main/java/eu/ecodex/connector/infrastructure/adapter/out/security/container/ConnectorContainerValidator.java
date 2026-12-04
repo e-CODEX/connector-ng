@@ -36,9 +36,7 @@ import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import eu.europa.esig.dss.spi.DSSUtils;
 import jakarta.xml.bind.JAXBException;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -362,7 +360,7 @@ public class ConnectorContainerValidator {
                 ConnectorAttachmentType.PDF_TOKEN,
                 DSSDocumentUtil.size(container.tokenPDF())
             ),
-            container.tokenPDF().openStream(),
+            DSSDocumentUtil.getDocumentData(container.tokenPDF()),
             message.identifier(),
             uploaded
         );
@@ -387,7 +385,7 @@ public class ConnectorContainerValidator {
         );
         persistAttachment(
             businessDocumentAttachment,
-            businessDssDocument.openStream(),
+            DSSDocumentUtil.getDocumentData(businessDssDocument),
             message.identifier(),
             uploaded
         );
@@ -427,7 +425,7 @@ public class ConnectorContainerValidator {
 
         var mimeType = DetachedSignatureMimeType.fromMimeType(mimeTypeString(detachedDssSignature));
 
-        byte[] signatureBytes = DSSUtils.toByteArray(detachedDssSignature.openStream());
+        byte[] signatureBytes = DSSDocumentUtil.getDocumentData(detachedDssSignature);
 
         return persistAttachment(
             newAttachmentMetadata(
@@ -437,7 +435,7 @@ public class ConnectorContainerValidator {
                 ConnectorAttachmentType.DETACHED_SIGNATURE,
                 signatureBytes.length
             ),
-            new ByteArrayInputStream(signatureBytes),
+            signatureBytes,
             message.identifier(),
             uploaded
         );
@@ -458,7 +456,7 @@ public class ConnectorContainerValidator {
                     ConnectorAttachmentType.ATTACHMENT,
                     DSSDocumentUtil.size(attachment)
                 ),
-                attachment.openStream(),
+                DSSDocumentUtil.getDocumentData(attachment),
                 message.identifier(),
                 uploaded
             );
@@ -493,16 +491,10 @@ public class ConnectorContainerValidator {
      */
     private ConnectorMessageAttachment persistAttachment(
         ConnectorMessageAttachment attachment,
-        InputStream inputStream,
+        byte[] content,
         String messageIdentifier,
-        List<String> uploaded) throws IOException {
-        // TODO: use a streaming save for large files rather than readAllBytes()
-        byte[] content;
-
-        try (inputStream) {
-            content = inputStream.readAllBytes();
-        }
-
+        List<String> uploaded) {
+        // TODO: use a streaming save for large files, the content is held in memory
         uploaded.add(attachment.identifier());
         fileStorageProvider.save(attachment, content);
         var persisted = attachmentRepository.save(attachment);

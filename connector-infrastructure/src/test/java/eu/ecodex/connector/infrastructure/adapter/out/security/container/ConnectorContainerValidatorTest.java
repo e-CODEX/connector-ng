@@ -34,6 +34,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
+import eu.ecodex.connector.infrastructure.adapter.out.security.AllocationMeter;
 import eu.ecodex.connector.infrastructure.adapter.out.security.BaseContainerTest;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
@@ -770,6 +771,33 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
             validator.validate(messageWith(List.of(asicsAttachment(), xmlTokenAttachment())));
 
             verify(fileStorageProvider, never()).deleteByIdentifier(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("memory")
+    class Memory {
+        @Test
+        void should_not_copy_the_content_it_persists() throws Exception {
+            var size = 10_000_000;
+            var container = containerWithBusinessDocument();
+            container.businessContent().addAttachment(
+                new InMemoryDocument(new byte[size], "attachment.bin", MimeTypeEnum.BINARY)
+            );
+            container.businessContent().setDetachedSignature(
+                new InMemoryDocument(new byte[size], "signature.p7b", MimeTypeEnum.BINARY)
+            );
+            validator = validatorWithContainer(container);
+            stubContainerAttachments();
+            stubAdditionalAttachments();
+            when(businessContentRepository.assignBusinessDocument(any(), any()))
+                .thenReturn(MessageContentTestFixtures.createContent());
+            var message = messageWith(List.of(asicsAttachment(), xmlTokenAttachment()));
+
+            // the contents are handed to the storage as they are held: a copy would allocate at
+            // least the size of the payload
+            assertThat(AllocationMeter.allocatedBytes(() -> validator.validate(message)))
+                .isLessThan(size);
         }
     }
 }

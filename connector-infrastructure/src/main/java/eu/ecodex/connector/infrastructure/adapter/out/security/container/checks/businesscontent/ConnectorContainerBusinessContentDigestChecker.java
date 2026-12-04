@@ -12,9 +12,9 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.container.checks
 
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.DigestUtil;
 import eu.europa.esig.dss.enumerations.DigestAlgorithm;
-import eu.europa.esig.dss.spi.DSSUtils;
 import java.util.Arrays;
 import lombok.NonNull;
 import org.springframework.core.annotation.Order;
@@ -49,7 +49,7 @@ public class ConnectorContainerBusinessContentDigestChecker implements
         var businessContentDocument = container.businessContent().getDocument();
 
         var computedDigest = DigestUtil.digest(
-            DSSUtils.toByteArray(businessContentDocument),
+            DSSDocumentUtil.getDocumentData(businessContentDocument),
             digestAlgorithm.toString()
         );
 

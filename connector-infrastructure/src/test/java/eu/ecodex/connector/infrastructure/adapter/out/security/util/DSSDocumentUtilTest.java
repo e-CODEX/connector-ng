@@ -31,6 +31,23 @@ import org.junit.jupiter.api.io.TempDir;
 @SuppressWarnings({"MissingJavadocType", "MissingJavadocMethod"})
 class DSSDocumentUtilTest {
     @Test
+    void should_give_the_content_of_an_in_memory_document_without_copying_it() {
+        var content = new byte[] {1, 2, 3};
+
+        assertThat(DSSDocumentUtil.getDocumentData(new InMemoryDocument(content, "a.bin")))
+            .isSameAs(content);
+    }
+
+    @Test
+    void should_read_the_content_of_a_document_which_is_not_in_memory(@TempDir Path directory)
+        throws IOException {
+        var file = Files.write(directory.resolve("a.bin"), new byte[] {4, 5});
+
+        assertThat(DSSDocumentUtil.getDocumentData(new FileDocument(file.toFile())))
+            .containsExactly(4, 5);
+    }
+
+    @Test
     void should_give_the_size_of_an_in_memory_document() {
         var document = new InMemoryDocument(new byte[] {1, 2, 3}, "a.bin");
 

@@ -23,13 +23,13 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.C
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.ConnectorTrustOKTokenGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.ConnectorTokenValidationGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.technical.ConnectorTokenValidationFactory;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipStreamUtil;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.europa.esig.dss.enumerations.MimeType;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
-import eu.europa.esig.dss.spi.DSSUtils;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.HashSet;
@@ -296,7 +296,7 @@ public class ConnectorContainerBuilder {
     private void writeZipEntry(ZipOutputStream zip, String name, DSSDocument document)
         throws IOException {
         zip.putNextEntry(new ZipEntry(name));
-        zip.write(DSSUtils.toByteArray(document.openStream()));
+        zip.write(DSSDocumentUtil.getDocumentData(document));
         zip.closeEntry();
     }
 

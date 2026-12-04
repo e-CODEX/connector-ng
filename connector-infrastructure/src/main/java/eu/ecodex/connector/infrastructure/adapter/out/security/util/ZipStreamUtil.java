@@ -13,7 +13,6 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.util;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -149,9 +148,14 @@ public class ZipStreamUtil {
         }
     }
 
+    /**
+     * Reads the current entry. The data is gathered in chunks, then copied once into an array of
+     * the exact size: a growing buffer would copy it several times, which matters for the large
+     * entries the limits allow.
+     */
     private static byte[] readEntry(ZipInputStream zipStream, ZipLimits limits, long alreadyRead)
         throws IOException {
-        var content = new ByteArrayOutputStream();
+        var chunks = new ArrayList<byte[]>();
         var buffer = new byte[BUFFER_SIZE];
         long entrySize = 0;
         int read;
@@ -167,8 +171,16 @@ public class ZipStreamUtil {
                     "The ZIP entries are larger than %d bytes once expanded".formatted(
                         limits.maxTotalSize()));
             }
-            content.write(buffer, 0, read);
+            chunks.add(Arrays.copyOf(buffer, read));
         }
-        return content.toByteArray();
+
+        var content = new byte[Math.toIntExact(entrySize)];
+        var offset = 0;
+        for (var chunk : chunks) {
+            System.arraycopy(chunk, 0, content, offset, chunk.length);
+            offset += chunk.length;
+        }
+
+        return content;
     }
 }

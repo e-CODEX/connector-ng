@@ -35,7 +35,6 @@ import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.DSSException;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import eu.europa.esig.dss.model.x509.CertificateToken;
-import eu.europa.esig.dss.spi.DSSUtils;
 import eu.europa.esig.dss.spi.tsl.TrustedListsCertificateSource;
 import eu.europa.esig.dss.spi.x509.CertificateValidity;
 import eu.europa.esig.dss.validation.SignedDocumentValidator;
@@ -364,8 +363,7 @@ public class ConnectorTokenValidationGenerator {
         }
 
         try {
-            var document = new InMemoryDocument(
-                DSSUtils.toByteArray(businessDocument.openStream()));
+            var document = new InMemoryDocument(DSSDocumentUtil.getDocumentData(businessDocument));
             SignedDocumentValidator validator;
 
             try {

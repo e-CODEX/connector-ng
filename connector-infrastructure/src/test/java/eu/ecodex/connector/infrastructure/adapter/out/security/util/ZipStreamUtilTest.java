@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.util;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import eu.ecodex.connector.infrastructure.adapter.out.security.AllocationMeter;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.ByteArrayOutputStream;
@@ -151,5 +152,16 @@ class ZipStreamUtilTest {
     @ValueSource(strings = {" ", "/etc/passwd", "../evil.txt", "a/../../evil.txt", "..\\evil.txt"})
     void should_consider_an_empty_absolute_or_climbing_entry_name_unsafe(String name) {
         assertThat(ZipStreamUtil.isSafeEntryName(name)).isFalse();
+    }
+
+    @Test
+    void should_copy_an_entry_no_more_than_twice() throws Exception {
+        var size = 10_000_000;
+        var zip = zip(Map.of("a.bin", bytes(size)));
+        ZipStreamUtil.extract(zip);
+
+        // the chunks it is read in, then the array of the exact size
+        assertThat(AllocationMeter.copiesOf(size, () -> ZipStreamUtil.extract(zip)))
+            .isLessThan(2.5);
     }
 }

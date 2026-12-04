@@ -21,9 +21,9 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.container.Connect
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerValidator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import eu.europa.esig.dss.model.DSSDocument;
-import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -135,7 +135,7 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
             .identifier(String.format("message-%s-asics", messageIdentifier))
             .name("container-signed-xades-baseline-b.scs")
             .contentType("application/vnd.etsi.asic-s+zip")
-            .size(getDssFileSize(container.asicDocument()))
+            .size(DSSDocumentUtil.size(container.asicDocument()))
             .description(String.format("ASIC-S container for message: %s", messageIdentifier))
             .storage(ConnectorAttachmentStorage.S3_BUCKET)
             .type(ConnectorAttachmentType.ASICS)
@@ -157,7 +157,7 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
             .identifier(String.format("message-%s-trustok-token.xml", messageIdentifier))
             .name("Token.xml")
             .contentType(MediaType.APPLICATION_XML_VALUE)
-            .size(getDssFileSize(container.tokenXML()))
+            .size(DSSDocumentUtil.size(container.tokenXML()))
             .description(String.format("XML TrustOK Token for message: %s", messageIdentifier))
             .storage(ConnectorAttachmentStorage.S3_BUCKET)
             .type(ConnectorAttachmentType.XML_TOKEN)
@@ -191,14 +191,6 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
             Files.deleteIfExists(tempPath);
             log.error("Failed to save {} for message [{}]", description, messageIdentifier, e);
             throw new ConnectorContainerException(e);
-        }
-    }
-
-    private int getDssFileSize(DSSDocument dssDocument) {
-        try {
-            return ((InMemoryDocument) dssDocument).getBytes().length;
-        } catch (Exception e) {
-            return -1;
         }
     }
 

@@ -11,8 +11,12 @@
 package eu.ecodex.connector.infrastructure.adapter.out.security.util;
 
 import eu.europa.esig.dss.model.DSSDocument;
+import eu.europa.esig.dss.model.InMemoryDocument;
 import eu.europa.esig.dss.spi.DSSUtils;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 
 /**
  * Utility class for handling {@link DSSDocument} operations.
@@ -36,5 +40,41 @@ public class DSSDocumentUtil {
         }
 
         return DSSUtils.toByteArray(document.openStream());
+    }
+
+    /**
+     * Returns the size in bytes of a {@link DSSDocument}.
+     *
+     * <p>The size of an {@link InMemoryDocument} is read without copying it. The content of any
+     * other document is counted as it is streamed, so it is never held in memory.
+     *
+     * @param document the document (must not be null)
+     *
+     * @return the size of the document in bytes
+     *
+     * @throws IllegalArgumentException if the document is null
+     * @throws IllegalStateException    if the size does not fit in an {@code int}
+     * @throws UncheckedIOException     if the content of the document cannot be read
+     */
+    public static int size(DSSDocument document) {
+        if (document == null) {
+            throw new IllegalArgumentException("document must not be null");
+        }
+
+        if (document instanceof InMemoryDocument inMemory) {
+            return inMemory.getBytes().length;
+        }
+
+        try (var stream = document.openStream()) {
+            return Math.toIntExact(stream.transferTo(OutputStream.nullOutputStream()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(
+                "Failed to read the content of the document [%s]".formatted(document.getName()), e
+            );
+        } catch (ArithmeticException e) {
+            throw new IllegalStateException(
+                "The document [%s] is too large".formatted(document.getName()), e
+            );
+        }
     }
 }

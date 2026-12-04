@@ -27,6 +27,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.XMLStreamUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipLimits;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipStreamUtil;
@@ -333,7 +334,7 @@ public class ConnectorContainerValidator {
                 MediaType.APPLICATION_PDF_VALUE,
                 "PDF Trust OK Token",
                 ConnectorAttachmentType.PDF_TOKEN,
-                documentSize(container.tokenPDF())
+                DSSDocumentUtil.size(container.tokenPDF())
             ),
             container.tokenPDF().openStream(),
             message.identifier()
@@ -354,7 +355,7 @@ public class ConnectorContainerValidator {
             mimeTypeString(businessDssDocument),
             "Business document",
             ConnectorAttachmentType.BUSINESS_DOCUMENT,
-            documentSize(businessDssDocument)
+            DSSDocumentUtil.size(businessDssDocument)
         );
         persistAttachment(
             businessDocumentAttachment,
@@ -422,7 +423,7 @@ public class ConnectorContainerValidator {
                     mimeTypeString(attachment),
                     "Attachment",
                     ConnectorAttachmentType.ATTACHMENT,
-                    documentSize(attachment)
+                    DSSDocumentUtil.size(attachment)
                 ),
                 attachment.openStream(),
                 message.identifier()
@@ -471,20 +472,6 @@ public class ConnectorContainerValidator {
         attachmentRepository.attachToMessage(attachment.identifier(), messageIdentifier);
 
         return persisted;
-    }
-
-    /**
-     * Returns the byte length of a DSS document. Only {@link InMemoryDocument} is supported until
-     * large-file handling is implemented.
-     */
-    private int documentSize(DSSDocument document) {
-        if (!(document instanceof InMemoryDocument inMemory)) {
-            throw new ConnectorContainerProcessingException(
-                "Document size is not yet supported for " + document.getClass().getSimpleName()
-                    + " — only InMemoryDocument is currently handled");
-        }
-        // TODO: adapt to large-file support using an appropriate DSSDocument implementation
-        return inMemory.getBytes().length;
     }
 
     private String mimeTypeString(DSSDocument document) {

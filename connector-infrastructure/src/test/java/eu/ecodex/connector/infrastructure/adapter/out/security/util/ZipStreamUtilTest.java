@@ -22,6 +22,9 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ZipStreamUtilTest {
     private static final ZipLimits SMALL = new ZipLimits(3, 1_000, 1_500);
@@ -135,5 +138,18 @@ class ZipStreamUtilTest {
             }
         }
         return new InMemoryDocument(out.toByteArray(), "test.zip");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"document.pdf", "folder/document.pdf", "a..b.txt"})
+    void should_consider_a_relative_entry_name_safe(String name) {
+        assertThat(ZipStreamUtil.isSafeEntryName(name)).isTrue();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "/etc/passwd", "../evil.txt", "a/../../evil.txt", "..\\evil.txt"})
+    void should_consider_an_empty_absolute_or_climbing_entry_name_unsafe(String name) {
+        assertThat(ZipStreamUtil.isSafeEntryName(name)).isFalse();
     }
 }

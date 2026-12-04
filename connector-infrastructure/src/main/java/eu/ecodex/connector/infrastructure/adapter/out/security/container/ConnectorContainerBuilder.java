@@ -14,6 +14,7 @@ import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssDocumentSigner;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssSigningTokenProvider;
 import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
@@ -22,6 +23,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.C
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.ConnectorTrustOKTokenGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.ConnectorTokenValidationGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.technical.ConnectorTokenValidationFactory;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipStreamUtil;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.europa.esig.dss.enumerations.MimeType;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
@@ -30,7 +32,11 @@ import eu.europa.esig.dss.model.InMemoryDocument;
 import eu.europa.esig.dss.spi.DSSUtils;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import lombok.NonNull;
@@ -154,9 +160,9 @@ public class ConnectorContainerBuilder {
             var attachment = businessDocument.content();
             var content = this.fileStorageProvider.findByIdentifier(attachment.identifier());
             dssBusinessDocument = new InMemoryDocument(
-                content,
+                requireContent(content, attachment),
                 attachment.name(),
-                MimeTypeEnum.PDF
+                businessDocumentMimeType(attachment.contentType())
             );
             // Detached signature is only applicable when a business document exists
             var detachedSignature = businessDocument.detachedSignature();
@@ -170,7 +176,7 @@ public class ConnectorContainerBuilder {
                 );
                 containerBusinessContent.setDetachedSignature(
                     new InMemoryDocument(
-                        signature,
+                        requireContent(signature, detachedSignature),
                         sigName,
                         MimeType.fromMimeTypeString(detachedSignature.contentType())
                     )
@@ -185,7 +191,7 @@ public class ConnectorContainerBuilder {
                 businessContent.xmlContent().identifier()
             );
             dssBusinessDocument = new InMemoryDocument(
-                xmlContent,
+                requireContent(xmlContent, businessContent.xmlContent()),
                 "mainDocument.xml",
                 MimeTypeEnum.XML
             );
@@ -207,7 +213,9 @@ public class ConnectorContainerBuilder {
             );
 
             var content = this.fileStorageProvider.findByIdentifier(attachment.identifier());
-            var attachmentDocument = new InMemoryDocument(content, attachment.name(), mimeType);
+            var attachmentDocument = new InMemoryDocument(
+                requireContent(content, attachment), attachment.name(), mimeType
+            );
             containerBusinessContent.addAttachment(attachmentDocument);
         }
 
@@ -226,25 +234,31 @@ public class ConnectorContainerBuilder {
         @NonNull DSSDocument trustOkTokenPDF) {
         var signedContentBytes = new ByteArrayOutputStream();
 
+        var entryNames = new HashSet<String>();
+        entryNames.add(
+            ConnectorContainerFileDefinitions.TOKEN_PDF_REF.toLowerCase(Locale.ROOT)
+        );
+
         try (var zipOutputStream = new ZipOutputStream(signedContentBytes)) {
-            zipOutputStream.setLevel(ZipEntry.DEFLATED);
+            zipOutputStream.setLevel(Deflater.DEFAULT_COMPRESSION);
 
             // Put the main document
-            writeZipEntry(
-                zipOutputStream,
-                resolveDocumentName(businessContent.getDocument(), "businessdocument"),
-                businessContent.getDocument()
+            var documentName = checkEntryName(
+                resolveDocumentName(businessContent.getDocument(), "businessdocument"), entryNames
             );
+            writeZipEntry(zipOutputStream, documentName, businessContent.getDocument());
 
             // add an optional detached signature
             if (businessContent.getDetachedSignature() != null) {
-                writeZipEntry(
-                    zipOutputStream,
+                var signatureName = checkEntryName(
                     resolveDocumentName(
                         businessContent.getDetachedSignature(),
                         "detachedsignature"
                     ),
-                    businessContent.getDetachedSignature()
+                    entryNames
+                );
+                writeZipEntry(
+                    zipOutputStream, signatureName, businessContent.getDetachedSignature()
                 );
             }
 
@@ -253,11 +267,10 @@ public class ConnectorContainerBuilder {
 
             for (var i = 0; i < attachments.size(); i++) {
                 var attachment = attachments.get(i);
-                writeZipEntry(
-                    zipOutputStream,
-                    resolveDocumentName(attachment, "attachment_" + i),
-                    attachment
+                var attachmentName = checkEntryName(
+                    resolveDocumentName(attachment, "attachment_" + i), entryNames
                 );
+                writeZipEntry(zipOutputStream, attachmentName, attachment);
             }
 
             // Put the trustOkToken.pdf
@@ -285,6 +298,51 @@ public class ConnectorContainerBuilder {
         zip.putNextEntry(new ZipEntry(name));
         zip.write(DSSUtils.toByteArray(document.openStream()));
         zip.closeEntry();
+    }
+
+    /**
+     * Checks that a name can be used for an entry of the container: the receiver refuses unsafe
+     * names, and a name already used by another entry, which includes the token of the container,
+     * would only fail later as a generic duplicate entry error. The names are compared ignoring
+     * the case, as the receiver does.
+     */
+    private String checkEntryName(String name, Set<String> usedNames) {
+        if (!ZipStreamUtil.isSafeEntryName(name)) {
+            throw new ConnectorContainerException(
+                "The name [%s] cannot be used for a file of the container".formatted(name)
+            );
+        }
+
+        if (!usedNames.add(name.toLowerCase(Locale.ROOT))) {
+            throw new ConnectorContainerException(
+                "The name [%s] is used by several files of the container".formatted(name)
+            );
+        }
+
+        return name;
+    }
+
+    private byte[] requireContent(byte[] content, ConnectorMessageAttachment attachment) {
+        if (content == null) {
+            throw new ConnectorContainerException(
+                "No stored content for the attachment [%s] (%s)"
+                    .formatted(attachment.identifier(), attachment.name())
+            );
+        }
+
+        return content;
+    }
+
+    /**
+     * Resolves the MIME type of the business document from its content type. A business document
+     * without a usable content type is a PDF, as before.
+     */
+    private MimeType businessDocumentMimeType(String contentType) {
+        if (!StringUtils.hasText(contentType)) {
+            return MimeTypeEnum.PDF;
+        }
+
+        return MimeType.fromMimeTypeString(contentType);
     }
 
     private String resolveDocumentName(DSSDocument document, String fallback) {

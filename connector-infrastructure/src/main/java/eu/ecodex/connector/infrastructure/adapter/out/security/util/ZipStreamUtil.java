@@ -121,13 +121,29 @@ public class ZipStreamUtil {
         return documents;
     }
 
+    /**
+     * Tells whether a ZIP entry name is safe: it is neither absolute nor does it climb out of the
+     * extraction directory with a {@code ..} segment. Both separators are considered.
+     *
+     * @param name the entry name
+     *
+     * @return {@code true} if the name is not blank and safe
+     */
+    public static boolean isSafeEntryName(String name) {
+        if (!StringUtils.hasText(name)) {
+            return false;
+        }
+        var normalized = name.replace('\\', '/');
+
+        return !normalized.startsWith("/") && !Arrays.asList(normalized.split("/")).contains("..");
+    }
+
     private static void checkName(String name) {
         if (!StringUtils.hasText(name)) {
             throw new IllegalArgumentException(
                 "ZIP document contains an entry with an empty name");
         }
-        var normalized = name.replace('\\', '/');
-        if (normalized.startsWith("/") || Arrays.asList(normalized.split("/")).contains("..")) {
+        if (!isSafeEntryName(name)) {
             throw new IllegalArgumentException(
                 "ZIP document contains an entry with an unsafe name");
         }

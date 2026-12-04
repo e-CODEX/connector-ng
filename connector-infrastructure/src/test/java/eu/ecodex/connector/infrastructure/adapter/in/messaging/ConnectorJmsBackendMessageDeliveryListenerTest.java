@@ -26,12 +26,15 @@ import static org.mockito.Mockito.when;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
+import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
+import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageConfiguration;
+import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageService;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
@@ -100,6 +103,8 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
     private LegacyMessageHelper legacyMessageHelper;
     @Mock
     private ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
+    @Mock
+    private ConnectorTestMessageConfigurationProvider testMessageConfigurationProvider;
 
     @InjectMocks
     private ConnectorJmsBackendMessageDeliveryListener listener;
@@ -113,6 +118,18 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
         lenient().when(registerMessageTransportStep.execute(
             any(), eq(ConnectorMessageTransportStatus.DELIVERED)
         )).thenReturn(deliveredStep);
+        lenient().when(testMessageConfigurationProvider.getConfig())
+                 .thenReturn(testMessageConfiguration(true));
+    }
+
+    private ConnectorTestMessageConfiguration testMessageConfiguration(boolean enabled) {
+        return ConnectorTestMessageConfiguration
+            .builder()
+            .enabled(enabled)
+            .service(ConnectorTestMessageService
+                .builder().name("Connector-TEST").type("urn:e-codex:services:").build())
+            .action("ConTest_Form")
+            .build();
     }
 
     private ConnectorMessageAS4Properties as4Properties() {
@@ -199,9 +216,21 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
     }
 
     private ConnectorEvidenceMessage triggerEvidenceMessage() {
-        return EvidenceMessageTestFixtures
+        var message = EvidenceMessageTestFixtures
             .createSubmissionAcceptanceEvidenceMessage()
             .switchDirection();
+        var as4Properties = message.as4Properties();
+
+        // the action of an evidence is the one of its type, not the one of the test messages
+        return message
+            .toBuilder()
+            .as4Properties(as4Properties
+                .toBuilder()
+                .service(as4Properties.service().toBuilder().name("EPO").build())
+                .action(as4Properties.action().toBuilder()
+                                     .name("SubmissionAcceptanceRejection").build())
+                .build())
+            .build();
     }
 
     private ConnectorLinkPartner linkPartner() {
@@ -742,8 +771,43 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
     @Nested
     @DisplayName("test message delivery")
     class TestMessageDelivery {
+        private ConnectorBusinessMessage withServiceAndAction(
+            ConnectorBusinessMessage message, String service, String action) {
+            var as4Properties = message.as4Properties();
+            return message
+                .toBuilder()
+                .as4Properties(as4Properties
+                    .toBuilder()
+                    .service(as4Properties.service().toBuilder().name(service)
+                                          .type("urn:e-codex:services:").build())
+                    .action(as4Properties.action().toBuilder().name(action).build())
+                    .build())
+                .build();
+        }
+
+        private ConnectorBusinessMessage testServiceMessage() {
+            return withServiceAndAction(inboundMessage(), "Connector-TEST", "ConTest_Form");
+        }
+
+        private void verifyDeliveryEvidenceTriggered() {
+            var commandCaptor =
+                ArgumentCaptor.forClass(ConnectorOutboundEvidenceMessageCommand.class);
+            verify(outboundEvidenceMessageReceiver).execute(commandCaptor.capture());
+            assertThat(commandCaptor.getValue().evidenceType())
+                .isEqualTo(ConnectorEvidenceType.DELIVERY);
+            assertThat(commandCaptor.getValue().referenceToMessageIdentifier())
+                .isEqualTo(as4Properties().ebmsMessageIdentifier());
+        }
+
+        private void verifyReadyForPull() {
+            verify(registerMessageTransportStep).execute(
+                any(),
+                eq(ConnectorMessageTransportStatus.READY_FOR_PULL)
+            );
+        }
+
         @Test
-        void should_deliver_test_business_message() {
+        void should_deliver_test_business_message_and_trigger_its_delivery_evidence() {
             ReflectionTestUtils.setField(listener, "autoTriggerDeliveryEvidences", false);
             when(linkPartnerProvider.findByName(any())).thenReturn(testLinkPartner());
 
@@ -771,15 +835,12 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             verify(evidenceRepository).setDeliveredToLinkPartnerAt(
                 message.transportedEvidences().getFirst().uuid()
             );
-            verifyNoInteractions(
-                backendServiceClient,
-                legacyMessageHelper,
-                outboundEvidenceMessageReceiver
-            );
+            verifyDeliveryEvidenceTriggered();
+            verifyNoInteractions(backendServiceClient, legacyMessageHelper);
         }
 
         @Test
-        void should_trigger_the_delivery_evidence_for_a_test_business_message_when_auto_trigger_is_enabled() {
+        void should_trigger_the_delivery_evidence_of_a_test_business_message_once_when_auto_trigger_is_enabled() {
             ReflectionTestUtils.setField(listener, "autoTriggerDeliveryEvidences", true);
             when(linkPartnerProvider.findByName(any())).thenReturn(testLinkPartner());
 
@@ -824,6 +885,58 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 messageRepository,
                 outboundEvidenceMessageReceiver
             );
+        }
+
+        @Test
+        void should_deliver_as_a_test_message_the_message_of_the_test_service_and_action_of_a_real_backend() {
+            ReflectionTestUtils.setField(listener, "autoTriggerDeliveryEvidences", false);
+            when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
+
+            listener.handle(testServiceMessage());
+
+            verify(registerMessageTransportStep).execute(
+                any(),
+                eq(ConnectorMessageTransportStatus.DELIVERED)
+            );
+            verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
+            verify(messageRepository).updateStatus(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.DELIVERED
+            );
+            verifyDeliveryEvidenceTriggered();
+            verifyNoInteractions(backendServiceClient, legacyMessageHelper);
+        }
+
+        @Test
+        void should_not_take_the_message_of_the_test_service_and_action_for_a_test_message_when_the_test_messages_are_disabled() {
+            when(linkPartnerProvider.findByName(any())).thenReturn(pullLinkPartner());
+            when(testMessageConfigurationProvider.getConfig())
+                .thenReturn(testMessageConfiguration(false));
+
+            listener.handle(testServiceMessage());
+
+            verifyReadyForPull();
+            verifyNoInteractions(
+                backendServiceClient, legacyMessageHelper, outboundEvidenceMessageReceiver
+            );
+        }
+
+        @Test
+        void should_not_take_a_message_of_the_test_service_and_another_action_for_a_test_message() {
+            when(linkPartnerProvider.findByName(any())).thenReturn(pullLinkPartner());
+
+            listener.handle(withServiceAndAction(inboundMessage(), "Connector-TEST", "Form_A"));
+
+            verifyReadyForPull();
+        }
+
+        @Test
+        void should_not_take_a_message_of_the_test_action_and_another_service_for_a_test_message() {
+            when(linkPartnerProvider.findByName(any())).thenReturn(pullLinkPartner());
+
+            listener.handle(withServiceAndAction(inboundMessage(), "EPO", "ConTest_Form"));
+
+            verifyReadyForPull();
         }
     }
 }

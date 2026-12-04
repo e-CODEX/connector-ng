@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.messaging.outbound;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
+import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -31,6 +32,7 @@ import eu.ecodex.connector.infrastructure.adapter.in.ConnectorEventHandler;
 import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliveryServiceClient;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
 import jakarta.annotation.Nullable;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +58,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
     private final ConnectorLinkPartnerProvider linkPartnerProvider;
     private final LegacyMessageHelper legacyMessageHelper;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
+    private final ConnectorTestMessageConfigurationProvider testMessageConfigurationProvider;
 
     @Value("${connector.message-processing.auto-trigger-delivery-evidences:false}")
     private boolean autoTriggerDeliveryEvidences;
@@ -63,21 +66,24 @@ public class ConnectorJmsBackendMessageDeliveryListener
     /**
      * Constructs a new instance of the {@code ConnectorBackendMessageDeliveryListener} class.
      *
-     * @param registerMessageTransportStep    Represents the transport step responsible for
-     *                                        processing and executing message delivery within the
-     *                                        connector registration process.
-     * @param transportStepRepository         Repository used to lock the transport step of the
-     *                                        message while it is delivered.
-     * @param messageRepository               Repository for handling the persistence and retrieval
-     *                                        of connector messages.
-     * @param messageEvidenceRepository       Repository for handling the persistence and retrieval
-     *                                        of connector evidences.
-     * @param backendDeliveryServiceClient    Client for interacting with backend services required
-     *                                        for message delivery.
-     * @param linkPartnerProvider             Repository for managing link partners associated with
-     *                                        connector
-     * @param legacyMessageHelper             Helper for handling legacy messages.
-     * @param outboundEvidenceMessageReceiver Service for processing outbound evidence messages.
+     * @param registerMessageTransportStep     Represents the transport step responsible for
+     *                                         processing and executing message delivery within the
+     *                                         connector registration process.
+     * @param transportStepRepository          Repository used to lock the transport step of the
+     *                                         message while it is delivered.
+     * @param messageRepository                Repository for handling the persistence and retrieval
+     *                                         of connector messages.
+     * @param messageEvidenceRepository        Repository for handling the persistence and retrieval
+     *                                         of connector evidences.
+     * @param backendDeliveryServiceClient     Client for interacting with backend services required
+     *                                         for message delivery.
+     * @param linkPartnerProvider              Repository for managing link partners associated with
+     *                                         connector
+     * @param legacyMessageHelper              Helper for handling legacy messages.
+     * @param outboundEvidenceMessageReceiver  Service for processing outbound evidence messages.
+     * @param testMessageConfigurationProvider Provider of the configuration of the
+     *                                         Connector2Connector test messages, by which a message
+     *                                         is recognised as a test message.
      */
     public ConnectorJmsBackendMessageDeliveryListener(
         ConnectorRegisterMessageTransportStep registerMessageTransportStep,
@@ -87,7 +93,8 @@ public class ConnectorJmsBackendMessageDeliveryListener
         ConnectorBackendDeliveryServiceClient backendDeliveryServiceClient,
         ConnectorLinkPartnerProvider linkPartnerProvider,
         LegacyMessageHelper legacyMessageHelper,
-        ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver) {
+        ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver,
+        ConnectorTestMessageConfigurationProvider testMessageConfigurationProvider) {
         this.registerMessageTransportStep = registerMessageTransportStep;
         this.transportStepRepository = transportStepRepository;
         this.messageRepository = messageRepository;
@@ -96,6 +103,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
         this.linkPartnerProvider = linkPartnerProvider;
         this.legacyMessageHelper = legacyMessageHelper;
         this.outboundEvidenceMessageReceiver = outboundEvidenceMessageReceiver;
+        this.testMessageConfigurationProvider = testMessageConfigurationProvider;
     }
 
     @Override
@@ -105,7 +113,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
 
         var linkPartner = findLinkPartner(message.backendName());
 
-        if (linkPartner.name().name().equals(ConnectorDefaults.DEFAULT_TEST_BACKEND_NAME)) {
+        if (isTestMessage(message, linkPartner)) {
             processTestMessage(message);
         } else if (linkPartner.senderMode() == ConnectorLinkMode.PUSH) {
             submitToBackend(message);
@@ -139,6 +147,31 @@ public class ConnectorJmsBackendMessageDeliveryListener
         return linkPartner;
     }
 
+    /**
+     * Tells whether the message is a Connector2Connector test message: it is routed to the test
+     * backend, or it has the service and the action of the test messages, as configured.
+     */
+    private boolean isTestMessage(ConnectorMessage message, ConnectorLinkPartner linkPartner) {
+        return ConnectorDefaults.DEFAULT_TEST_BACKEND_NAME.equals(linkPartner.name().name())
+            || hasTestMessageServiceAndAction(message);
+    }
+
+    private boolean hasTestMessageServiceAndAction(ConnectorMessage message) {
+        var configuration = testMessageConfigurationProvider.getConfig();
+
+        if (!configuration.enabled()) {
+            return false;
+        }
+
+        var service = message.as4Properties().service();
+        var action = message.as4Properties().action();
+        var testService = configuration.service();
+
+        return Objects.equals(service.name(), testService.name())
+            && Objects.equals(service.type(), testService.type())
+            && Objects.equals(action.name(), configuration.action());
+    }
+
     private void makeReadyForPull(ConnectorMessage message) {
         registerMessageTransportStep.execute(
             message,
@@ -170,13 +203,13 @@ public class ConnectorJmsBackendMessageDeliveryListener
             return;
         }
 
-        markAsDelivered(message, outcome.backendIdentifier());
+        markAsDelivered(message, outcome.backendIdentifier(), autoTriggerDeliveryEvidences);
         log.info("Message [{}] delivered to the backend system", identifier);
     }
 
     /**
-     * Tells whether the backend already has the message, which happens when it was queued more
-     * than once, for example by two retries of the same transport step.
+     * Tells whether the backend already has the message, which happens when it was queued more than
+     * once, for example by two retries of the same transport step.
      *
      * <p>The transport step is locked until the end of the transaction, so a second copy of the
      * message waits for the delivery of the first and then sees its result, instead of delivering
@@ -214,10 +247,15 @@ public class ConnectorJmsBackendMessageDeliveryListener
         );
     }
 
-    private void markAsDelivered(ConnectorMessage message, @Nullable String backendIdentifier) {
+    private void markAsDelivered(
+        ConnectorMessage message,
+        @Nullable String backendIdentifier,
+        boolean triggerDeliveryEvidence) {
         switch (message) {
             case ConnectorBusinessMessage businessMessage ->
-                markBusinessMessageAsDelivered(businessMessage, backendIdentifier);
+                markBusinessMessageAsDelivered(
+                    businessMessage, backendIdentifier, triggerDeliveryEvidence
+                );
             case ConnectorEvidenceMessage evidenceMessage ->
                 markEvidenceMessageAsDelivered(evidenceMessage);
             default -> throw unsupportedMessageType(message);
@@ -238,10 +276,11 @@ public class ConnectorJmsBackendMessageDeliveryListener
 
     private void markBusinessMessageAsDelivered(
         ConnectorBusinessMessage message,
-        @Nullable String backendIdentifier) {
+        @Nullable String backendIdentifier,
+        boolean triggerDeliveryEvidence) {
         var identifier = message.identifier();
 
-        if (autoTriggerDeliveryEvidences) {
+        if (triggerDeliveryEvidence) {
             triggerDeliveryConfirmation(
                 message.as4Properties().ebmsMessageIdentifier(),
                 message.backendName()
@@ -306,10 +345,16 @@ public class ConnectorJmsBackendMessageDeliveryListener
         registerMessageTransportStep.execute(message, ConnectorMessageTransportStatus.FAILED);
     }
 
+    /**
+     * Processes a test message, which does not leave the connector: it is marked as delivered
+     * without being sent anywhere. As no backend will confirm its delivery, the delivery evidence
+     * of a business message is triggered, whether the delivery evidences are triggered
+     * automatically or not.
+     */
     private void processTestMessage(@NonNull ConnectorMessage message) {
         var identifier = message.identifier();
         log.info("Processing test message [{}]", identifier);
-        markAsDelivered(message, UUID.randomUUID().toString());
+        markAsDelivered(message, UUID.randomUUID().toString(), true);
         log.info("Test message [{}] marked as delivered", message);
     }
 

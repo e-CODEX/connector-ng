@@ -96,7 +96,9 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         } catch (ConnectorContainerException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Failed to build ASIC-S container for the message: [{}]", messageIdentifier);
+            log.error(
+                "Failed to build ASIC-S container for the message: [{}]", messageIdentifier, e
+            );
             throw new ConnectorContainerException(
                 "Failed to build ASIC-S container for the message: " + messageIdentifier, e
             );
@@ -171,9 +173,8 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
     }
 
     /**
-     * Saves an attachment by: writing it to a temp file, uploading it to storage, deleting the temp
-     * file, then persisting its metadata and linking it to the message. Temp file is always
-     * cleaned up, even on failure.
+     * Saves an attachment by: writing it to a temp file, uploading it to storage, then persisting
+     * its metadata and linking it to the message. The temp file is always deleted, even on failure.
      *
      * <p>The content is uploaded first, as the container validator does: a failed upload leaves no
      * metadata without content behind, which would collide with the fixed identifier of the
@@ -188,14 +189,30 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         try {
             saveOperation.save(tempPath);
             fileStorageProvider.save(attachment, tempPath);
-            Files.delete(tempPath);
 
             var savedAttachment = attachmentRepository.save(attachment);
             attachmentRepository.attachToMessage(savedAttachment.identifier(), messageIdentifier);
         } catch (Exception e) {
-            Files.deleteIfExists(tempPath);
             log.error("Failed to save {} for message [{}]", description, messageIdentifier, e);
-            throw new ConnectorContainerException(e);
+            throw new ConnectorContainerException(
+                "Failed to save the %s for the message [%s]"
+                    .formatted(description, messageIdentifier),
+                e
+            );
+        } finally {
+            deleteQuietly(tempPath);
+        }
+    }
+
+    /**
+     * Deletes a temp file. A file which cannot be deleted is only logged: it must neither hide the
+     * failure of the save nor fail a save which succeeded.
+     */
+    private void deleteQuietly(Path tempPath) {
+        try {
+            Files.deleteIfExists(tempPath);
+        } catch (IOException e) {
+            log.warn("Failed to delete the temp file [{}]", tempPath, e);
         }
     }
 

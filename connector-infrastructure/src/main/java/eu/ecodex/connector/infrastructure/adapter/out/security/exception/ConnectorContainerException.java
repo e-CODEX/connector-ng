@@ -18,10 +18,6 @@ public class ConnectorContainerException extends RuntimeException {
         super(message);
     }
 
-    public ConnectorContainerException(Throwable cause) {
-        super(cause);
-    }
-
     public ConnectorContainerException(String message, Throwable cause) {
         super(message, cause);
     }

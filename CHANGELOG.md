@@ -48,6 +48,7 @@ All notable changes to this project will be documented in this file.
 - **Outbound messages** — When an outbound message could not be submitted to the gateway, the `SUBMISSION_REJECTION` evidence was rolled back with the failed processing, so the backend was never told, and the message went to the dead letter queue. The rejection is now sent at the first failure, in a transaction of its own, and the message then goes to the dead letter queue as before. A rejected message is never processed again: its redeliveries and its replay from the dead letter queue are refused, so the backend cannot receive an acceptance after the rejection.
 - **Transport steps** — The answer of a backend to a delivery that is not valid (no message identifier, a status a backend cannot give, or a failure without errors) is now refused with a dedicated error of the connector instead of a generic one.
 - **XML parsing** — The signature validation report of a token is now parsed with the hardened XML parser (no DOCTYPE, no external entities) and no longer through a shared, non-thread-safe parser factory.
+- **XML parsing** — The trust token (XML) of a received container is now parsed with the hardened XML parser (no DOCTYPE, no external entities) before its signature is checked, so a crafted token can no longer read local files or expand entities.
 
 #### Technical
 - **API security** — Protect the auto-generated Swagger documentation and the Actuator endpoints with `Basic` authentication.

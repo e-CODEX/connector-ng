@@ -18,6 +18,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -103,6 +105,43 @@ public class ConnectorInboundMessagePipelineTest {
             verify(securityStep).execute(inboundMessage);
             verify(nonDeliveryStep).execute(any());
             verify(linkSubmissionStep, times(2)).execute(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("when the container cannot be processed")
+    class WhenTheContainerCannotBeProcessed {
+        @Test
+        void should_retry_the_message_instead_of_rejecting_it() {
+            var inboundMessage = BusinessMessageTestFixtures.createInboundMessage();
+
+            when(backendNameStep.execute(any())).thenReturn(inboundMessage);
+            when(acceptanceStep.execute(any()))
+                .thenReturn(EvidenceMessageTestFixtures.createRelayREMMDAcceptanceEvidenceMessage());
+            doThrow(new ConnectorContainerProcessingException("storage down"))
+                .when(securityStep).execute(any());
+            when(linkSubmissionStep.execute(any())).thenReturn(inboundMessage);
+
+            assertThatThrownBy(() -> inboundMessagePipeline.process(inboundMessage))
+                .isInstanceOf(ConnectorContainerProcessingException.class);
+
+            verify(nonDeliveryStep, never()).execute(any());
+        }
+
+        @Test
+        void should_reject_the_message_when_the_container_is_invalid() {
+            var inboundMessage = BusinessMessageTestFixtures.createInboundMessage();
+
+            when(backendNameStep.execute(any())).thenReturn(inboundMessage);
+            when(acceptanceStep.execute(any()))
+                .thenReturn(EvidenceMessageTestFixtures.createRelayREMMDAcceptanceEvidenceMessage());
+            doThrow(new ConnectorInvalidContainerException("bad signature"))
+                .when(securityStep).execute(any());
+            when(linkSubmissionStep.execute(any())).thenReturn(inboundMessage);
+
+            inboundMessagePipeline.process(inboundMessage);
+
+            verify(nonDeliveryStep).execute(any());
         }
     }
 

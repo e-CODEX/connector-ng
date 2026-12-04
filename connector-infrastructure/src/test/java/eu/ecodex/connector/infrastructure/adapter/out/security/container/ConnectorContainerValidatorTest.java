@@ -22,6 +22,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -33,7 +35,6 @@ import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusiness
 import eu.ecodex.connector.infrastructure.adapter.out.security.BaseContainerTest;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
-import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
@@ -545,7 +546,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                                        ))
                                    )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(IllegalStateException.class);
 
             verifyNoInteractions(attachmentRepository, businessContentRepository);
@@ -582,7 +583,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                         messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
                     )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(IOException.class);
         }
 
@@ -615,14 +616,12 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                                        ))
                                    )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(JAXBException.class);
         }
 
         @Test
-        void should_wrap_runtime_exception_from_build_as_container_exception() {
-            // buildContainer's own ConnectorContainerException is a RuntimeException, so it is
-            // caught and re-wrapped: the specific message ends up on the cause, not the top level.
+        void should_keep_the_invalid_container_exception_of_the_build() {
             validator = new ConnectorContainerValidator(
                 checkers,
                 signatureChecker,
@@ -636,7 +635,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                     byte[] asicsBytes,
                     byte[] xmlTokenBytes
                 ) {
-                    throw new ConnectorContainerException("ASiC-S container is empty");
+                    throw new ConnectorInvalidContainerException("ASiC-S container is empty");
                 }
             };
 
@@ -648,8 +647,35 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                         messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
                     )
             )
-                .isInstanceOf(ConnectorContainerException.class)
-                .hasCauseInstanceOf(ConnectorContainerException.class);
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessage("ASiC-S container is empty");
+        }
+    }
+
+    @Nested
+    @DisplayName("stored content failures")
+    class StoredContentFailures {
+        @Test
+        void should_report_a_technical_failure_when_the_stored_content_is_missing() {
+            when(fileStorageProvider.findByIdentifier(any())).thenReturn(null);
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessageContaining("No stored content");
+        }
+
+        @Test
+        void should_report_a_technical_failure_when_the_storage_fails() {
+            when(fileStorageProvider.findByIdentifier(any()))
+                .thenThrow(new IllegalStateException("storage down"));
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
         }
     }
 }

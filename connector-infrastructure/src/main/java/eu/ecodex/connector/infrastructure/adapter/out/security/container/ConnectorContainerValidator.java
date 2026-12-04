@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.security.container;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -22,7 +24,6 @@ import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusiness
 import eu.ecodex.connector.domain.model.message.content.DetachedSignatureMimeType;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
-import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
@@ -79,8 +80,8 @@ public class ConnectorContainerValidator {
      *                                  associated with a connector message
      * @param fileStorageProvider       the service provider responsible for storage operations
      *                                  related to attachments and metadata
-     * @param containerProperties       the container properties, which hold the limits applied
-     *                                  when the ASiC-S container is extracted
+     * @param containerProperties       the container properties, which hold the limits applied when
+     *                                  the ASiC-S container is extracted
      */
     public ConnectorContainerValidator(
         List<ConnectorMessageContainerChecker> checkers,
@@ -109,11 +110,14 @@ public class ConnectorContainerValidator {
      * @return the {@link ConnectorBusinessMessage} after validation, with the extracted content
      *     applied;
      *
-     * @throws IllegalArgumentException    if the message has no attachments or lacks one of the
-     *                                     required attachment types
-     * @throws ConnectorContainerException if an error occurs while processing the attachments, such
-     *                                     as an I/O error or an XML parsing error
-     * @throws NullPointerException        if {@code message} is {@code null}
+     * @throws IllegalArgumentException              if the message has no attachments or lacks one
+     *                                               of the required attachment types
+     * @throws ConnectorInvalidContainerException    if the container is invalid: it is malformed,
+     *                                               breaks the extraction limits or fails a check
+     * @throws ConnectorContainerProcessingException if the container could not be processed because
+     *                                               of a technical failure, such as a missing or
+     *                                               unreadable stored content
+     * @throws NullPointerException                  if {@code message} is {@code null}
      */
     public ConnectorBusinessMessage validate(@NonNull ConnectorBusinessMessage message) {
         log.info("Validating ASIC-S container for message {}", message.identifier());
@@ -134,16 +138,18 @@ public class ConnectorContainerValidator {
             .orElseThrow(() -> new IllegalArgumentException(
                 "Message must have an XML trust OK token attachment"));
 
+        var asicsBytes = loadContent(asicAttachment);
+        var xmlTokenBytes = loadContent(xmlTokenAttachment);
+
         final ConnectorContainer container;
 
         try {
-            var asicsBytes = fileStorageProvider.findByIdentifier(asicAttachment.identifier());
-            var xmlTokenBytes = fileStorageProvider.findByIdentifier(
-                xmlTokenAttachment.identifier());
             container = buildContainer(asicsBytes, xmlTokenBytes);
             checkContainer(container, message);
+        } catch (ConnectorInvalidContainerException | ConnectorContainerProcessingException e) {
+            throw e;
         } catch (IOException | JAXBException | RuntimeException e) {
-            throw new ConnectorContainerException(
+            throw new ConnectorInvalidContainerException(
                 "Failed to load or parse incoming connector container", e
             );
         }
@@ -152,8 +158,36 @@ public class ConnectorContainerValidator {
             return persistAsicsContent(container, message);
         } catch (IOException e) {
             // TODO: remove ASIC-S from S3 bucket on failure
-            throw new ConnectorContainerException("Failed to persist ASiC-S container content", e);
+            throw new ConnectorContainerProcessingException(
+                "Failed to persist ASiC-S container content", e
+            );
         }
+    }
+
+    /**
+     * Reads the stored content of an attachment. A failure to read it, or a missing content, is a
+     * technical failure: it says nothing about the validity of the container.
+     */
+    private byte[] loadContent(ConnectorMessageAttachment attachment) {
+        final byte[] content;
+        var attachmentIdentifier = attachment.identifier();
+
+        try {
+            content = fileStorageProvider.findByIdentifier(attachmentIdentifier);
+        } catch (RuntimeException e) {
+            throw new ConnectorContainerProcessingException(
+                "Failed to read the stored content of the attachment [%s]"
+                    .formatted(attachmentIdentifier), e
+            );
+        }
+
+        if (content == null) {
+            throw new ConnectorContainerProcessingException(
+                "No stored content for the attachment [%s]".formatted(attachmentIdentifier)
+            );
+        }
+
+        return content;
     }
 
     protected ConnectorContainer buildContainer(byte[] asicsBytes, byte[] xmlTokenBytes)
@@ -169,19 +203,19 @@ public class ConnectorContainerValidator {
         );
 
         if (DSSUtils.isEmpty(asicsDocument)) {
-            throw new ConnectorContainerException("ASiC-S container is empty");
+            throw new ConnectorInvalidContainerException("ASiC-S container is empty");
         }
 
         if (DSSUtils.isEmpty(xmlTokenDocument)) {
-            throw new ConnectorContainerException("XML trust OK token is empty");
+            throw new ConnectorInvalidContainerException("XML trust OK token is empty");
         }
 
         if (!ZipStreamUtil.isZipFile(asicsDocument)) {
-            throw new ConnectorContainerException("ASiC-S container is not a ZIP file");
+            throw new ConnectorInvalidContainerException("ASiC-S container is not a ZIP file");
         }
 
         if (!XMLStreamUtil.isXmlFile(xmlTokenDocument)) {
-            throw new ConnectorContainerException("XML trust OK token is not an XML file");
+            throw new ConnectorInvalidContainerException("XML trust OK token is not an XML file");
         }
 
         ConnectorToken token;
@@ -212,7 +246,7 @@ public class ConnectorContainerValidator {
         }
 
         if (pdfTrustOKToken == null) {
-            throw new ConnectorContainerException(
+            throw new ConnectorInvalidContainerException(
                 "ASiC-S signed content does not contain a PDF trust OK token");
         }
 
@@ -445,7 +479,7 @@ public class ConnectorContainerValidator {
      */
     private int documentSize(DSSDocument document) {
         if (!(document instanceof InMemoryDocument inMemory)) {
-            throw new ConnectorContainerException(
+            throw new ConnectorContainerProcessingException(
                 "Document size is not yet supported for " + document.getClass().getSimpleName()
                     + " — only InMemoryDocument is currently handled");
         }

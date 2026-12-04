@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.inbound.pipeline;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
@@ -95,7 +96,15 @@ public class ConnectorInboundMessagePipeline implements ConnectorMessagePipeline
                 "Message with identifier [{}] has been successfully submitted to backend [{}]",
                 inboundMessage.identifier(), inboundMessage.backendName()
             );
-        } catch (Exception e) { // TODO improve the exception handling (sec or container exc)
+        } catch (ConnectorContainerProcessingException e) {
+            // a technical failure, not an invalid container: the message is retried, not rejected
+            log.error(
+                "Technical failure while processing the container of the inbound message [{}]",
+                message.identifier(), e
+            );
+
+            throw e;
+        } catch (Exception e) {
             log.warn(
                 "Security exception during inbound message [{}] processing! responding with "
                     + "RelayRemmdRejection confirmation message",

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.inbound;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageException;
 import eu.ecodex.connector.application.port.api.businessdomain.ConnectorBusinessDomainVerifier;
 import eu.ecodex.connector.application.port.api.message.ConnectorBusinessMessageVerifier;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageIdGenerator;
@@ -21,6 +22,7 @@ import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfig
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
+import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -76,6 +78,16 @@ public class ConnectorInboundBusinessMessageReceiverService implements
         businessDomainVerifierService.execute(command.businessDomainIdentifier());
         processingModeVerifierService.execute(command.businessDomainIdentifier());
 
+        var transportedEvidences = command.transportedEvidences();
+        var hasSubmissionAcceptance = transportedEvidences
+            .stream()
+            .anyMatch(evidence -> evidence.type() == ConnectorEvidenceType.SUBMISSION_ACCEPTANCE);
+
+        if (!hasSubmissionAcceptance) {
+            throw new ConnectorMessageException(
+                "Inbound business message must contain a [SUBMISSION_ACCEPTANCE] evidence");
+        }
+
         var message = ConnectorBusinessMessage
             .builder()
             .identifier(this.messageIdGeneratorService.execute())
@@ -86,7 +98,7 @@ public class ConnectorInboundBusinessMessageReceiverService implements
             .status(ConnectorBusinessMessageStatus.CREATED)
             .businessContent(command.businessContent())
             .attachments(command.attachments())
-            .transportedEvidences(command.transportedEvidences())
+            .transportedEvidences(transportedEvidences)
             .build();
 
         var configuration = this.configurationProvider.getConfiguration();

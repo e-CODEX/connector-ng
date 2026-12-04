@@ -237,14 +237,16 @@ public class ConnectorContainerValidator {
             throw new ConnectorInvalidContainerException("ASiC-S container is not a ZIP file");
         }
 
-        if (!XMLStreamUtil.isXmlFile(xmlTokenDocument)) {
-            throw new ConnectorInvalidContainerException("XML trust OK token is not an XML file");
-        }
-
         ConnectorToken token;
 
+        // the token is parsed once: a document which is not well-formed XML, or not a token,
+        // makes the container invalid
         try (var xmlIn = xmlTokenDocument.openStream()) {
             token = XMLStreamUtil.decodeXMLStream(xmlIn);
+        } catch (JAXBException e) {
+            throw new ConnectorInvalidContainerException(
+                "XML trust OK token is not a valid XML token", e
+            );
         }
 
         var businessDocumentName = token.getDocument().getFilename();

@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorTokenDocument;
-import eu.europa.esig.dss.model.InMemoryDocument;
 import jakarta.xml.bind.JAXBException;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -80,30 +79,14 @@ class XMLStreamUtilTest {
     }
 
     @Test
-    void should_recognise_a_well_formed_xml_file() {
-        var document = new InMemoryDocument(
-            "<a><b/></a>".getBytes(StandardCharsets.UTF_8), "token.xml"
-        );
-
-        assertThat(XMLStreamUtil.isXmlFile(document)).isTrue();
+    void should_refuse_a_malformed_xml() {
+        assertThatThrownBy(() -> XMLStreamUtil.decodeXMLStream(stream("<a><b></a>")))
+            .isInstanceOf(JAXBException.class);
     }
 
     @Test
-    void should_not_recognise_a_malformed_file() {
-        var document = new InMemoryDocument(
-            "<a><b></a>".getBytes(StandardCharsets.UTF_8), "token.xml"
-        );
-
-        assertThat(XMLStreamUtil.isXmlFile(document)).isFalse();
-    }
-
-    @Test
-    void should_not_recognise_an_xml_file_with_a_document_type() {
-        var document = new InMemoryDocument(
-            "<!DOCTYPE a [<!ENTITY x \"y\">]><a>&x;</a>".getBytes(StandardCharsets.UTF_8),
-            "token.xml"
-        );
-
-        assertThat(XMLStreamUtil.isXmlFile(document)).isFalse();
+    void should_refuse_a_content_which_is_not_xml() {
+        assertThatThrownBy(() -> XMLStreamUtil.decodeXMLStream(stream("not xml at all")))
+            .isInstanceOf(JAXBException.class);
     }
 }

@@ -76,10 +76,10 @@ public final class SoapMessageSubmitTestFixtures {
     private static DomibusConnectorMessageAttachmentType createAttachment() {
         var attachment = new DomibusConnectorMessageAttachmentType();
         attachment.setIdentifier("ee5c1011-98ea-4d68-b8f7-88147c5ae69c");
-        attachment.setMimeType("text/plain");
-        attachment.setName("fake_file.txt");
-        attachment.setDescription("proof of theft");
-        attachment.setAttachment(dataHandler("raw/fake_file.txt"));
+        attachment.setMimeType("application/pdf");
+        attachment.setName("Annex.pdf");
+        attachment.setDescription("attached form");
+        attachment.setAttachment(dataHandler("raw/Form_A.pdf"));
 
         return attachment;
     }
@@ -87,7 +87,7 @@ public final class SoapMessageSubmitTestFixtures {
     private static DomibusConnectorMessageDocumentType connectorMessageDocument() {
         var document = new DomibusConnectorMessageDocumentType();
         document.setDocumentName("Form_A.pdf");
-        document.setDocument(dataHandler("raw/fake_file.pdf"));
+        document.setDocument(dataHandler("raw/test-pdf.pdf"));
         document.setAesType(DomibusConnectorDocumentAESType.SIGNATURE_BASED);
         document.setDetachedSignature(connectorDetachedSignature());
 
@@ -97,7 +97,9 @@ public final class SoapMessageSubmitTestFixtures {
     private static DomibusConnectorDetachedSignatureType connectorDetachedSignature() {
         var signature = new DomibusConnectorDetachedSignatureType();
         signature.setDetachedSignatureName("signature.xml");
-        signature.setDetachedSignature(new byte[]{1, 2, 3, 4});
+        signature.setDetachedSignature(
+            FileTestFixtures.readAsBytes("raw/signature/DetachedNonSigned.xml")
+        );
         signature.setMimeType(DomibusConnectorDetachedSignatureMimeType.XML);
 
         return signature;

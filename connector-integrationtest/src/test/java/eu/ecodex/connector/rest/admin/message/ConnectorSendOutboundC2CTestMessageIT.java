@@ -13,7 +13,7 @@ package eu.ecodex.connector.rest.admin.message;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
+import eu.ecodex.connector.AbstractBackendPullIntegrationTest;
 import eu.ecodex.connector.FilePartTestFixtures;
 import eu.ecodex.connector.FileTestFixtures;
 import eu.ecodex.connector.WithProcessingModeTruststore;
@@ -34,7 +34,7 @@ import org.springframework.util.LinkedMultiValueMap;
 
 @DisplayName("ConnectorOutboundMessageIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorSendOutboundC2CTestMessageIT extends AbstractJmsIntegrationTest {
+public class ConnectorSendOutboundC2CTestMessageIT extends AbstractBackendPullIntegrationTest {
     @Autowired
     private ConnectorMessageRepository messageRepository;
     @Autowired

@@ -13,7 +13,7 @@ package eu.ecodex.connector.rest.message;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import eu.ecodex.connector.AbstractJmsIntegrationTest;
+import eu.ecodex.connector.AbstractBackendPullIntegrationTest;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
@@ -32,7 +32,7 @@ import org.springframework.http.MediaType;
 
 @DisplayName("ConnectorEvidenceTriggerMessageIT REST")
 @WithoutDefaultBusinessDomain
-public class ConnectorEvidenceTriggerMessageIT extends AbstractJmsIntegrationTest {
+public class ConnectorEvidenceTriggerMessageIT extends AbstractBackendPullIntegrationTest {
     private static final String URL = "/api/v1/messages/evidence-trigger";
 
     /** The backend identifier of the gateway-to-backend message of the fixture. */

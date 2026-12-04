@@ -18,6 +18,7 @@ import eu.ecodex.connector.OutboundMessageParts;
 import eu.ecodex.connector.WithProcessingModeTruststore;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
+import eu.ecodex.connector.application.service.message.ConnectorEvidenceMessageCreatorService;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
@@ -27,6 +28,7 @@ import jakarta.jms.JMSException;
 import jakarta.jms.MapMessage;
 import jakarta.jms.TextMessage;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -90,10 +92,18 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
         return Arguments.of(name, corruption);
     }
 
+    private static String getStringProperty(MapMessage message, String name) {
+        try {
+            return message.getStringProperty(name);
+        } catch (JMSException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Test
     @WithProcessingModeTruststore
     void should_deliver_an_incoming_business_message_to_the_backend() {
-        var incoming = incomingBusinessMessage();
+        var incoming = incomingBusinessMessage("EPO", "Form_A");
 
         send(incoming);
 
@@ -111,9 +121,55 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
 
     @Test
     @WithProcessingModeTruststore
+    void should_deliver_an_incoming_test_message_without_sending_it_to_the_backend() {
+        var incoming = incomingBusinessMessage("Connector-TEST", "ConTest_Form");
+
+        send(incoming);
+
+        // it is a Connector2Connector test message: it is delivered by the connector itself, and
+        // then resolved by its delivery evidence
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions()
+               .untilAsserted(() -> assertThat(
+                   messageRepository.findByEbmsMessageIdentifierAndDirection(
+                                        incoming.ebmsIdentifier(),
+                                        ConnectorMessageDirection.GATEWAY_TO_BACKEND
+                                    )
+                                    .deliveredToLinkPartnerAt()).isNotNull());
+        assertThat(BACKEND.getLogs()).doesNotContain(incoming.ebmsIdentifier());
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_send_the_delivery_evidence_of_an_incoming_test_message_to_the_gateway() {
+        var incoming = incomingBusinessMessage("Connector-TEST", "ConTest_Form");
+
+        send(incoming);
+
+        // no backend confirms the delivery of a test message, so the connector triggers it, and
+        // the evidence is sent to the gateway, to the sender of the test message
+        var answers = new ArrayList<MapMessage>();
+        await().atMost(PROCESSING_TIMEOUT).untilAsserted(() -> {
+            var answer = (MapMessage) receive(
+                queueProperties.gatewaySubmissionQueue(),
+                Duration.ofSeconds(1)
+            );
+            if (answer != null) {
+                answers.add(answer);
+            }
+            assertThat(answers).anySatisfy(message -> {
+                assertThat(message.getStringProperty("refToMessageId"))
+                    .isEqualTo(incoming.ebmsIdentifier());
+                assertThat(message.getStringProperty("payload_1_description"))
+                    .isEqualTo("DELIVERY");
+            });
+        });
+    }
+
+    @Test
+    @WithProcessingModeTruststore
     void should_answer_an_incoming_business_message_with_an_evidence_for_the_gateway()
         throws Exception {
-        var incoming = incomingBusinessMessage();
+        var incoming = incomingBusinessMessage("EPO", "Form_A");
 
         send(incoming);
 
@@ -218,10 +274,10 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
     }
 
     /**
-     * The message which the gateway received from the connector, turned into a message sent by
-     * another party to this connector.
+     * The message which the gateway received from the connector, turned into a message of the given
+     * service and action sent by another party to this connector.
      */
-    private GatewayMessage incomingBusinessMessage() {
+    private GatewayMessage incomingBusinessMessage(String service, String action) {
         var submitted = submitOutboundMessage();
 
         try {
@@ -235,6 +291,8 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
             }
             message.properties.put("messageType", "incomingMessage");
             message.properties.put("messageId", UUID.randomUUID() + "@gateway.example");
+            message.properties.put("service", service);
+            message.properties.put("action", action);
             // it comes from the other party, to this one
             message.properties.put("fromPartyId", "RE");
             message.properties.put("toPartyId", "BL");
@@ -252,11 +310,15 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
      */
     private String submitOutboundMessageAndAwaitItsEvidence() {
         var ebmsIdentifier = getStringProperty(submitOutboundMessage(), "messageId");
-        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() ->
-            assertThat(outboundMessage(ebmsIdentifier).evidences())
-                .singleElement()
-                .satisfies(evidence -> assertThat(evidence.deliveredToLinkPartnerAt())
-                    .isNotNull()));
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions()
+               .untilAsserted(() ->
+                                  assertThat(
+                                      outboundMessage(ebmsIdentifier).evidences())
+                                      .singleElement()
+                                      .satisfies(evidence ->
+                                                     assertThat(
+                                                         evidence.deliveredToLinkPartnerAt())
+                                                         .isNotNull()));
         return ebmsIdentifier;
     }
 
@@ -272,8 +334,10 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
             var message = outboundMessage(ebmsIdentifier);
             expectation.accept(message);
             assertThat(message.evidences()).extracting(ConnectorMessageEvidence::type)
-                                           .contains(ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
-                                               type);
+                                           .contains(
+                                               ConnectorEvidenceType.SUBMISSION_ACCEPTANCE,
+                                               type
+                                           );
             assertThat(BACKEND.getLogs()).contains("Delivered EVIDENCE (" + type + ")");
         });
     }
@@ -284,19 +348,16 @@ public class ConnectorJmsGatewayMessageListenerIT extends AbstractBackendPushInt
         );
     }
 
-    private static String getStringProperty(MapMessage message, String name) {
-        try {
-            return message.getStringProperty(name);
-        } catch (JMSException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /**
      * The evidence which the other party sends back for a message of this connector.
      */
     private GatewayMessage incomingEvidence(String type, String referencedEbmsIdentifier) {
         var message = minimalIncomingMessage();
+        // the action of an evidence is the one of its type
+        message.properties.put(
+            "action", ConnectorEvidenceMessageCreatorService
+                .getEvidenceAction(ConnectorEvidenceType.valueOf(type)).name()
+        );
         message.properties.put("payload_1_description", type);
         message.properties.put("refToMessageId", referencedEbmsIdentifier);
 

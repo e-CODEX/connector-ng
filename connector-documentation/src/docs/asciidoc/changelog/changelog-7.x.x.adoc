@@ -20,6 +20,8 @@ endif::header[]
 
 ==== Fixes
 * *Test message* -- The Connector-to-Connector test message was never stored: it was created without a status, so its insertion failed and the message was redelivered from the staging queue. It is now created with the status `CREATED`.
+* *Test message* -- A received Connector-to-Connector test message is now recognised by its service and action, as set in `connector.c2ctests`, and not only by the test backend it is routed to: the connector delivers it itself instead of pushing it to the backend it was routed to.
+* *Test message* -- The `DELIVERY` evidence of a received test message is now always triggered, as no backend confirms its delivery. It was only sent when `connector.message-processing.auto-trigger-delivery-evidences` was enabled.
 * *Inbound messages* -- A business message received from the gateway without a `SUBMISSION_ACCEPTANCE` evidence is now rejected.
 * *JMS queues* -- Fix how dead-letter messages are counted in the connector's JMS queue statistics.
 * *Authentication* -- A disabled user can no longer use its access token or refresh it, and its refresh tokens are revoked when it is disabled.

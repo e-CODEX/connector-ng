@@ -18,6 +18,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -47,6 +49,7 @@ import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.NonNull;
@@ -676,6 +679,97 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
             ))
                 .isInstanceOf(ConnectorContainerProcessingException.class)
                 .hasCauseInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("persistence failures")
+    class PersistenceFailures {
+        private final List<String> uploaded = new ArrayList<>();
+
+        private void givenTheSecondUploadFails() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            when(attachmentRepository.save(any()))
+                .thenReturn(MessageAttachmentTestFixtures.createPDFTrustOKTokenAttachment());
+            when(fileStorageProvider.save(any(), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                    uploaded.add(attachment.identifier());
+                    if (uploaded.size() == 2) {
+                        throw new IllegalStateException("storage down");
+                    }
+                    return attachment.identifier();
+                });
+        }
+
+        @Test
+        void should_remove_the_uploaded_contents_when_a_later_upload_fails() {
+            givenTheSecondUploadFails();
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
+
+            assertThat(uploaded).hasSize(2);
+            uploaded.forEach(identifier ->
+                                 verify(fileStorageProvider).deleteByIdentifier(identifier));
+        }
+
+        @Test
+        void should_report_the_contents_which_could_not_be_removed() {
+            givenTheSecondUploadFails();
+            doThrow(new IllegalStateException("cannot delete"))
+                .when(fileStorageProvider).deleteByIdentifier(any());
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class)
+                .satisfies(e -> assertThat(e.getSuppressed()).hasSize(2));
+
+            // every content is tried, even after a removal failed
+            verify(fileStorageProvider, times(2)).deleteByIdentifier(any());
+        }
+
+        @Test
+        void should_remove_the_contents_when_the_record_cannot_be_saved() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            when(fileStorageProvider.save(any(), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                    uploaded.add(attachment.identifier());
+                    return attachment.identifier();
+                });
+            when(attachmentRepository.save(any()))
+                .thenReturn(MessageAttachmentTestFixtures.createPDFTrustOKTokenAttachment())
+                .thenThrow(new IllegalStateException("database down"));
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class);
+
+            assertThat(uploaded).hasSize(2);
+            uploaded.forEach(identifier ->
+                                 verify(fileStorageProvider).deleteByIdentifier(identifier));
+        }
+
+        @Test
+        void should_keep_the_contents_when_the_container_is_persisted() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            stubAdditionalAttachments();
+            when(businessContentRepository.assignBusinessDocument(any(), any()))
+                .thenReturn(MessageContentTestFixtures.createContent());
+
+            validator.validate(messageWith(List.of(asicsAttachment(), xmlTokenAttachment())));
+
+            verify(fileStorageProvider, never()).deleteByIdentifier(any());
         }
     }
 }

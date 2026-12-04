@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 - **Test message** — The `DELIVERY` evidence of a received test message is now always triggered, as no backend confirms its delivery. It was only sent when `connector.message-processing.auto-trigger-delivery-evidences` was enabled.
 - **Inbound messages** — A business message received from the gateway without a `SUBMISSION_ACCEPTANCE` evidence is now rejected.
 - **Inbound messages** — A storage failure while reading the container of a received message no longer makes the connector reject the message with a `RELAY_REMMD_REJECTION`: the message is retried, and goes to the dead letter queue if the failure persists. Only an invalid container is rejected.
+- **Inbound messages** — When the container of a received message could not be saved entirely, the files already uploaded to the storage are now removed. They were left in the bucket, and uploaded again at each retry of the message.
 - **JMS queues** — Fix how dead-letter messages are counted in the connector's JMS queue statistics.
 - **Authentication** — A disabled user can no longer use its access token or refresh it, and its refresh tokens are revoked when it is disabled.
 - **Authentication** — Changing a password revokes all the refresh tokens of the user, so a refresh token which leaked before the change can no longer be used.

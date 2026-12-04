@@ -155,13 +155,37 @@ public class ConnectorContainerValidator {
             );
         }
 
+        var uploaded = new ArrayList<String>();
+
         try {
-            return persistAsicsContent(container, message);
-        } catch (IOException e) {
-            // TODO: remove ASIC-S from S3 bucket on failure
-            throw new ConnectorContainerProcessingException(
+            return persistAsicsContent(container, message, uploaded);
+        } catch (IOException | RuntimeException e) {
+            var failure = new ConnectorContainerProcessingException(
                 "Failed to persist ASiC-S container content", e
             );
+            deleteUploadedContent(uploaded, failure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Removes from the storage the contents uploaded for a message whose container could not be
+     * persisted entirely. The database records are rolled back with the transaction of the
+     * message, but the storage is not transactional: the objects would stay in the bucket, and
+     * the retry of the message would upload them again under new identifiers.
+     *
+     * <p>A content which cannot be removed is only logged, and added to the suppressed exceptions
+     * of the failure: it must not hide it.
+     */
+    private void deleteUploadedContent(List<String> uploaded, Exception failure) {
+        for (var identifier : uploaded) {
+            try {
+                fileStorageProvider.deleteByIdentifier(identifier);
+            } catch (RuntimeException e) {
+                log.warn("Failed to remove the uploaded content [{}] from the storage",
+                         identifier, e);
+                failure.addSuppressed(e);
+            }
         }
     }
 
@@ -301,17 +325,18 @@ public class ConnectorContainerValidator {
 
     private ConnectorBusinessMessage persistAsicsContent(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         var attachments = message.attachments() != null
             ? new ArrayList<>(message.attachments())
             : new ArrayList<ConnectorMessageAttachment>();
         attachments.removeIf(a -> a.type() == ConnectorAttachmentType.ASICS);
 
-        attachments.add(persistPdfTrustToken(container, message));
-        attachments.addAll(persistAdditionalAttachments(container, message));
+        attachments.add(persistPdfTrustToken(container, message, uploaded));
+        attachments.addAll(persistAdditionalAttachments(container, message, uploaded));
 
-        var businessDocument = persistBusinessDocument(container, message);
+        var businessDocument = persistBusinessDocument(container, message, uploaded);
         var businessContent = message.businessContent().toBuilder()
                                      .businessDocument(businessDocument)
                                      .build();
@@ -326,7 +351,8 @@ public class ConnectorContainerValidator {
 
     private ConnectorMessageAttachment persistPdfTrustToken(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         return persistAttachment(
             newAttachmentMetadata(
@@ -337,13 +363,15 @@ public class ConnectorContainerValidator {
                 DSSDocumentUtil.size(container.tokenPDF())
             ),
             container.tokenPDF().openStream(),
-            message.identifier()
+            message.identifier(),
+            uploaded
         );
     }
 
     private ConnectorMessageBusinessDocument persistBusinessDocument(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         var businessDssDocument = container.businessContent().getDocument();
         if (businessDssDocument == null) {
@@ -360,7 +388,8 @@ public class ConnectorContainerValidator {
         persistAttachment(
             businessDocumentAttachment,
             businessDssDocument.openStream(),
-            message.identifier()
+            message.identifier(),
+            uploaded
         );
 
         var businessDocumentBuilder = ConnectorMessageBusinessDocument
@@ -369,7 +398,8 @@ public class ConnectorContainerValidator {
 
         var detachedSignature = persistDetachedSignature(
             container.businessContent().getDetachedSignature(),
-            message
+            message,
+            uploaded
         );
 
         if (detachedSignature != null) {
@@ -388,7 +418,8 @@ public class ConnectorContainerValidator {
 
     private ConnectorMessageAttachment persistDetachedSignature(
         DSSDocument detachedDssSignature,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         if (detachedDssSignature == null) {
             return null;
@@ -407,13 +438,15 @@ public class ConnectorContainerValidator {
                 signatureBytes.length
             ),
             new ByteArrayInputStream(signatureBytes),
-            message.identifier()
+            message.identifier(),
+            uploaded
         );
     }
 
     private List<ConnectorMessageAttachment> persistAdditionalAttachments(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         List<ConnectorMessageAttachment> attachments = new ArrayList<>();
         for (var attachment : container.businessContent().getAttachments()) {
@@ -426,7 +459,8 @@ public class ConnectorContainerValidator {
                     DSSDocumentUtil.size(attachment)
                 ),
                 attachment.openStream(),
-                message.identifier()
+                message.identifier(),
+                uploaded
             );
             attachments.add(connectorMessageAttachment);
         }
@@ -454,12 +488,14 @@ public class ConnectorContainerValidator {
 
     /**
      * Uploads to storage first, then writes the DB record. This ordering prevents orphaned metadata
-     * rows if the upload fails.
+     * rows if the upload fails. The identifier is added to {@code uploaded} before the upload, so
+     * that the caller can remove the content from the storage if a later step fails.
      */
     private ConnectorMessageAttachment persistAttachment(
         ConnectorMessageAttachment attachment,
         InputStream inputStream,
-        String messageIdentifier) throws IOException {
+        String messageIdentifier,
+        List<String> uploaded) throws IOException {
         // TODO: use a streaming save for large files rather than readAllBytes()
         byte[] content;
 
@@ -467,6 +503,7 @@ public class ConnectorContainerValidator {
             content = inputStream.readAllBytes();
         }
 
+        uploaded.add(attachment.identifier());
         fileStorageProvider.save(attachment, content);
         var persisted = attachmentRepository.save(attachment);
         attachmentRepository.attachToMessage(attachment.identifier(), messageIdentifier);

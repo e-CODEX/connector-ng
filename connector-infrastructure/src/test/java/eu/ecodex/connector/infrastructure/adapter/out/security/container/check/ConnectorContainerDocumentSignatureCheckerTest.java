@@ -29,6 +29,7 @@ import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateSourceLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateVerifier;
+import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssValidationPolicyLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.config.property.common.KeystoreProperties;
@@ -96,7 +97,8 @@ class ConnectorContainerDocumentSignatureCheckerTest {
 
     private ConnectorContainerDocumentSignatureChecker newChecker() {
         return new ConnectorContainerDocumentSignatureChecker(
-            processingModeRepository, verifierFactory, sourceLoader, properties);
+            processingModeRepository, verifierFactory, sourceLoader, properties,
+            new ConnectorDssValidationPolicyLoader());
     }
 
     private ConnectorContainer container() {

@@ -12,6 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.token.validation
 
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateSourceLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateVerifier;
+import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssValidationPolicyLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.DecisionData;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.DiagnosisData;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.ValidationData;
@@ -23,6 +24,7 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.signa
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.signature.ConnectorTokenSignature;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.signature.ConnectorTokenSignatureInformation;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.signature.ConnectorTokenTechnicalValidationResult;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.ExpiringValue;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.TechnicalValidationUtil;
 import eu.ecodex.connector.infrastructure.config.property.businessdocument.ConnectorBusinessDocumentProperties;
 import eu.europa.esig.dss.enumerations.SignatureForm;
@@ -30,10 +32,13 @@ import eu.europa.esig.dss.enumerations.SignatureQualification;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.simplereport.SimpleReport;
 import eu.europa.esig.dss.spi.signature.AdvancedSignature;
+import eu.europa.esig.dss.spi.validation.CertificateVerifier;
 import eu.europa.esig.dss.spi.x509.CertificateSource;
 import eu.europa.esig.dss.validation.SignedDocumentValidator;
 import eu.europa.esig.dss.validation.executor.signature.DefaultSignatureProcessExecutor;
 import eu.europa.esig.dss.validation.reports.Reports;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.GregorianCalendar;
 import java.util.List;
@@ -83,10 +88,19 @@ import org.springframework.util.StringUtils;
 @Component
 public class ConnectorTokenSignatureBasedTechnicalValidationGenerator implements
     ConnectorTokenTechnicalValidationGenerator {
+    /**
+     * How long the certificate verifier, which loads the configured truststore, is kept: a
+     * truststore replaced on the disk is picked up after this time at most.
+     */
+    private static final Duration VERIFIER_TIME_TO_LIVE = Duration.ofMinutes(10);
+
     private final ConnectorDssCertificateVerifier dssCertificateVerifier;
     private final ConnectorDssCertificateSourceLoader dssCertificateSourceLoader;
     private final ConnectorBusinessDocumentProperties businessDocumentProperties;
     private final CertificateSource ignoredCertificateStore;
+    private final ConnectorDssValidationPolicyLoader validationPolicyLoader;
+    private final ExpiringValue<CertificateVerifier> certificateVerifier =
+        new ExpiringValue<>(VERIFIER_TIME_TO_LIVE, Clock.systemUTC());
 
     /**
      * Constructs an instance of ConnectorContainerDefaultTechnicalValidationGenerator.
@@ -95,11 +109,15 @@ public class ConnectorTokenSignatureBasedTechnicalValidationGenerator implements
      * @param dssCertificateSourceLoader the source loader responsible for loading certificate
      *                                   sources.
      * @param businessDocumentProperties the business document properties configuration.
+     * @param validationPolicyLoader     the loader of the validation policy, which parses the
+     *                                   constraints once.
      */
     public ConnectorTokenSignatureBasedTechnicalValidationGenerator(
         ConnectorDssCertificateVerifier dssCertificateVerifier,
         ConnectorDssCertificateSourceLoader dssCertificateSourceLoader,
-        ConnectorBusinessDocumentProperties businessDocumentProperties) {
+        ConnectorBusinessDocumentProperties businessDocumentProperties,
+        ConnectorDssValidationPolicyLoader validationPolicyLoader) {
+        this.validationPolicyLoader = validationPolicyLoader;
         this.dssCertificateVerifier = dssCertificateVerifier;
         this.dssCertificateSourceLoader = dssCertificateSourceLoader;
         this.businessDocumentProperties = businessDocumentProperties;
@@ -125,10 +143,12 @@ public class ConnectorTokenSignatureBasedTechnicalValidationGenerator implements
             // Validate the document and generate the validation report
             log.debug("Validating the document");
 
-            var policy = businessDocumentProperties.getSignature()
-                                                   .getValidation()
-                                                   .getConstraintsXml();
-            var reports = validator.validateDocument(policy.getInputStream());
+            var policy = validationPolicyLoader.load(
+                businessDocumentProperties.getSignature().getValidation().getConstraintsXml()
+            );
+            var reports = policy == null
+                ? validator.validateDocument()
+                : validator.validateDocument(policy);
             var simpleReport = reports.getSimpleReport();
             var detailedReport = reports.getDetailedReport();
             log.debug("DSS validation simple report: [{}]", simpleReport);
@@ -292,8 +312,10 @@ public class ConnectorTokenSignatureBasedTechnicalValidationGenerator implements
         }
 
         validator.setProcessExecutor(new DefaultSignatureProcessExecutor());
-        validator.setCertificateVerifier(dssCertificateVerifier.createCommonCertificateVerifier(
-            businessDocumentProperties.getSignature().getValidation()
+        validator.setCertificateVerifier(certificateVerifier.get(
+            () -> dssCertificateVerifier.createCommonCertificateVerifier(
+                businessDocumentProperties.getSignature().getValidation()
+            )
         ));
 
         return validator;

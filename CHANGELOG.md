@@ -59,6 +59,7 @@ All notable changes to this project will be documented in this file.
 - **API security** — Protect the auto-generated Swagger documentation and the Actuator endpoints with `Basic` authentication.
 - **Swagger documentation** — Fix a bug that prevented the success response body from being displayed.
 - **MySQL driver** — The MySQL JDBC driver is now `com.mysql:mysql-connector-j` 9.7.0, replacing the relocated and no longer updated `mysql:mysql-connector-java` 8.0.33. The driver class names do not change. If you copy your own driver into `lib/`, remove the old `mysql-connector-java-*.jar`.
+- **Signature validation** — The keystore and the truststore used to validate the signatures of a received container are no longer loaded for each message: they are kept for 10 minutes, so a keystore replaced on the disk is picked up after that time at most, and an updated truststore is used at once.
 
 ## [7.1.0] - 2026-11-12
 

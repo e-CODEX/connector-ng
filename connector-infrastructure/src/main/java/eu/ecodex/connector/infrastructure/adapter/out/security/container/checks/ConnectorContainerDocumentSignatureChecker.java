@@ -31,6 +31,8 @@ import eu.europa.esig.dss.validation.SignedDocumentValidator;
 import eu.europa.esig.dss.validation.executor.signature.DefaultSignatureProcessExecutor;
 import eu.europa.esig.dss.validation.reports.Reports;
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
@@ -45,10 +47,19 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component("ConnectorContainerDocumentSignatureChecker")
 public class ConnectorContainerDocumentSignatureChecker {
+    /**
+     * How long the keystore and the truststore are kept loaded: a keystore replaced on the disk
+     * is picked up after this time at most.
+     */
+    private static final Duration SET_UP_TIME_TO_LIVE = Duration.ofMinutes(10);
+    private static final int MAX_SET_UPS = 64;
+
     private final ConnectorProcessingModeRepository processingModeRepository;
     private final ConnectorDssCertificateVerifier dssCertificateVerifier;
     private final ConnectorDssCertificateSourceLoader dssCertificateSourceLoader;
     private final ConnectorContainerProperties connectorContainerProperties;
+    private final SignatureValidationSetUpCache setUpCache =
+        new SignatureValidationSetUpCache(SET_UP_TIME_TO_LIVE, MAX_SET_UPS, Clock.systemUTC());
 
     /**
      * Constructs an instance of {@code ConnectorContainerDocumentSignatureChecker}.
@@ -104,26 +115,42 @@ public class ConnectorContainerDocumentSignatureChecker {
 
         var truststore = resolveTruststore(businessDomainIdentifier);
 
-        var signature = connectorContainerProperties.getSignature();
-        final CertificateSource certificateSource;
-        final CertificateVerifier certificateVerifier;
+        var setUp = setUp(businessDomainIdentifier, truststore);
+        var certificateSource = setUp.certificateSource();
+        var certificateVerifier = setUp.certificateVerifier();
+
+        checkDocument(container.tokenXML(), certificateSource, certificateVerifier);
+        checkDocument(container.tokenPDF(), certificateSource, certificateVerifier);
+        checkDocument(container.asicDocument(), certificateSource, certificateVerifier);
+    }
+
+    /**
+     * Returns the certificate source and the verifier for a truststore. They are built once and
+     * shared between the messages, see {@link SignatureValidationSetUpCache}.
+     */
+    private SignatureValidationSetUpCache.SetUp setUp(
+        ConnectorBusinessDomainIdentifier businessDomainIdentifier,
+        ConnectorTruststore truststore) {
+        var key = SignatureValidationSetUpCache.keyOf(
+            String.valueOf(truststore.type()), truststore.password(), truststore.content()
+        );
 
         try {
-            certificateSource =
-                dssCertificateSourceLoader.createCertificateSource(signature.getKeystore());
-            certificateVerifier =
-                dssCertificateVerifier.createCommonCertificateVerifier(
-                    signature.getValidation(), truststore);
+            return setUpCache.get(key, () -> {
+                var signature = connectorContainerProperties.getSignature();
+
+                return new SignatureValidationSetUpCache.SetUp(
+                    dssCertificateSourceLoader.createCertificateSource(signature.getKeystore()),
+                    dssCertificateVerifier.createCommonCertificateVerifier(
+                        signature.getValidation(), truststore)
+                );
+            });
         } catch (RuntimeException e) {
             throw new ConnectorContainerProcessingException(
                 "Failed to set up the signature validation for the business domain [%s]"
                     .formatted(businessDomainIdentifier), e
             );
         }
-
-        checkDocument(container.tokenXML(), certificateSource, certificateVerifier);
-        checkDocument(container.tokenPDF(), certificateSource, certificateVerifier);
-        checkDocument(container.asicDocument(), certificateSource, certificateVerifier);
     }
 
     private ConnectorTruststore resolveTruststore(

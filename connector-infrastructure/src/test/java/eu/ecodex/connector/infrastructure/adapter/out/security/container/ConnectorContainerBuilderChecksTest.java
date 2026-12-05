@@ -130,6 +130,16 @@ class ConnectorContainerBuilderChecksTest extends BaseContainerTest {
     }
 
     @Test
+    void should_refuse_an_attachment_name_which_is_too_long() {
+        givenAttachments(attachment("a".repeat(ConnectorContainerFileNames.MAX_LENGTH + 1)));
+
+        assertThatThrownBy(() -> builder.createAsicContainer(message()))
+            .isInstanceOf(ConnectorContainerException.class)
+            .hasMessageContaining("cannot be used")
+            .hasMessageContaining("longer than");
+    }
+
+    @Test
     void should_name_the_attachment_whose_stored_content_is_missing() {
         var missing = attachment("missing.txt");
         givenAttachments(missing);

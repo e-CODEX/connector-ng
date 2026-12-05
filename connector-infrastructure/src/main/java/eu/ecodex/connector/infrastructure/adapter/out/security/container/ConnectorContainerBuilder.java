@@ -24,7 +24,6 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.Con
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.ConnectorTokenValidationGenerator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.validation.technical.ConnectorTokenValidationFactory;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
-import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipStreamUtil;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.europa.esig.dss.enumerations.MimeType;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
@@ -311,9 +310,11 @@ public class ConnectorContainerBuilder {
      * the case, as the receiver does.
      */
     private String checkEntryName(String name, Set<String> usedNames) {
-        if (!ZipStreamUtil.isSafeEntryName(name)) {
+        var violation = ConnectorContainerFileNames.violationOf(name);
+        if (violation.isPresent()) {
             throw new ConnectorContainerException(
-                "The name [%s] cannot be used for a file of the container".formatted(name)
+                "The name [%s] cannot be used for a file of the container: it %s"
+                    .formatted(name, violation.get())
             );
         }
 

@@ -111,6 +111,53 @@ class ConnectorContainerBusinessContentNamesCheckerTest {
                 "[attachment#0]", "reserved"
             ),
             caze(
+                "business document name too long",
+                () -> withDocument(doc("a".repeat(219))),
+                "[business-content]", "longer than 218 characters"
+            ),
+            caze(
+                "attachment name with a control character", () -> {
+                    var content = withDocument(doc("business-content.xml"));
+                    content.addAttachment(doc("evil\nname.txt"));
+                    return content;
+                },
+                "[attachment#0]", "control character"
+            ),
+            caze(
+                "attachment name which climbs out of the container", () -> {
+                    var content = withDocument(doc("business-content.xml"));
+                    content.addAttachment(doc("../evil.txt"));
+                    return content;
+                },
+                "[attachment#0]", "climbs out"
+            ),
+            caze(
+                "attachment named like the business document", () -> {
+                    var content = withDocument(doc("business-content.xml"));
+                    content.addAttachment(doc("business-content.xml"));
+                    return content;
+                },
+                "[attachment#0]", "already used by another document"
+            ),
+            caze(
+                "two attachments with the same name", () -> {
+                    var content = withDocument(doc("business-content.xml"));
+                    content.addAttachment(doc("annex.pdf"));
+                    content.addAttachment(doc("annex.pdf"));
+                    return content;
+                },
+                "[attachment#1]", "already used by another document"
+            ),
+            caze(
+                "attachment named like another one in another case", () -> {
+                    var content = withDocument(doc("business-content.xml"));
+                    content.addAttachment(doc("Annex.pdf"));
+                    content.addAttachment(doc("ANNEX.PDF"));
+                    return content;
+                },
+                "[attachment#1]", "differs only in case"
+            ),
+            caze(
                 "second attachment reports its index", () -> {
                     var content = withDocument(doc("business-content.xml"));
                     content.addAttachment(doc("first-attachment.xml"));
@@ -136,6 +183,15 @@ class ConnectorContainerBusinessContentNamesCheckerTest {
         when(container.businessContent()).thenReturn(withDocument(doc("business-content.xml")));
         assertThatCode(() -> checker.check(container))
             .doesNotThrowAnyException();
+    }
+
+    @Test
+    void should_accept_a_name_of_the_longest_length() {
+        var container = mock(ConnectorContainer.class);
+        when(container.businessContent())
+            .thenReturn(withDocument(doc("a".repeat(218))));
+
+        assertThatCode(() -> checker.check(container)).doesNotThrowAnyException();
     }
 
     @Test

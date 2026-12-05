@@ -61,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - **Swagger documentation** — Fix a bug that prevented the success response body from being displayed.
 - **MySQL driver** — The MySQL JDBC driver is now `com.mysql:mysql-connector-j` 9.7.0, replacing the relocated and no longer updated `mysql:mysql-connector-java` 8.0.33. The driver class names do not change. If you copy your own driver into `lib/`, remove the old `mysql-connector-java-*.jar`.
 - **Signature validation** — The keystore and the truststore used to validate the signatures of a received container are no longer loaded for each message: they are kept for 10 minutes, so a keystore replaced on the disk is picked up after that time at most, and an updated truststore is used at once.
+- **Signature validation** — The signature validation policy (`constraints-xml`) is now parsed once and no longer opened for each document, and the certificate verifier used to validate the signature of the business document is kept for 10 minutes instead of being built, with its truststore, for each message.
 
 ## [7.1.0] - 2026-11-12
 

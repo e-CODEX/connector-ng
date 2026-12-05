@@ -16,6 +16,7 @@ import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainId
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateSourceLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssCertificateVerifier;
+import eu.ecodex.connector.infrastructure.adapter.out.dss.ConnectorDssValidationPolicyLoader;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.europa.esig.dss.diagnostic.DiagnosticData;
@@ -23,6 +24,7 @@ import eu.europa.esig.dss.enumerations.Indication;
 import eu.europa.esig.dss.enumerations.SignatureAlgorithm;
 import eu.europa.esig.dss.jaxb.object.Message;
 import eu.europa.esig.dss.model.DSSDocument;
+import eu.europa.esig.dss.policy.ValidationPolicy;
 import eu.europa.esig.dss.simplereport.SimpleReport;
 import eu.europa.esig.dss.spi.signature.AdvancedSignature;
 import eu.europa.esig.dss.spi.validation.CertificateVerifier;
@@ -30,7 +32,6 @@ import eu.europa.esig.dss.spi.x509.CertificateSource;
 import eu.europa.esig.dss.validation.SignedDocumentValidator;
 import eu.europa.esig.dss.validation.executor.signature.DefaultSignatureProcessExecutor;
 import eu.europa.esig.dss.validation.reports.Reports;
-import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -58,6 +59,7 @@ public class ConnectorContainerDocumentSignatureChecker {
     private final ConnectorDssCertificateVerifier dssCertificateVerifier;
     private final ConnectorDssCertificateSourceLoader dssCertificateSourceLoader;
     private final ConnectorContainerProperties connectorContainerProperties;
+    private final ConnectorDssValidationPolicyLoader validationPolicyLoader;
     private final SignatureValidationSetUpCache setUpCache =
         new SignatureValidationSetUpCache(SET_UP_TIME_TO_LIVE, MAX_SET_UPS, Clock.systemUTC());
 
@@ -75,12 +77,16 @@ public class ConnectorContainerDocumentSignatureChecker {
      * @param connectorContainerProperties the property configuration object containing relevant
      *                                     settings for container signature validation, must not be
      *                                     null.
+     * @param validationPolicyLoader       the loader of the validation policy, which parses the
+     *                                     constraints once; must not be null.
      */
     public ConnectorContainerDocumentSignatureChecker(
         ConnectorProcessingModeRepository processingModeRepository,
         ConnectorDssCertificateVerifier dssCertificateVerifier,
         ConnectorDssCertificateSourceLoader dssCertificateSourceLoader,
-        ConnectorContainerProperties connectorContainerProperties) {
+        ConnectorContainerProperties connectorContainerProperties,
+        ConnectorDssValidationPolicyLoader validationPolicyLoader) {
+        this.validationPolicyLoader = validationPolicyLoader;
         this.processingModeRepository = processingModeRepository;
         this.dssCertificateVerifier = dssCertificateVerifier;
         this.dssCertificateSourceLoader = dssCertificateSourceLoader;
@@ -209,22 +215,21 @@ public class ConnectorContainerDocumentSignatureChecker {
     }
 
     private Reports validate(SignedDocumentValidator validator) {
-        var policy = connectorContainerProperties.getSignature()
-                                                 .getValidation()
-                                                 .getConstraintsXml();
+        final ValidationPolicy policy;
+
+        try {
+            policy = validationPolicyLoader.load(
+                connectorContainerProperties.getSignature().getValidation().getConstraintsXml()
+            );
+        } catch (RuntimeException e) {
+            throw new ConnectorContainerProcessingException(e.getMessage(), e);
+        }
 
         if (policy == null) {
             return validator.validateDocument();
         }
 
-        try (var policyStream = policy.getInputStream()) {
-            return validator.validateDocument(policyStream);
-        } catch (IOException e) {
-            throw new ConnectorContainerProcessingException(
-                "Cannot open signature validation constraints [%s]"
-                    .formatted(policy.getDescription()), e
-            );
-        }
+        return validator.validateDocument(policy);
     }
 
     private void checkSignature(

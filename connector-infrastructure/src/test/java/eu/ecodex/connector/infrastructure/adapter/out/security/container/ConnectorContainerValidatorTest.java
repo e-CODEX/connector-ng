@@ -728,6 +728,20 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
         }
 
         @Test
+        void should_not_reject_the_container_when_the_signature_check_cannot_be_set_up() {
+            validator = validatorWithContainer(minimalContainer());
+            stubContainerAttachments();
+            doThrow(new ConnectorContainerProcessingException("no truststore"))
+                .when(signatureChecker).check(any(), any());
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessage("no truststore");
+        }
+
+        @Test
         void should_report_a_technical_failure_when_the_storage_fails() {
             when(fileStorageProvider.findByIdentifier(any()))
                 .thenThrow(new IllegalStateException("storage down"));

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.security.container.checks;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.security.ConnectorTruststore;
@@ -88,6 +89,14 @@ public class ConnectorContainerDocumentSignatureChecker {
      * @param businessDomainIdentifier the {@link ConnectorBusinessDomainIdentifier} used to
      *                                 retrieve truststore and configuration for signature
      *                                 validation; must not be null
+     *
+     * @throws ConnectorContainerProcessingException if the signature validation cannot be set up,
+     *                                               because of a missing processing mode or
+     *                                               truststore, or a keystore, truststore or
+     *                                               validation policy which cannot be loaded: it is
+     *                                               a configuration error, which says nothing about
+     *                                               the container
+     * @throws IllegalStateException                 if a signature is missing or invalid
      */
     public void check(
         @NonNull ConnectorContainer container,
@@ -96,11 +105,21 @@ public class ConnectorContainerDocumentSignatureChecker {
         var truststore = resolveTruststore(businessDomainIdentifier);
 
         var signature = connectorContainerProperties.getSignature();
-        var certificateSource =
-            dssCertificateSourceLoader.createCertificateSource(signature.getKeystore());
-        var certificateVerifier =
-            dssCertificateVerifier.createCommonCertificateVerifier(
-                signature.getValidation(), truststore);
+        final CertificateSource certificateSource;
+        final CertificateVerifier certificateVerifier;
+
+        try {
+            certificateSource =
+                dssCertificateSourceLoader.createCertificateSource(signature.getKeystore());
+            certificateVerifier =
+                dssCertificateVerifier.createCommonCertificateVerifier(
+                    signature.getValidation(), truststore);
+        } catch (RuntimeException e) {
+            throw new ConnectorContainerProcessingException(
+                "Failed to set up the signature validation for the business domain [%s]"
+                    .formatted(businessDomainIdentifier), e
+            );
+        }
 
         checkDocument(container.tokenXML(), certificateSource, certificateVerifier);
         checkDocument(container.tokenPDF(), certificateSource, certificateVerifier);
@@ -112,14 +131,14 @@ public class ConnectorContainerDocumentSignatureChecker {
         var processingMode =
             processingModeRepository.findByBusinessDomainIdentifier(businessDomainIdentifier);
         if (processingMode == null) {
-            throw new IllegalStateException(
+            throw new ConnectorContainerProcessingException(
                 "Processing mode for business domain identifier [%s] not found"
                     .formatted(businessDomainIdentifier));
         }
 
         var truststore = processingMode.truststore();
         if (truststore == null) {
-            throw new IllegalStateException(
+            throw new ConnectorContainerProcessingException(
                 "Processing mode for business domain identifier [%s] has no truststore configured"
                     .formatted(businessDomainIdentifier));
         }
@@ -164,8 +183,8 @@ public class ConnectorContainerDocumentSignatureChecker {
 
     private Reports validate(SignedDocumentValidator validator) {
         var policy = connectorContainerProperties.getSignature()
-                                                         .getValidation()
-                                                         .getConstraintsXml();
+                                                 .getValidation()
+                                                 .getConstraintsXml();
 
         if (policy == null) {
             return validator.validateDocument();
@@ -174,7 +193,7 @@ public class ConnectorContainerDocumentSignatureChecker {
         try (var policyStream = policy.getInputStream()) {
             return validator.validateDocument(policyStream);
         } catch (IOException e) {
-            throw new IllegalStateException(
+            throw new ConnectorContainerProcessingException(
                 "Cannot open signature validation constraints [%s]"
                     .formatted(policy.getDescription()), e
             );

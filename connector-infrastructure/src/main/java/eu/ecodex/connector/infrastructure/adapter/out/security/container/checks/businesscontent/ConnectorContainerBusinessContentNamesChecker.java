@@ -11,6 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.businesscontent;
 
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileDefinitions;
+import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileNames;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.europa.esig.dss.model.DSSDocument;
@@ -19,7 +20,6 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -27,7 +27,6 @@ import org.springframework.util.StringUtils;
 /**
  * Checker for the business content names.
  */
-@Slf4j
 @Order(3)
 @Component("ConnectorContainerBusinessContentNamesChecker")
 public class ConnectorContainerBusinessContentNamesChecker implements
@@ -82,18 +81,22 @@ public class ConnectorContainerBusinessContentNamesChecker implements
                 "The document [%s] has a name that is reserved".formatted(documentReference));
         }
 
+        var violation = ConnectorContainerFileNames.violationOf(name);
+        if (violation.isPresent()) {
+            throw new IllegalStateException(
+                "The document [%s] has a name that %s"
+                    .formatted(documentReference, violation.get()));
+        }
+
         if (!seenNames.addExact(name)) {
-            log.warn(
-                "The document [{}] has the name [{}] that has already been used before; the "
-                    + "previous document will be overwritten in the final asic-container.",
-                documentReference, name
-            );
-        } else if (!seenNames.addNormalized(name)) {
-            log.warn(
-                "The document [{}] has the name [{}] collides with a previously used name that "
-                    + "differs only in case, which is likely to cause confusion.",
-                documentReference, name
-            );
+            throw new IllegalStateException(
+                ("The document [%s] has the name [%s], which is already used by another document "
+                    + "of the container").formatted(documentReference, name));
+        }
+        if (!seenNames.addNormalized(name)) {
+            throw new IllegalStateException(
+                ("The document [%s] has the name [%s], which differs only in case from the name "
+                    + "of another document of the container").formatted(documentReference, name));
         }
     }
 

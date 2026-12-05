@@ -74,7 +74,7 @@ public class ConnectorTokenOriginalValidationReportContainer {
         try {
             var doc = SecureXmlParserUtil.parseSecurely(xmlContent);
             this.getAny().add(doc.getDocumentElement());
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             throw new IllegalArgumentException(
                 "Failed to parse XML report into DOM element", e
             );

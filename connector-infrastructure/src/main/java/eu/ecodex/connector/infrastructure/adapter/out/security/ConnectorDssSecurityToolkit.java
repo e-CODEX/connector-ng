@@ -18,12 +18,13 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentSt
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerBuilder;
+import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileDefinitions;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerValidator;
 import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import eu.europa.esig.dss.model.DSSDocument;
-import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,7 +97,9 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         } catch (ConnectorContainerException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Failed to build ASIC-S container for the message: [{}]", messageIdentifier);
+            log.error(
+                "Failed to build ASIC-S container for the message: [{}]", messageIdentifier, e
+            );
             throw new ConnectorContainerException(
                 "Failed to build ASIC-S container for the message: " + messageIdentifier, e
             );
@@ -133,9 +136,9 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         var attachment = ConnectorMessageAttachment
             .builder()
             .identifier(String.format("message-%s-asics", messageIdentifier))
-            .name("container-signed-xades-baseline-b.scs")
-            .contentType("application/vnd.etsi.asic-s+zip")
-            .size(getDssFileSize(container.asicDocument()))
+            .name(ConnectorContainerFileDefinitions.ASICS_ATTACHMENT_NAME)
+            .contentType(ConnectorContainerFileDefinitions.ASICS_CONTENT_TYPE)
+            .size(DSSDocumentUtil.size(container.asicDocument()))
             .description(String.format("ASIC-S container for message: %s", messageIdentifier))
             .storage(ConnectorAttachmentStorage.S3_BUCKET)
             .type(ConnectorAttachmentType.ASICS)
@@ -155,9 +158,9 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
         var attachment = ConnectorMessageAttachment
             .builder()
             .identifier(String.format("message-%s-trustok-token.xml", messageIdentifier))
-            .name("Token.xml")
+            .name(ConnectorContainerFileDefinitions.XML_TOKEN_ATTACHMENT_NAME)
             .contentType(MediaType.APPLICATION_XML_VALUE)
-            .size(getDssFileSize(container.tokenXML()))
+            .size(DSSDocumentUtil.size(container.tokenXML()))
             .description(String.format("XML TrustOK Token for message: %s", messageIdentifier))
             .storage(ConnectorAttachmentStorage.S3_BUCKET)
             .type(ConnectorAttachmentType.XML_TOKEN)
@@ -171,34 +174,46 @@ public class ConnectorDssSecurityToolkit implements ConnectorSecurityToolkit {
     }
 
     /**
-     * Saves an attachment by: persisting metadata, writing to a temp file, uploading to storage,
-     * then deleting the temp file. Temp file is always cleaned up, even on failure.
+     * Saves an attachment by: writing it to a temp file, uploading it to storage, then persisting
+     * its metadata and linking it to the message. The temp file is always deleted, even on failure.
+     *
+     * <p>The content is uploaded first, as the container validator does: a failed upload leaves no
+     * metadata without content behind, which would collide with the fixed identifier of the
+     * attachment when the message is processed again.
      */
     private void saveAttachmentFile(
         ConnectorMessageAttachment attachment,
         String messageIdentifier,
         SaveOperation saveOperation,
         String description) throws IOException {
-        var savedAttachment = attachmentRepository.save(attachment);
-        attachmentRepository.attachToMessage(savedAttachment.identifier(), messageIdentifier);
-
-        var tempPath = tempFilesHelper.create("connector", savedAttachment.identifier());
+        var tempPath = tempFilesHelper.create("connector", attachment.identifier());
         try {
             saveOperation.save(tempPath);
-            fileStorageProvider.save(savedAttachment, tempPath);
-            Files.delete(tempPath);
+            fileStorageProvider.save(attachment, tempPath);
+
+            var savedAttachment = attachmentRepository.save(attachment);
+            attachmentRepository.attachToMessage(savedAttachment.identifier(), messageIdentifier);
         } catch (Exception e) {
-            Files.deleteIfExists(tempPath);
             log.error("Failed to save {} for message [{}]", description, messageIdentifier, e);
-            throw new ConnectorContainerException(e);
+            throw new ConnectorContainerException(
+                "Failed to save the %s for the message [%s]"
+                    .formatted(description, messageIdentifier),
+                e
+            );
+        } finally {
+            deleteQuietly(tempPath);
         }
     }
 
-    private int getDssFileSize(DSSDocument dssDocument) {
+    /**
+     * Deletes a temp file. A file which cannot be deleted is only logged: it must neither hide the
+     * failure of the save nor fail a save which succeeded.
+     */
+    private void deleteQuietly(Path tempPath) {
         try {
-            return ((InMemoryDocument) dssDocument).getBytes().length;
-        } catch (Exception e) {
-            return -1;
+            Files.deleteIfExists(tempPath);
+        } catch (IOException e) {
+            log.warn("Failed to delete the temp file [{}]", tempPath, e);
         }
     }
 

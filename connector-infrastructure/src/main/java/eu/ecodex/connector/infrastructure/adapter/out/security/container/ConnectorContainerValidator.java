@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.security.container;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -22,10 +24,10 @@ import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusiness
 import eu.ecodex.connector.domain.model.message.content.DetachedSignatureMimeType;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
-import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.DSSDocumentUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.XMLStreamUtil;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipLimits;
 import eu.ecodex.connector.infrastructure.adapter.out.security.util.ZipStreamUtil;
@@ -34,9 +36,7 @@ import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import eu.europa.esig.dss.spi.DSSUtils;
 import jakarta.xml.bind.JAXBException;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -57,8 +57,6 @@ import org.springframework.util.StringUtils;
 @Slf4j
 @Component
 public class ConnectorContainerValidator {
-    public static final String LEGACY_PDF_TOKEN_NAME = "Token.pdf";
-
     private final List<ConnectorMessageContainerChecker> checkers;
     private final ConnectorContainerDocumentSignatureChecker signatureChecker;
     private final ConnectorMessageBusinessContentRepository businessContentRepository;
@@ -79,8 +77,8 @@ public class ConnectorContainerValidator {
      *                                  associated with a connector message
      * @param fileStorageProvider       the service provider responsible for storage operations
      *                                  related to attachments and metadata
-     * @param containerProperties       the container properties, which hold the limits applied
-     *                                  when the ASiC-S container is extracted
+     * @param containerProperties       the container properties, which hold the limits applied when
+     *                                  the ASiC-S container is extracted
      */
     public ConnectorContainerValidator(
         List<ConnectorMessageContainerChecker> checkers,
@@ -109,11 +107,14 @@ public class ConnectorContainerValidator {
      * @return the {@link ConnectorBusinessMessage} after validation, with the extracted content
      *     applied;
      *
-     * @throws IllegalArgumentException    if the message has no attachments or lacks one of the
-     *                                     required attachment types
-     * @throws ConnectorContainerException if an error occurs while processing the attachments, such
-     *                                     as an I/O error or an XML parsing error
-     * @throws NullPointerException        if {@code message} is {@code null}
+     * @throws IllegalArgumentException              if the message has no attachments or lacks one
+     *                                               of the required attachment types
+     * @throws ConnectorInvalidContainerException    if the container is invalid: it is malformed,
+     *                                               breaks the extraction limits or fails a check
+     * @throws ConnectorContainerProcessingException if the container could not be processed because
+     *                                               of a technical failure, such as a missing or
+     *                                               unreadable stored content
+     * @throws NullPointerException                  if {@code message} is {@code null}
      */
     public ConnectorBusinessMessage validate(@NonNull ConnectorBusinessMessage message) {
         log.info("Validating ASIC-S container for message {}", message.identifier());
@@ -134,26 +135,80 @@ public class ConnectorContainerValidator {
             .orElseThrow(() -> new IllegalArgumentException(
                 "Message must have an XML trust OK token attachment"));
 
+        var asicsBytes = loadContent(asicAttachment);
+        var xmlTokenBytes = loadContent(xmlTokenAttachment);
+
         final ConnectorContainer container;
 
         try {
-            var asicsBytes = fileStorageProvider.findByIdentifier(asicAttachment.identifier());
-            var xmlTokenBytes = fileStorageProvider.findByIdentifier(
-                xmlTokenAttachment.identifier());
             container = buildContainer(asicsBytes, xmlTokenBytes);
             checkContainer(container, message);
+        } catch (ConnectorInvalidContainerException | ConnectorContainerProcessingException e) {
+            throw e;
         } catch (IOException | JAXBException | RuntimeException e) {
-            throw new ConnectorContainerException(
+            throw new ConnectorInvalidContainerException(
                 "Failed to load or parse incoming connector container", e
             );
         }
 
+        var uploaded = new ArrayList<String>();
+
         try {
-            return persistAsicsContent(container, message);
-        } catch (IOException e) {
-            // TODO: remove ASIC-S from S3 bucket on failure
-            throw new ConnectorContainerException("Failed to persist ASiC-S container content", e);
+            return persistAsicsContent(container, message, uploaded);
+        } catch (IOException | RuntimeException e) {
+            var failure = new ConnectorContainerProcessingException(
+                "Failed to persist ASiC-S container content", e
+            );
+            deleteUploadedContent(uploaded, failure);
+            throw failure;
         }
+    }
+
+    /**
+     * Removes from the storage the contents uploaded for a message whose container could not be
+     * persisted entirely. The database records are rolled back with the transaction of the
+     * message, but the storage is not transactional: the objects would stay in the bucket, and
+     * the retry of the message would upload them again under new identifiers.
+     *
+     * <p>A content which cannot be removed is only logged, and added to the suppressed exceptions
+     * of the failure: it must not hide it.
+     */
+    private void deleteUploadedContent(List<String> uploaded, Exception failure) {
+        for (var identifier : uploaded) {
+            try {
+                fileStorageProvider.deleteByIdentifier(identifier);
+            } catch (RuntimeException e) {
+                log.warn("Failed to remove the uploaded content [{}] from the storage",
+                         identifier, e);
+                failure.addSuppressed(e);
+            }
+        }
+    }
+
+    /**
+     * Reads the stored content of an attachment. A failure to read it, or a missing content, is a
+     * technical failure: it says nothing about the validity of the container.
+     */
+    private byte[] loadContent(ConnectorMessageAttachment attachment) {
+        final byte[] content;
+        var attachmentIdentifier = attachment.identifier();
+
+        try {
+            content = fileStorageProvider.findByIdentifier(attachmentIdentifier);
+        } catch (RuntimeException e) {
+            throw new ConnectorContainerProcessingException(
+                "Failed to read the stored content of the attachment [%s]"
+                    .formatted(attachmentIdentifier), e
+            );
+        }
+
+        if (content == null) {
+            throw new ConnectorContainerProcessingException(
+                "No stored content for the attachment [%s]".formatted(attachmentIdentifier)
+            );
+        }
+
+        return content;
     }
 
     protected ConnectorContainer buildContainer(byte[] asicsBytes, byte[] xmlTokenBytes)
@@ -169,50 +224,53 @@ public class ConnectorContainerValidator {
         );
 
         if (DSSUtils.isEmpty(asicsDocument)) {
-            throw new ConnectorContainerException("ASiC-S container is empty");
+            throw new ConnectorInvalidContainerException("ASiC-S container is empty");
         }
 
         if (DSSUtils.isEmpty(xmlTokenDocument)) {
-            throw new ConnectorContainerException("XML trust OK token is empty");
+            throw new ConnectorInvalidContainerException("XML trust OK token is empty");
         }
 
         if (!ZipStreamUtil.isZipFile(asicsDocument)) {
-            throw new ConnectorContainerException("ASiC-S container is not a ZIP file");
-        }
-
-        if (!XMLStreamUtil.isXmlFile(xmlTokenDocument)) {
-            throw new ConnectorContainerException("XML trust OK token is not an XML file");
+            throw new ConnectorInvalidContainerException("ASiC-S container is not a ZIP file");
         }
 
         ConnectorToken token;
 
+        // the token is parsed once: a document which is not well-formed XML, or not a token,
+        // makes the container invalid
         try (var xmlIn = xmlTokenDocument.openStream()) {
             token = XMLStreamUtil.decodeXMLStream(xmlIn);
+        } catch (JAXBException e) {
+            throw new ConnectorInvalidContainerException(
+                "XML trust OK token is not a valid XML token", e
+            );
         }
 
         var businessDocumentName = token.getDocument().getFilename();
         var detachedSignatureName = token.getDocument().getSignatureFilename();
 
-        var asicsContents = ZipStreamUtil.extract(asicsDocument, zipLimits);
-        var businessContent = new ConnectorContainerBusinessContent();
-        DSSDocument pdfTrustOKToken = null;
+        var signedContent = ZipStreamUtil
+            .extract(asicsDocument, zipLimits)
+            .stream()
+            .peek(entry -> log.debug("ASiC-S entry: {}", entry.getName()))
+            .filter(entry -> ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF
+                .equalsIgnoreCase(entry.getName()))
+            .findFirst()
+            .orElseThrow(() -> new ConnectorInvalidContainerException(
+                "ASiC-S container does not contain the signed content ["
+                    + ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF + "]"));
 
-        for (var asicsContent : asicsContents) {
-            log.debug("ASiC-S entry: {}", asicsContent.getName());
-            if (!ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF
-                .equalsIgnoreCase(asicsContent.getName())) {
-                continue;
-            }
-            pdfTrustOKToken = classifyZipEntries(
-                ZipStreamUtil.extract(asicsContent, zipLimits),
-                businessContent,
-                businessDocumentName,
-                detachedSignatureName
-            );
-        }
+        var businessContent = new ConnectorContainerBusinessContent();
+        var pdfTrustOKToken = classifyZipEntries(
+            ZipStreamUtil.extract(signedContent, zipLimits),
+            businessContent,
+            businessDocumentName,
+            detachedSignatureName
+        );
 
         if (pdfTrustOKToken == null) {
-            throw new ConnectorContainerException(
+            throw new ConnectorInvalidContainerException(
                 "ASiC-S signed content does not contain a PDF trust OK token");
         }
 
@@ -266,17 +324,18 @@ public class ConnectorContainerValidator {
 
     private ConnectorBusinessMessage persistAsicsContent(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         var attachments = message.attachments() != null
             ? new ArrayList<>(message.attachments())
             : new ArrayList<ConnectorMessageAttachment>();
         attachments.removeIf(a -> a.type() == ConnectorAttachmentType.ASICS);
 
-        attachments.add(persistPdfTrustToken(container, message));
-        attachments.addAll(persistAdditionalAttachments(container, message));
+        attachments.add(persistPdfTrustToken(container, message, uploaded));
+        attachments.addAll(persistAdditionalAttachments(container, message, uploaded));
 
-        var businessDocument = persistBusinessDocument(container, message);
+        var businessDocument = persistBusinessDocument(container, message, uploaded);
         var businessContent = message.businessContent().toBuilder()
                                      .businessDocument(businessDocument)
                                      .build();
@@ -291,24 +350,27 @@ public class ConnectorContainerValidator {
 
     private ConnectorMessageAttachment persistPdfTrustToken(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         return persistAttachment(
             newAttachmentMetadata(
-                LEGACY_PDF_TOKEN_NAME,
+                ConnectorContainerFileDefinitions.PDF_TOKEN_ATTACHMENT_NAME,
                 MediaType.APPLICATION_PDF_VALUE,
                 "PDF Trust OK Token",
                 ConnectorAttachmentType.PDF_TOKEN,
-                documentSize(container.tokenPDF())
+                DSSDocumentUtil.size(container.tokenPDF())
             ),
-            container.tokenPDF().openStream(),
-            message.identifier()
+            DSSDocumentUtil.getDocumentData(container.tokenPDF()),
+            message.identifier(),
+            uploaded
         );
     }
 
     private ConnectorMessageBusinessDocument persistBusinessDocument(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         var businessDssDocument = container.businessContent().getDocument();
         if (businessDssDocument == null) {
@@ -320,12 +382,13 @@ public class ConnectorContainerValidator {
             mimeTypeString(businessDssDocument),
             "Business document",
             ConnectorAttachmentType.BUSINESS_DOCUMENT,
-            documentSize(businessDssDocument)
+            DSSDocumentUtil.size(businessDssDocument)
         );
         persistAttachment(
             businessDocumentAttachment,
-            businessDssDocument.openStream(),
-            message.identifier()
+            DSSDocumentUtil.getDocumentData(businessDssDocument),
+            message.identifier(),
+            uploaded
         );
 
         var businessDocumentBuilder = ConnectorMessageBusinessDocument
@@ -334,7 +397,8 @@ public class ConnectorContainerValidator {
 
         var detachedSignature = persistDetachedSignature(
             container.businessContent().getDetachedSignature(),
-            message
+            message,
+            uploaded
         );
 
         if (detachedSignature != null) {
@@ -353,7 +417,8 @@ public class ConnectorContainerValidator {
 
     private ConnectorMessageAttachment persistDetachedSignature(
         DSSDocument detachedDssSignature,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         if (detachedDssSignature == null) {
             return null;
@@ -361,7 +426,7 @@ public class ConnectorContainerValidator {
 
         var mimeType = DetachedSignatureMimeType.fromMimeType(mimeTypeString(detachedDssSignature));
 
-        byte[] signatureBytes = DSSUtils.toByteArray(detachedDssSignature.openStream());
+        byte[] signatureBytes = DSSDocumentUtil.getDocumentData(detachedDssSignature);
 
         return persistAttachment(
             newAttachmentMetadata(
@@ -371,14 +436,16 @@ public class ConnectorContainerValidator {
                 ConnectorAttachmentType.DETACHED_SIGNATURE,
                 signatureBytes.length
             ),
-            new ByteArrayInputStream(signatureBytes),
-            message.identifier()
+            signatureBytes,
+            message.identifier(),
+            uploaded
         );
     }
 
     private List<ConnectorMessageAttachment> persistAdditionalAttachments(
         ConnectorContainer container,
-        ConnectorBusinessMessage message)
+        ConnectorBusinessMessage message,
+        List<String> uploaded)
         throws IOException {
         List<ConnectorMessageAttachment> attachments = new ArrayList<>();
         for (var attachment : container.businessContent().getAttachments()) {
@@ -388,10 +455,11 @@ public class ConnectorContainerValidator {
                     mimeTypeString(attachment),
                     "Attachment",
                     ConnectorAttachmentType.ATTACHMENT,
-                    documentSize(attachment)
+                    DSSDocumentUtil.size(attachment)
                 ),
-                attachment.openStream(),
-                message.identifier()
+                DSSDocumentUtil.getDocumentData(attachment),
+                message.identifier(),
+                uploaded
             );
             attachments.add(connectorMessageAttachment);
         }
@@ -419,38 +487,21 @@ public class ConnectorContainerValidator {
 
     /**
      * Uploads to storage first, then writes the DB record. This ordering prevents orphaned metadata
-     * rows if the upload fails.
+     * rows if the upload fails. The identifier is added to {@code uploaded} before the upload, so
+     * that the caller can remove the content from the storage if a later step fails.
      */
     private ConnectorMessageAttachment persistAttachment(
         ConnectorMessageAttachment attachment,
-        InputStream inputStream,
-        String messageIdentifier) throws IOException {
-        // TODO: use a streaming save for large files rather than readAllBytes()
-        byte[] content;
-
-        try (inputStream) {
-            content = inputStream.readAllBytes();
-        }
-
+        byte[] content,
+        String messageIdentifier,
+        List<String> uploaded) {
+        // TODO: use a streaming save for large files, the content is held in memory
+        uploaded.add(attachment.identifier());
         fileStorageProvider.save(attachment, content);
         var persisted = attachmentRepository.save(attachment);
         attachmentRepository.attachToMessage(attachment.identifier(), messageIdentifier);
 
         return persisted;
-    }
-
-    /**
-     * Returns the byte length of a DSS document. Only {@link InMemoryDocument} is supported until
-     * large-file handling is implemented.
-     */
-    private int documentSize(DSSDocument document) {
-        if (!(document instanceof InMemoryDocument inMemory)) {
-            throw new ConnectorContainerException(
-                "Document size is not yet supported for " + document.getClass().getSimpleName()
-                    + " — only InMemoryDocument is currently handled");
-        }
-        // TODO: adapt to large-file support using an appropriate DSSDocument implementation
-        return inMemory.getBytes().length;
     }
 
     private String mimeTypeString(DSSDocument document) {

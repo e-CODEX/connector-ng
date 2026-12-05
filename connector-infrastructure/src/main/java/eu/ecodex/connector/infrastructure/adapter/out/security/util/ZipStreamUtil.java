@@ -13,9 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.util;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
-import java.io.EOFException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -50,10 +48,8 @@ public class ZipStreamUtil {
              var data = new DataInputStream(buffered)
         ) {
             return data.readInt() == 0x504B0304;
-        } catch (EOFException e) {
-            // Document is shorter than 4 bytes — cannot be a ZIP
-            return false;
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
+            // an unreadable document, or one shorter than 4 bytes (EOFException), is not a ZIP
             return false;
         }
     }
@@ -121,21 +117,42 @@ public class ZipStreamUtil {
         return documents;
     }
 
+    /**
+     * Tells whether a ZIP entry name is safe: it is neither absolute nor does it climb out of the
+     * extraction directory with a {@code ..} segment. Both separators are considered.
+     *
+     * @param name the entry name
+     *
+     * @return {@code true} if the name is not blank and safe
+     */
+    public static boolean isSafeEntryName(String name) {
+        if (!StringUtils.hasText(name)) {
+            return false;
+        }
+        var normalized = name.replace('\\', '/');
+
+        return !normalized.startsWith("/") && !Arrays.asList(normalized.split("/")).contains("..");
+    }
+
     private static void checkName(String name) {
         if (!StringUtils.hasText(name)) {
             throw new IllegalArgumentException(
                 "ZIP document contains an entry with an empty name");
         }
-        var normalized = name.replace('\\', '/');
-        if (normalized.startsWith("/") || Arrays.asList(normalized.split("/")).contains("..")) {
+        if (!isSafeEntryName(name)) {
             throw new IllegalArgumentException(
                 "ZIP document contains an entry with an unsafe name");
         }
     }
 
+    /**
+     * Reads the current entry. The data is gathered in chunks, then copied once into an array of
+     * the exact size: a growing buffer would copy it several times, which matters for the large
+     * entries the limits allow.
+     */
     private static byte[] readEntry(ZipInputStream zipStream, ZipLimits limits, long alreadyRead)
         throws IOException {
-        var content = new ByteArrayOutputStream();
+        var chunks = new ArrayList<byte[]>();
         var buffer = new byte[BUFFER_SIZE];
         long entrySize = 0;
         int read;
@@ -151,8 +168,16 @@ public class ZipStreamUtil {
                     "The ZIP entries are larger than %d bytes once expanded".formatted(
                         limits.maxTotalSize()));
             }
-            content.write(buffer, 0, read);
+            chunks.add(Arrays.copyOf(buffer, read));
         }
-        return content.toByteArray();
+
+        var content = new byte[Math.toIntExact(entrySize)];
+        var offset = 0;
+        for (var chunk : chunks) {
+            System.arraycopy(chunk, 0, content, offset, chunk.length);
+            offset += chunk.length;
+        }
+
+        return content;
     }
 }

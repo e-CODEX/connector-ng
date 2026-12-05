@@ -10,6 +10,8 @@
 
 package eu.ecodex.connector.application.port.spi;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import jakarta.annotation.Nonnull;
 
@@ -31,12 +33,18 @@ public interface ConnectorSecurityToolkit {
      *
      * <p>Used to validate a message pushed to the connector system by the gateway.
      *
-     * <p>If validation fails, the failure is reported by an exception.
+     * <p>If the container is invalid, the failure is reported by a
+     * {@link ConnectorInvalidContainerException}: it is permanent and the message is rejected. A
+     * technical failure, such as a storage outage, is reported by a
+     * {@link ConnectorContainerProcessingException}: the message must not be rejected but retried.
      *
      * @param message the {@link ConnectorBusinessMessage} to validate (must not be null)
      *
      * @return the {@link ConnectorBusinessMessage} resulting from the validation; a new or enriched
      *     instance
+     *
+     * @throws ConnectorInvalidContainerException    if the container is invalid
+     * @throws ConnectorContainerProcessingException if the container could not be processed
      */
     ConnectorBusinessMessage validateMessage(@Nonnull ConnectorBusinessMessage message);
 

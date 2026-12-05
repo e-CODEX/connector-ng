@@ -12,6 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -205,6 +207,81 @@ public class ConnectorDssSecurityToolkitTest extends BaseContainerTest {
 
             assertThatThrownBy(() -> securityToolkit.buildContainer(message))
                 .isInstanceOf(ConnectorContainerException.class);
+        }
+
+        @Test
+        void should_not_persist_the_container_when_its_upload_fails() throws IOException {
+            doThrow(new IllegalStateException("storage down"))
+                .when(fileStorageProvider).save(any(), (Path) any());
+            when(fileStorageProvider.findByIdentifier(any()))
+                .thenReturn(FileTestFixtures.readAsBytes("raw/document/NonSigned.pdf"));
+            when(tempFilesHelper.create(anyString(), anyString()))
+                .thenAnswer(invocation -> Files.createTempFile("connector", ".tmp"));
+
+            givenStoredMessage();
+            var message = createMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
+
+            assertThatThrownBy(() -> securityToolkit.buildContainer(message))
+                .isInstanceOf(ConnectorContainerException.class)
+                .hasMessageContaining("Failed to save the ASIC-S container")
+                .hasMessageContaining(message.identifier())
+                .hasCauseInstanceOf(IllegalStateException.class);
+
+            var attachments = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM connector_message_attachments", Integer.class
+            );
+            assertThat(attachments).isZero();
+        }
+
+        @Test
+        void should_delete_the_temp_file_when_the_upload_fails() throws IOException {
+            var tempFile = Files.createTempFile("connector", ".tmp");
+            doThrow(new IllegalStateException("storage down"))
+                .when(fileStorageProvider).save(any(), (Path) any());
+            when(fileStorageProvider.findByIdentifier(any()))
+                .thenReturn(FileTestFixtures.readAsBytes("raw/document/NonSigned.pdf"));
+            when(tempFilesHelper.create(anyString(), anyString())).thenReturn(tempFile);
+
+            givenStoredMessage();
+            var message = createMessage()
+                .toBuilder()
+                .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                .build();
+
+            assertThatThrownBy(() -> securityToolkit.buildContainer(message))
+                .isInstanceOf(ConnectorContainerException.class);
+
+            assertThat(tempFile).doesNotExist();
+        }
+
+        @Test
+        void should_not_fail_when_the_temp_file_cannot_be_deleted(@TempDir Path directory)
+            throws IOException {
+            // the file is writable but its read-only directory forbids deleting it
+            var tempFile = Files.createFile(directory.resolve("container.tmp"));
+            assumeTrue(directory.toFile().setWritable(false));
+            assumeTrue(!Files.isWritable(directory), "the directory is still writable (root?)");
+
+            try {
+                when(fileStorageProvider.save(any(), (Path) any()))
+                    .thenReturn(UUID.randomUUID().toString());
+                when(fileStorageProvider.findByIdentifier(any()))
+                    .thenReturn(FileTestFixtures.readAsBytes("raw/document/NonSigned.pdf"));
+                when(tempFilesHelper.create(anyString(), anyString())).thenReturn(tempFile);
+
+                givenStoredMessage();
+                var message = createMessage()
+                    .toBuilder()
+                    .identifier("fd2f35e0-1981-4d21-b718-10a802e884b0@connector.ecodex.eu")
+                    .build();
+
+                assertThat(securityToolkit.buildContainer(message)).isNotNull();
+            } finally {
+                assertThat(directory.toFile().setWritable(true)).isTrue();
+            }
         }
 
         @Test

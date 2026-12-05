@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.util;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import eu.ecodex.connector.infrastructure.adapter.out.security.AllocationMeter;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import java.io.ByteArrayOutputStream;
@@ -22,6 +23,9 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ZipStreamUtilTest {
     private static final ZipLimits SMALL = new ZipLimits(3, 1_000, 1_500);
@@ -135,5 +139,29 @@ class ZipStreamUtilTest {
             }
         }
         return new InMemoryDocument(out.toByteArray(), "test.zip");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"document.pdf", "folder/document.pdf", "a..b.txt"})
+    void should_consider_a_relative_entry_name_safe(String name) {
+        assertThat(ZipStreamUtil.isSafeEntryName(name)).isTrue();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "/etc/passwd", "../evil.txt", "a/../../evil.txt", "..\\evil.txt"})
+    void should_consider_an_empty_absolute_or_climbing_entry_name_unsafe(String name) {
+        assertThat(ZipStreamUtil.isSafeEntryName(name)).isFalse();
+    }
+
+    @Test
+    void should_copy_an_entry_no_more_than_twice() throws Exception {
+        var size = 10_000_000;
+        var zip = zip(Map.of("a.bin", bytes(size)));
+        ZipStreamUtil.extract(zip);
+
+        // the chunks it is read in, then the array of the exact size
+        assertThat(AllocationMeter.copiesOf(size, () -> ZipStreamUtil.extract(zip)))
+            .isLessThan(2.5);
     }
 }

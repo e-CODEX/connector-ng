@@ -91,7 +91,7 @@ public class ConnectorContainerBusinessContent {
     private boolean hasData(@NonNull final DSSDocument document) {
         try {
             return !DSSUtils.isEmpty(document);
-        } catch (final Exception e) {
+        } catch (final RuntimeException e) {
             log.debug("Failed to open stream for document [{}]", document.getName(), e);
             return false;
         }

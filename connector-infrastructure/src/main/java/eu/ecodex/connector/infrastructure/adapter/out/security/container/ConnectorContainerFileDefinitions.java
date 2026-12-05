@@ -41,6 +41,36 @@ public interface ConnectorContainerFileDefinitions {
     String SIGNED_CONTENT_ASIC_REF = SIGNED_CONTENT_ASIC.reference();
 
     /**
+     * The name of the attachment holding the ASiC-S container of a message.
+     */
+    String ASICS_ATTACHMENT_NAME = "container-signed-xades-baseline-b.scs";
+    /**
+     * The content type of the ASiC-S container.
+     */
+    String ASICS_CONTENT_TYPE = "application/vnd.etsi.asic-s+zip";
+    /**
+     * The name of the attachment holding the XML trust token of a message.
+     */
+    String XML_TOKEN_ATTACHMENT_NAME = "Token.xml";
+    /**
+     * The name of the attachment holding the PDF trust token of a received message: the name the
+     * 6.x connector gave it.
+     */
+    String PDF_TOKEN_ATTACHMENT_NAME = "Token.pdf";
+    /**
+     * The name of the business document in the container when it has none.
+     */
+    String DEFAULT_BUSINESS_DOCUMENT_NAME = "businessdocument";
+    /**
+     * The name of the detached signature in the container when it has none.
+     */
+    String DEFAULT_DETACHED_SIGNATURE_NAME = "detachedSignature";
+    /**
+     * The name of the main document of a message without business document: its XML content.
+     */
+    String XML_MAIN_DOCUMENT_NAME = "mainDocument.xml";
+
+    /**
      * Represents the definition of a file with its location and name. Provides functionality to
      * normalize input and generate a complete reference combining the location and name.
      */

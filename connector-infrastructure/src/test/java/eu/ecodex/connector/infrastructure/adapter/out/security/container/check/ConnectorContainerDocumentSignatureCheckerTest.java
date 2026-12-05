@@ -17,8 +17,11 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingMode;
@@ -146,7 +149,7 @@ class ConnectorContainerDocumentSignatureCheckerTest {
             when(processingModeRepository.findByBusinessDomainIdentifier(any())).thenReturn(null);
 
             assertThatThrownBy(() -> newChecker().check(container(), businessDomainIdentifier))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ConnectorContainerProcessingException.class)
                 .hasMessageContaining("not found");
         }
 
@@ -158,8 +161,85 @@ class ConnectorContainerDocumentSignatureCheckerTest {
                 .thenReturn(processingMode);
 
             assertThatThrownBy(() -> newChecker().check(container(), businessDomainIdentifier))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ConnectorContainerProcessingException.class)
                 .hasMessageContaining("no truststore configured");
+        }
+    }
+
+    @Nested
+    @DisplayName("signature validation set-up")
+    class SetUp {
+        private void stubProcessingMode() {
+            var processingMode = mock(ConnectorProcessingMode.class);
+            when(processingMode.truststore()).thenReturn(truststore);
+            when(processingModeRepository.findByBusinessDomainIdentifier(any()))
+                .thenReturn(processingMode);
+        }
+
+        @Test
+        void should_report_a_technical_failure_when_the_keystore_cannot_be_loaded() {
+            stubProcessingMode();
+            when(sourceLoader.createCertificateSource(any(KeystoreProperties.class)))
+                .thenThrow(new IllegalStateException("Failed to load application keystore"));
+
+            assertThatThrownBy(() -> newChecker().check(container(), businessDomainIdentifier))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessageContaining("Failed to set up the signature validation")
+                .hasCauseInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        void should_report_a_technical_failure_when_the_truststore_cannot_be_loaded() {
+            stubProcessingMode();
+            when(sourceLoader.createCertificateSource(any(KeystoreProperties.class)))
+                .thenReturn(null);
+            when(verifierFactory.createCommonCertificateVerifier(any(), any()))
+                .thenThrow(new IllegalStateException("Failed to load message truststore"));
+
+            assertThatThrownBy(() -> newChecker().check(container(), businessDomainIdentifier))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessageContaining("Failed to set up the signature validation")
+                .hasCauseInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("set-up reuse")
+    class SetUpReuse {
+        private void checkTwice(ConnectorContainerDocumentSignatureChecker checker) {
+            var simpleReport = mock(SimpleReport.class);
+            when(simpleReport.getIndication(SIGNATURE_ID)).thenReturn(Indication.PASSED);
+            var validator = validatorWith(
+                List.of(signatureWithId()), simpleReport, mock(DiagnosticData.class));
+
+            assertThatCode(checking(checker, validator)).doesNotThrowAnyException();
+            assertThatCode(checking(checker, validator)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void should_load_the_keystore_and_the_truststore_once_for_several_messages() {
+            stubPipeline(null, null);
+
+            checkTwice(newChecker());
+
+            verify(sourceLoader, times(1)).createCertificateSource(any(KeystoreProperties.class));
+            verify(verifierFactory, times(1)).createCommonCertificateVerifier(any(), any());
+        }
+
+        @Test
+        void should_load_them_again_when_the_truststore_is_updated() {
+            stubPipeline(null, null);
+            var checker = newChecker();
+            checkTwice(checker);
+
+            var updated = mock(ConnectorProcessingMode.class);
+            when(updated.truststore()).thenReturn(new ConnectorTruststore(
+                "truststore.jks", new byte[] {2}, "password", KeystoreType.JKS));
+            when(processingModeRepository.findByBusinessDomainIdentifier(any()))
+                .thenReturn(updated);
+            checkTwice(checker);
+
+            verify(verifierFactory, times(2)).createCommonCertificateVerifier(any(), any());
         }
     }
 
@@ -278,7 +358,7 @@ class ConnectorContainerDocumentSignatureCheckerTest {
             stubPipeline(new ClassPathResource("classpath:policy.xml"), null);
 
             assertThatThrownBy(checking(newChecker(), mock(SignedDocumentValidator.class)))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(ConnectorContainerProcessingException.class)
                 .hasMessageContaining("Cannot open signature validation constraints");
         }
     }

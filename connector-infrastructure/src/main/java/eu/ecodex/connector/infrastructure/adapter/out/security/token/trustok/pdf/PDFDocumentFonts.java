@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.pd
 import com.itextpdf.io.font.constants.StandardFonts;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
+import java.io.IOException;
 
 /**
  * Creates and returns a {@code PDFDocumentFonts} instance using iText {@link StandardFonts} (no
@@ -57,7 +58,7 @@ public record PDFDocumentFonts(
                 PdfFontFactory.createFont(StandardFonts.HELVETICA),
                 PdfFontFactory.createFont(StandardFonts.COURIER)
             );
-        } catch (Exception e) {
+        } catch (IOException e) {
             throw new RuntimeException("Failed to create PDF fonts", e);
         }
     }

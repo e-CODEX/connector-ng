@@ -14,7 +14,6 @@ import eu.ecodex.connector.infrastructure.adapter.out.security.exception.Connect
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorTokenOriginalValidationReportContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.token.trustok.xml.TokenJAXBObjectFactory;
-import eu.europa.esig.dss.model.DSSDocument;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBElement;
 import jakarta.xml.bind.JAXBException;
@@ -22,14 +21,12 @@ import jakarta.xml.bind.Marshaller;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.transform.sax.SAXSource;
 import lombok.extern.slf4j.Slf4j;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
-import org.xml.sax.SAXParseException;
 
 /**
  * Utility class for serializing {@link ConnectorToken} instances into XML streams.
@@ -95,33 +92,6 @@ public class XMLStreamUtil {
         }
 
         return token;
-    }
-
-    /**
-     * Returns true if {@code document} contains well-formed XML.
-     *
-     * <p>Note: the document is fully parsed to verify well-formedness.
-     * For very large documents consider a short-circuit SAX approach instead.
-     *
-     */
-    public static boolean isXmlFile(DSSDocument document) {
-        try (var inputStream = document.openStream()) {
-            var factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature(DISALLOW_DOCTYPE, true);
-            var parser = factory.newDocumentBuilder();
-            parser.parse(inputStream);
-
-            return true;
-        } catch (SAXParseException e) {
-            return false;
-        } catch (Exception e) {
-            log.warn(
-                "Unexpected error while checking XML validity of '{}': {}",
-                document.getName(), e.getMessage(), e
-            );
-            return false;
-        }
     }
 
     private static SAXSource hardenedSource(InputStream xmlInputStream) throws JAXBException {

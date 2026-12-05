@@ -18,10 +18,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.container.ConnectorContainerProcessingException;
+import eu.ecodex.connector.application.exception.container.ConnectorInvalidContainerException;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
@@ -30,14 +34,15 @@ import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
+import eu.ecodex.connector.infrastructure.adapter.out.security.AllocationMeter;
 import eu.ecodex.connector.infrastructure.adapter.out.security.BaseContainerTest;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorContainerDocumentSignatureChecker;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.checks.ConnectorMessageContainerChecker;
-import eu.ecodex.connector.infrastructure.adapter.out.security.exception.ConnectorContainerException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainer;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.container.ConnectorContainerBusinessContent;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorToken;
 import eu.ecodex.connector.infrastructure.adapter.out.security.model.token.ConnectorTokenDocument;
+import eu.ecodex.connector.infrastructure.adapter.out.security.util.XMLStreamUtil;
 import eu.ecodex.connector.infrastructure.config.property.container.ConnectorContainerProperties;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
@@ -45,9 +50,13 @@ import eu.ecodex.connector.message.MessageContentTestFixtures;
 import eu.europa.esig.dss.enumerations.MimeTypeEnum;
 import eu.europa.esig.dss.model.InMemoryDocument;
 import jakarta.xml.bind.JAXBException;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -407,7 +416,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                 ));
 
             verify(attachmentRepository).attachToMessage(
-                argThat(id -> id.contains(ConnectorContainerValidator.LEGACY_PDF_TOKEN_NAME)),
+                argThat(id -> id.contains(ConnectorContainerFileDefinitions.PDF_TOKEN_ATTACHMENT_NAME)),
                 eq(MESSAGE_ID)
             );
         }
@@ -545,7 +554,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                                        ))
                                    )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(IllegalStateException.class);
 
             verifyNoInteractions(attachmentRepository, businessContentRepository);
@@ -582,7 +591,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                         messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
                     )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(IOException.class);
         }
 
@@ -615,14 +624,12 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                                        ))
                                    )
             )
-                .isInstanceOf(ConnectorContainerException.class)
+                .isInstanceOf(ConnectorInvalidContainerException.class)
                 .hasCauseInstanceOf(JAXBException.class);
         }
 
         @Test
-        void should_wrap_runtime_exception_from_build_as_container_exception() {
-            // buildContainer's own ConnectorContainerException is a RuntimeException, so it is
-            // caught and re-wrapped: the specific message ends up on the cause, not the top level.
+        void should_keep_the_invalid_container_exception_of_the_build() {
             validator = new ConnectorContainerValidator(
                 checkers,
                 signatureChecker,
@@ -636,7 +643,7 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                     byte[] asicsBytes,
                     byte[] xmlTokenBytes
                 ) {
-                    throw new ConnectorContainerException("ASiC-S container is empty");
+                    throw new ConnectorInvalidContainerException("ASiC-S container is empty");
                 }
             };
 
@@ -648,8 +655,220 @@ public class ConnectorContainerValidatorTest extends BaseContainerTest {
                         messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
                     )
             )
-                .isInstanceOf(ConnectorContainerException.class)
-                .hasCauseInstanceOf(ConnectorContainerException.class);
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessage("ASiC-S container is empty");
+        }
+    }
+
+    @Nested
+    @DisplayName("container extraction")
+    class ContainerExtraction {
+        private byte[] zip(String entryName) throws IOException {
+            var output = new ByteArrayOutputStream();
+            try (var zip = new ZipOutputStream(output)) {
+                zip.putNextEntry(new ZipEntry(entryName));
+                zip.write(new byte[] {1});
+                zip.closeEntry();
+            }
+            return output.toByteArray();
+        }
+
+        private byte[] tokenXml() throws Exception {
+            var document = new ConnectorTokenDocument();
+            document.setFilename("business.pdf");
+            var token = new ConnectorToken();
+            token.setDocument(document);
+
+            return XMLStreamUtil.encodeXMLStream(token).toByteArray();
+        }
+
+        @Test
+        void should_refuse_a_container_without_the_signed_content() throws Exception {
+            assertThatThrownBy(() -> validator.buildContainer(zip("other.bin"), tokenXml()))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("does not contain the signed content");
+        }
+
+        @Test
+        void should_refuse_a_signed_content_without_the_pdf_trust_token() throws Exception {
+            var inner = zip("business.pdf");
+            var outer = new ByteArrayOutputStream();
+            try (var zip = new ZipOutputStream(outer)) {
+                zip.putNextEntry(
+                    new ZipEntry(ConnectorContainerFileDefinitions.SIGNED_CONTENT_REF));
+                zip.write(inner);
+                zip.closeEntry();
+            }
+
+            assertThatThrownBy(() -> validator.buildContainer(outer.toByteArray(), tokenXml()))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("does not contain a PDF trust OK token");
+        }
+
+        @Test
+        void should_refuse_a_token_which_is_not_xml() {
+            assertThatThrownBy(() -> validator.buildContainer(zip("a.bin"), new byte[] {1, 2}))
+                .isInstanceOf(ConnectorInvalidContainerException.class)
+                .hasMessageContaining("not a valid XML token");
+        }
+    }
+
+    @Nested
+    @DisplayName("stored content failures")
+    class StoredContentFailures {
+        @Test
+        void should_report_a_technical_failure_when_the_stored_content_is_missing() {
+            when(fileStorageProvider.findByIdentifier(any())).thenReturn(null);
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessageContaining("No stored content");
+        }
+
+        @Test
+        void should_not_reject_the_container_when_the_signature_check_cannot_be_set_up() {
+            validator = validatorWithContainer(minimalContainer());
+            stubContainerAttachments();
+            doThrow(new ConnectorContainerProcessingException("no truststore"))
+                .when(signatureChecker).check(any(), any());
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasMessage("no truststore");
+        }
+
+        @Test
+        void should_report_a_technical_failure_when_the_storage_fails() {
+            when(fileStorageProvider.findByIdentifier(any()))
+                .thenThrow(new IllegalStateException("storage down"));
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("persistence failures")
+    class PersistenceFailures {
+        private final List<String> uploaded = new ArrayList<>();
+
+        private void givenTheSecondUploadFails() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            when(attachmentRepository.save(any()))
+                .thenReturn(MessageAttachmentTestFixtures.createPDFTrustOKTokenAttachment());
+            when(fileStorageProvider.save(any(), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                    uploaded.add(attachment.identifier());
+                    if (uploaded.size() == 2) {
+                        throw new IllegalStateException("storage down");
+                    }
+                    return attachment.identifier();
+                });
+        }
+
+        @Test
+        void should_remove_the_uploaded_contents_when_a_later_upload_fails() {
+            givenTheSecondUploadFails();
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
+
+            assertThat(uploaded).hasSize(2);
+            uploaded.forEach(identifier ->
+                                 verify(fileStorageProvider).deleteByIdentifier(identifier));
+        }
+
+        @Test
+        void should_report_the_contents_which_could_not_be_removed() {
+            givenTheSecondUploadFails();
+            doThrow(new IllegalStateException("cannot delete"))
+                .when(fileStorageProvider).deleteByIdentifier(any());
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class)
+                .hasCauseInstanceOf(IllegalStateException.class)
+                .satisfies(e -> assertThat(e.getSuppressed()).hasSize(2));
+
+            // every content is tried, even after a removal failed
+            verify(fileStorageProvider, times(2)).deleteByIdentifier(any());
+        }
+
+        @Test
+        void should_remove_the_contents_when_the_record_cannot_be_saved() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            when(fileStorageProvider.save(any(), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                    uploaded.add(attachment.identifier());
+                    return attachment.identifier();
+                });
+            when(attachmentRepository.save(any()))
+                .thenReturn(MessageAttachmentTestFixtures.createPDFTrustOKTokenAttachment())
+                .thenThrow(new IllegalStateException("database down"));
+
+            assertThatThrownBy(() -> validator.validate(
+                messageWith(List.of(asicsAttachment(), xmlTokenAttachment()))
+            ))
+                .isInstanceOf(ConnectorContainerProcessingException.class);
+
+            assertThat(uploaded).hasSize(2);
+            uploaded.forEach(identifier ->
+                                 verify(fileStorageProvider).deleteByIdentifier(identifier));
+        }
+
+        @Test
+        void should_keep_the_contents_when_the_container_is_persisted() {
+            validator = validatorWithContainer(containerWithBusinessDocument());
+            stubContainerAttachments();
+            stubAdditionalAttachments();
+            when(businessContentRepository.assignBusinessDocument(any(), any()))
+                .thenReturn(MessageContentTestFixtures.createContent());
+
+            validator.validate(messageWith(List.of(asicsAttachment(), xmlTokenAttachment())));
+
+            verify(fileStorageProvider, never()).deleteByIdentifier(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("memory")
+    class Memory {
+        @Test
+        void should_not_copy_the_content_it_persists() throws Exception {
+            var size = 10_000_000;
+            var container = containerWithBusinessDocument();
+            container.businessContent().addAttachment(
+                new InMemoryDocument(new byte[size], "attachment.bin", MimeTypeEnum.BINARY)
+            );
+            container.businessContent().setDetachedSignature(
+                new InMemoryDocument(new byte[size], "signature.p7b", MimeTypeEnum.BINARY)
+            );
+            validator = validatorWithContainer(container);
+            stubContainerAttachments();
+            stubAdditionalAttachments();
+            when(businessContentRepository.assignBusinessDocument(any(), any()))
+                .thenReturn(MessageContentTestFixtures.createContent());
+            var message = messageWith(List.of(asicsAttachment(), xmlTokenAttachment()));
+
+            // the contents are handed to the storage as they are held: a copy would allocate at
+            // least the size of the payload
+            assertThat(AllocationMeter.allocatedBytes(() -> validator.validate(message)))
+                .isLessThan(size);
         }
     }
 }

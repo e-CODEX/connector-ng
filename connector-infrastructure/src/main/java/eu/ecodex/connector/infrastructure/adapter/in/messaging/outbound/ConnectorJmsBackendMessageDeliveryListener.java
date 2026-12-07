@@ -15,6 +15,7 @@ import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutbou
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
+import eu.ecodex.connector.application.port.spi.message.ConnectorBackendSubmissionOutcome;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
@@ -29,8 +30,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.infrastructure.adapter.in.ConnectorEventHandler;
-import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliveryServiceClient;
-import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
+import eu.ecodex.connector.infrastructure.adapter.out.backend.ConnectorBackendMessageSubmitterRegistry;
 import jakarta.annotation.Nullable;
 import java.util.Objects;
 import java.util.UUID;
@@ -54,9 +54,8 @@ public class ConnectorJmsBackendMessageDeliveryListener
     private final ConnectorMessageTransportStepRepository transportStepRepository;
     private final ConnectorMessageRepository messageRepository;
     private final ConnectorMessageEvidenceRepository messageEvidenceRepository;
-    private final ConnectorBackendDeliveryServiceClient backendDeliveryServiceClient;
+    private final ConnectorBackendMessageSubmitterRegistry submitterRegistry;
     private final ConnectorLinkPartnerProvider linkPartnerProvider;
-    private final LegacyMessageHelper legacyMessageHelper;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
     private final ConnectorTestMessageConfigurationProvider testMessageConfigurationProvider;
 
@@ -75,11 +74,11 @@ public class ConnectorJmsBackendMessageDeliveryListener
      *                                         of connector messages.
      * @param messageEvidenceRepository        Repository for handling the persistence and retrieval
      *                                         of connector evidences.
-     * @param backendDeliveryServiceClient     Client for interacting with backend services required
-     *                                         for message delivery.
+     * @param submitterRegistry                Finds the submitter that delivers a message to the
+     *                                         backend, according to the submission method of its
+     *                                         link partner.
      * @param linkPartnerProvider              Repository for managing link partners associated with
      *                                         connector
-     * @param legacyMessageHelper              Helper for handling legacy messages.
      * @param outboundEvidenceMessageReceiver  Service for processing outbound evidence messages.
      * @param testMessageConfigurationProvider Provider of the configuration of the
      *                                         Connector2Connector test messages, by which a message
@@ -90,18 +89,16 @@ public class ConnectorJmsBackendMessageDeliveryListener
         ConnectorMessageTransportStepRepository transportStepRepository,
         ConnectorMessageRepository messageRepository,
         ConnectorMessageEvidenceRepository messageEvidenceRepository,
-        ConnectorBackendDeliveryServiceClient backendDeliveryServiceClient,
+        ConnectorBackendMessageSubmitterRegistry submitterRegistry,
         ConnectorLinkPartnerProvider linkPartnerProvider,
-        LegacyMessageHelper legacyMessageHelper,
         ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver,
         ConnectorTestMessageConfigurationProvider testMessageConfigurationProvider) {
         this.registerMessageTransportStep = registerMessageTransportStep;
         this.transportStepRepository = transportStepRepository;
         this.messageRepository = messageRepository;
         this.messageEvidenceRepository = messageEvidenceRepository;
-        this.backendDeliveryServiceClient = backendDeliveryServiceClient;
+        this.submitterRegistry = submitterRegistry;
         this.linkPartnerProvider = linkPartnerProvider;
-        this.legacyMessageHelper = legacyMessageHelper;
         this.outboundEvidenceMessageReceiver = outboundEvidenceMessageReceiver;
         this.testMessageConfigurationProvider = testMessageConfigurationProvider;
     }
@@ -116,7 +113,7 @@ public class ConnectorJmsBackendMessageDeliveryListener
         if (isTestMessage(message, linkPartner)) {
             processTestMessage(message);
         } else if (linkPartner.senderMode() == ConnectorLinkMode.PUSH) {
-            submitToBackend(message);
+            submitToBackend(message, linkPartner);
         } else {
             makeReadyForPull(message);
         }
@@ -180,7 +177,9 @@ public class ConnectorJmsBackendMessageDeliveryListener
         log.info("Message [{}] is ready for pull", message.identifier());
     }
 
-    private void submitToBackend(@NonNull ConnectorMessage message) {
+    private void submitToBackend(
+        @NonNull ConnectorMessage message,
+        @NonNull ConnectorLinkPartner linkPartner) {
         var identifier = message.identifier();
 
         if (isAlreadyHandedOver(identifier)) {
@@ -189,9 +188,9 @@ public class ConnectorJmsBackendMessageDeliveryListener
 
         log.info("Submitting message [{}] to the backend system", identifier);
 
-        DeliveryOutcome outcome;
+        ConnectorBackendSubmissionOutcome outcome;
         try {
-            outcome = deliver(message);
+            outcome = submitterRegistry.get(linkPartner).submit(message);
         } catch (Exception e) {
             log.error("Failed to deliver message [{}] to the backend system", identifier, e);
             registerMessageTransportStep.execute(message, ConnectorMessageTransportStatus.FAILED);
@@ -233,18 +232,6 @@ public class ConnectorJmsBackendMessageDeliveryListener
             return true;
         }
         return false;
-    }
-
-    private DeliveryOutcome deliver(ConnectorMessage message) {
-        var deliveryWebService = backendDeliveryServiceClient.createClient(message.backendName());
-        var backendMessage = legacyMessageHelper.convertMessage(message);
-        var acknowledgment = deliveryWebService.deliverMessage(backendMessage);
-
-        return new DeliveryOutcome(
-            acknowledgment.isResult(),
-            acknowledgment.getMessageId(),
-            acknowledgment.getResultMessage()
-        );
     }
 
     private void markAsDelivered(
@@ -370,12 +357,5 @@ public class ConnectorJmsBackendMessageDeliveryListener
             .build();
 
         outboundEvidenceMessageReceiver.execute(message);
-    }
-
-    private record DeliveryOutcome(
-        boolean accepted,
-        @Nullable String backendIdentifier,
-        @Nullable String resultMessage
-    ) {
     }
 }

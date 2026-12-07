@@ -292,6 +292,7 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractWebMvcTes
             assertThat(partner.get("name").asString()).isEqualTo("backend_alice");
             assertThat(partner.get("enabled").asBoolean()).isTrue();
             assertThat(partner.get("senderMode").asString()).isEqualTo("PUSH");
+            assertThat(partner.get("submissionMethod").asString()).isEqualTo("SOAP");
             assertThat(partner.get("properties").get("certificateDn").asString())
                 .isEqualTo("cn=alice");
             assertThat(partner.get("properties").get("pushAddress").asString())

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.config.property.link;
 
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -37,6 +38,9 @@ public class LinkPartnerProperties {
     private boolean enabled;
 
     private ConnectorLinkMode senderMode;
+
+    private ConnectorBackendSubmissionMethod submissionMethod =
+        ConnectorBackendSubmissionMethod.SOAP;
 
     @Valid
     @NotNull

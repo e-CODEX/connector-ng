@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import eu.ecodex.connector.application.port.api.link.ConnectorListLinkPartners;
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.advice.ErrorResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.linkpartner.ConnectorLinkPartnerController;
@@ -43,7 +44,13 @@ public class ConnectorLinkPartnerControllerTest extends AbstractWebMvcTest {
     @Test
     void should_return_200_with_all_the_link_partners() {
         when(listLinkPartners.execute(any()))
-            .thenReturn(List.of(LinkPartnerTestFixtures.createAliceBackendLinkPartner()));
+            .thenReturn(List.of(
+                LinkPartnerTestFixtures
+                    .createAliceBackendLinkPartner()
+                    .toBuilder()
+                    .submissionMethod(ConnectorBackendSubmissionMethod.REST)
+                    .build()
+            ));
 
         apiClient.get()
                  .uri(URL)
@@ -51,7 +58,11 @@ public class ConnectorLinkPartnerControllerTest extends AbstractWebMvcTest {
                  .expectStatus().isOk()
                  .expectHeader().contentType(MediaType.APPLICATION_JSON)
                  .expectBody(new ParameterizedTypeReference<List<ConnectorLinkPartnerDto>>() { })
-                 .value(linkPartners -> assertThat(linkPartners).hasSize(1));
+                 .value(linkPartners -> {
+                     assertThat(linkPartners).hasSize(1);
+                     assertThat(linkPartners.getFirst().submissionMethod())
+                         .isEqualTo(ConnectorBackendSubmissionMethod.REST);
+                 });
 
         verify(listLinkPartners).execute(null);
     }

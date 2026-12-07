@@ -28,6 +28,8 @@ import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutbou
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
+import eu.ecodex.connector.application.port.spi.message.ConnectorBackendMessageSubmitter;
+import eu.ecodex.connector.application.port.spi.message.ConnectorBackendSubmissionOutcome;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageEvidenceRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
@@ -52,13 +54,9 @@ import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeAction;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeService;
-import eu.ecodex.connector.domain.transition.DomibsConnectorAcknowledgementType;
-import eu.ecodex.connector.domain.transition.DomibusConnectorBackendDeliveryWebService;
-import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
 import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.infrastructure.adapter.in.messaging.outbound.ConnectorJmsBackendMessageDeliveryListener;
-import eu.ecodex.connector.infrastructure.adapter.out.soap.ConnectorBackendDeliveryServiceClient;
-import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
+import eu.ecodex.connector.infrastructure.adapter.out.backend.ConnectorBackendMessageSubmitterRegistry;
 import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import eu.ecodex.connector.message.TransportStepTestFixtures;
@@ -94,13 +92,11 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
     @Mock
     private ConnectorMessageRepository messageRepository;
     @Mock
-    private ConnectorBackendDeliveryServiceClient backendServiceClient;
+    private ConnectorBackendMessageSubmitterRegistry submitterRegistry;
     @Mock
-    private DomibusConnectorBackendDeliveryWebService deliveryWebService;
+    private ConnectorBackendMessageSubmitter submitter;
     @Mock
     private ConnectorLinkPartnerProvider linkPartnerProvider;
-    @Mock
-    private LegacyMessageHelper legacyMessageHelper;
     @Mock
     private ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageReceiver;
     @Mock
@@ -257,14 +253,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
     }
 
     private void stubDelivery(boolean accepted, String backendMessageIdentifier) {
-        when(backendServiceClient.createClient(any())).thenReturn(deliveryWebService);
-        when(legacyMessageHelper.convertMessage(any()))
-            .thenReturn(mock(DomibusConnectorMessageType.class));
-
-        var acknowledgement = mock(DomibsConnectorAcknowledgementType.class);
-        when(acknowledgement.isResult()).thenReturn(accepted);
-        when(acknowledgement.getMessageId()).thenReturn(backendMessageIdentifier);
-        when(deliveryWebService.deliverMessage(any())).thenReturn(acknowledgement);
+        when(submitterRegistry.get(any())).thenReturn(submitter);
+        when(submitter.submit(any())).thenReturn(
+            new ConnectorBackendSubmissionOutcome(accepted, backendMessageIdentifier, null)
+        );
     }
 
     @Nested
@@ -277,11 +269,11 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             verifyNoInteractions(
                 messageRepository,
-                backendServiceClient,
+                submitterRegistry,
+                submitter,
                 registerMessageTransportStep,
                 linkPartnerProvider,
                 evidenceRepository,
-                legacyMessageHelper,
                 outboundEvidenceMessageReceiver
             );
         }
@@ -295,10 +287,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             verifyNoInteractions(
                 messageRepository,
-                backendServiceClient,
+                submitterRegistry,
+                submitter,
                 registerMessageTransportStep,
                 evidenceRepository,
-                legacyMessageHelper,
                 outboundEvidenceMessageReceiver
             );
         }
@@ -605,12 +597,9 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
         @Test
         void should_mark_delivery_as_failed_when_backend_submission_throws_exception() {
-            when(backendServiceClient.createClient(any())).thenReturn(deliveryWebService);
-            when(legacyMessageHelper.convertMessage(any()))
-                .thenReturn(mock(DomibusConnectorMessageType.class));
+            when(submitterRegistry.get(any())).thenReturn(submitter);
             when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
-            when(deliveryWebService.deliverMessage(any()))
-                .thenThrow(new RuntimeException());
+            when(submitter.submit(any())).thenThrow(new RuntimeException());
 
             assertThatNoException()
                 .isThrownBy(() -> listener.handle(triggerBusinessMessage()));
@@ -623,40 +612,6 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
             verify(messageRepository, never()).setAsRejected(any());
-        }
-
-        @Test
-        void should_mark_delivery_as_failed_when_the_backend_client_cannot_be_created() {
-            when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
-            when(backendServiceClient.createClient(any()))
-                .thenThrow(new IllegalStateException("no endpoint"));
-
-            assertThatNoException()
-                .isThrownBy(() -> listener.handle(triggerBusinessMessage()));
-
-            verify(registerMessageTransportStep).execute(
-                any(),
-                eq(ConnectorMessageTransportStatus.FAILED)
-            );
-            verifyNoInteractions(legacyMessageHelper);
-            verifyNoInteractions(messageRepository, evidenceRepository);
-        }
-
-        @Test
-        void should_mark_delivery_as_failed_when_the_message_conversion_fails() {
-            when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner());
-            when(backendServiceClient.createClient(any())).thenReturn(deliveryWebService);
-            when(legacyMessageHelper.convertMessage(any()))
-                .thenThrow(new IllegalArgumentException("cannot convert"));
-
-            assertThatNoException()
-                .isThrownBy(() -> listener.handle(triggerBusinessMessage()));
-
-            verify(registerMessageTransportStep).execute(
-                any(),
-                eq(ConnectorMessageTransportStatus.FAILED)
-            );
-            verifyNoInteractions(deliveryWebService, messageRepository, evidenceRepository);
         }
     }
 
@@ -678,8 +633,8 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             listener.handle(triggerBusinessMessage());
 
             verifyNoInteractions(
-                backendServiceClient,
-                legacyMessageHelper,
+                submitterRegistry,
+                submitter,
                 registerMessageTransportStep,
                 messageRepository,
                 evidenceRepository,
@@ -702,7 +657,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             listener.handle(triggerBusinessMessage());
 
-            verify(deliveryWebService).deliverMessage(any());
+            verify(submitter).submit(any());
             verify(registerMessageTransportStep).execute(
                 any(),
                 eq(ConnectorMessageTransportStatus.DELIVERED)
@@ -718,7 +673,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             listener.handle(triggerBusinessMessage());
 
-            verify(deliveryWebService).deliverMessage(any());
+            verify(submitter).submit(any());
         }
     }
 
@@ -741,9 +696,9 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             verify(messageRepository, never()).setAsRejected(any());
             verifyNoInteractions(
                 transportStepRepository,
-                backendServiceClient,
+                submitterRegistry,
+                submitter,
                 evidenceRepository,
-                legacyMessageHelper,
                 outboundEvidenceMessageReceiver
             );
         }
@@ -760,9 +715,9 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             );
             verify(evidenceRepository, never()).setDeliveredToLinkPartnerAt(any());
             verifyNoInteractions(
-                backendServiceClient,
+                submitterRegistry,
+                submitter,
                 messageRepository,
-                legacyMessageHelper,
                 outboundEvidenceMessageReceiver
             );
         }
@@ -836,7 +791,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 message.transportedEvidences().getFirst().uuid()
             );
             verifyDeliveryEvidenceTriggered();
-            verifyNoInteractions(backendServiceClient, legacyMessageHelper);
+            verifyNoInteractions(submitterRegistry, submitter);
         }
 
         @Test
@@ -858,7 +813,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 .isEqualTo(ConnectorEvidenceType.DELIVERY);
             assertThat(commandCaptor.getValue().backendName())
                 .isEqualTo(ConnectorDefaults.DEFAULT_TEST_BACKEND_NAME);
-            verifyNoInteractions(backendServiceClient, legacyMessageHelper);
+            verifyNoInteractions(submitterRegistry, submitter);
         }
 
         @Test
@@ -880,8 +835,8 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 message.transportedEvidences().getFirst().uuid()
             );
             verifyNoInteractions(
-                backendServiceClient,
-                legacyMessageHelper,
+                submitterRegistry,
+                submitter,
                 messageRepository,
                 outboundEvidenceMessageReceiver
             );
@@ -904,7 +859,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 ConnectorBusinessMessageStatus.DELIVERED
             );
             verifyDeliveryEvidenceTriggered();
-            verifyNoInteractions(backendServiceClient, legacyMessageHelper);
+            verifyNoInteractions(submitterRegistry, submitter);
         }
 
         @Test
@@ -917,7 +872,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             verifyReadyForPull();
             verifyNoInteractions(
-                backendServiceClient, legacyMessageHelper, outboundEvidenceMessageReceiver
+                submitterRegistry, submitter, outboundEvidenceMessageReceiver
             );
         }
 

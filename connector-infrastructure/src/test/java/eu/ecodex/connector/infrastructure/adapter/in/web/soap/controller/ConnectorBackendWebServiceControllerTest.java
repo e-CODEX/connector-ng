@@ -18,6 +18,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +37,7 @@ import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageT
 import eu.ecodex.connector.application.service.message.transport.ConnectorListPendingTransportStepsService;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
+import eu.ecodex.connector.domain.transition.DomibusConnectorMessageAttachmentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageResponseType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
 import eu.ecodex.connector.domain.transition.EmptyRequestType;
@@ -51,8 +53,12 @@ import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import eu.ecodex.connector.message.TransportStepTestFixtures;
+import jakarta.activation.DataHandler;
+import jakarta.activation.DataSource;
 import jakarta.xml.ws.WebServiceContext;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.UserPrincipal;
@@ -140,6 +146,30 @@ public class ConnectorBackendWebServiceControllerTest {
         }
     }
 
+    private static DataHandler unreadableContent() {
+        return new DataHandler(new DataSource() {
+            @Override
+            public InputStream getInputStream() throws IOException {
+                throw new IOException("content cannot be read");
+            }
+
+            @Override
+            public OutputStream getOutputStream() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public String getContentType() {
+                return "application/pdf";
+            }
+
+            @Override
+            public String getName() {
+                return "unreadable";
+            }
+        });
+    }
+
     private void stubAuthenticatedBackendClient() {
         when(webServiceContext.getUserPrincipal()).thenReturn((UserPrincipal) () -> "CN=alice");
         when(backendClientVerifier.getBackendClient(any()))
@@ -193,6 +223,33 @@ public class ConnectorBackendWebServiceControllerTest {
             assertThat(ack.getMessageId()).isEqualTo("0093ac10-447c-4946-89a8-dcd9e7a2f4ab");
             assertThat(ack.getResultMessage()).isNotNull();
             assertThat(ack.isResult()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("submitMessage with an incomplete request")
+    class IncompleteSubmission {
+        @Test
+        void should_return_a_failure_ack_when_the_request_has_no_message_details() {
+            stubAuthenticatedBackendClient();
+            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
+            payload.setMessageDetails(null);
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(ack.getMessageId()).isNull();
+            assertThat(ack.getResultMessage()).isNotNull();
+        }
+
+        @Test
+        void should_return_a_failure_ack_when_the_request_is_empty() {
+            stubAuthenticatedBackendClient();
+
+            var ack = backendWebService.submitMessage(null);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(ack.getMessageId()).isNull();
         }
     }
 
@@ -413,6 +470,35 @@ public class ConnectorBackendWebServiceControllerTest {
                 SoapMessageSubmitTestFixtures.createBackendToConnectorMessage());
 
             assertThat(remainingTempFiles()).isEmpty();
+        }
+
+        @Test
+        void should_delete_the_temp_files_of_the_attachments_read_before_one_fails()
+            throws IOException {
+            var unreadable = new DomibusConnectorMessageAttachmentType();
+            unreadable.setName("Broken.pdf");
+            unreadable.setMimeType("application/pdf");
+            unreadable.setAttachment(unreadableContent());
+            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
+            payload.getMessageAttachments().add(unreadable);
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(remainingTempFiles()).isEmpty();
+        }
+
+        @Test
+        void should_report_a_failure_when_the_business_document_cannot_be_read()
+            throws IOException {
+            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
+            payload.getMessageContent().getDocument().setDocument(unreadableContent());
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(remainingTempFiles()).isEmpty();
+            verify(businessMessageReceiver, never()).execute(any());
         }
 
         @Test

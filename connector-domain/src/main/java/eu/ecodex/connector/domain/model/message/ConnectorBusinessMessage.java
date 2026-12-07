@@ -91,7 +91,7 @@ public record ConnectorBusinessMessage(
     @Nullable List<ConnectorMessageError> errors,
     @Nullable List<ConnectorMessageEvidence> evidences,
     @Nullable List<ConnectorMessageEvidence> transportedEvidences
-) implements Serializable, ConnectorMessage {
+) implements ConnectorMessage {
     /**
      * Initializes the message with default values for optional fields.
      */

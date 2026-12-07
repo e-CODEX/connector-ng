@@ -38,7 +38,7 @@ public record ConnectorTriggeredEvidenceMessage(
     @NonNull ConnectorMessageDirection direction,
     @NonNull ConnectorEvidenceType evidenceType,
     @Nullable String referenceToIdentifier
-) implements Serializable, ConnectorPublishable {
+) implements ConnectorPublishable {
     @Override
     @Nonnull
     public String toString() {

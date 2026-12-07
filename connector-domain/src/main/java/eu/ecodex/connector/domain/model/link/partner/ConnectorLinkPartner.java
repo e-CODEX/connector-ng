@@ -15,6 +15,7 @@ import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
 import jakarta.annotation.Nonnull;
+import java.io.Serializable;
 import java.net.URI;
 import lombok.Builder;
 
@@ -26,47 +27,47 @@ import lombok.Builder;
  * partner in the system. It serves to manage the partner details, receiveMode of operation, and
  * associated metadata required for integration and communication purposes.
  *
- * @param name            The name of the link partner, represented by the
- *                        {@link ConnectorLinkPartnerName} record.
- * @param description     A textual description of the link partner, providing additional context or
- *                        details.
- * @param enabled         A flag indicating whether the link partner is currently enabled or
- *                        active.
- * @param senderMode      The interaction receiveMode of the link, defined by
- *                        {@link ConnectorLinkMode}, specifying how communication or data transfer
- *                        is managed.
- * @param type            The type of the connector link, categorized by {@link ConnectorLinkType},
- *                        distinguishing backend and gateway link types. of the link.
- * @param source          The origin source of the link configuration, defined by
- *                        {@link ConnectorConfigurationSource}, specifying where the configuration
- *                        data is derived from.
- * @param encryptionAlias alias of the encryption key used when communicating with this partner,
- *                        typically referencing a keystore entry
- * @param certificateDn   distinguished name (DN) of the partner certificate used for authentication
- *                        or secure communication
- * @param pushAddress     The backend system address used by the connector to submit messages.
+ * @param name             The name of the link partner, represented by the
+ *                         {@link ConnectorLinkPartnerName} record.
+ * @param description      A textual description of the link partner, providing additional context
+ *                         or details.
+ * @param enabled          A flag indicating whether the link partner is currently enabled or
+ *                         active.
+ * @param senderMode       The interaction receiveMode of the link, defined by
+ *                         {@link ConnectorLinkMode}, specifying how communication or data transfer
+ *                         is managed.
+ * @param type             The type of the connector link, categorized by {@link ConnectorLinkType},
+ *                         distinguishing backend and gateway link types. of the link.
+ * @param source           The origin source of the link configuration, defined by
+ *                         {@link ConnectorConfigurationSource}, specifying where the configuration
+ *                         data is derived from.
+ * @param encryptionAlias  alias of the encryption key used when communicating with this partner,
+ *                         typically referencing a keystore entry
+ * @param certificateDn    distinguished name (DN) of the partner certificate used for
+ *                         authentication or secure communication
+ * @param pushAddress      The backend system address used by the connector to submit messages.
  * @param submissionMethod How the connector submits messages to the backend, when the sender mode
- *                        is push. {@code null} means SOAP.
+ *                         is push. {@code null} means SOAP.
  */
 @Builder(toBuilder = true)
 public record ConnectorLinkPartner(
-        ConnectorLinkPartnerName name,
-        String description,
-        boolean enabled,
-        ConnectorLinkMode senderMode,
-        ConnectorLinkType type,
-        ConnectorConfigurationSource source,
-        String encryptionAlias,
-        String certificateDn,
-        URI pushAddress,
-        ConnectorBackendSubmissionMethod submissionMethod
-) {
+    ConnectorLinkPartnerName name,
+    String description,
+    boolean enabled,
+    ConnectorLinkMode senderMode,
+    ConnectorLinkType type,
+    ConnectorConfigurationSource source,
+    String encryptionAlias,
+    String certificateDn,
+    URI pushAddress,
+    ConnectorBackendSubmissionMethod submissionMethod
+) implements Serializable {
     @Override
     @Nonnull
     public String toString() {
         return String.format(
-                "{name=%s, enabled=%s, senderMode=%s, source=%s}",
-                name, enabled, senderMode, source
+            "{name=%s, enabled=%s, senderMode=%s, source=%s}",
+            name, enabled, senderMode, source
         );
     }
 }

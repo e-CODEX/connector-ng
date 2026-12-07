@@ -11,6 +11,7 @@
 package eu.ecodex.connector.domain.model.user;
 
 import jakarta.validation.constraints.NotBlank;
+import java.io.Serializable;
 import java.time.Instant;
 import lombok.Builder;
 
@@ -18,9 +19,8 @@ import lombok.Builder;
  * Represents a role assigned to a user in the Connector system.
  *
  * <p>This record provides metadata about the role, including a unique identifier,the role's name,
- * and its creation and last updated timestamps.
- * It is an immutable data structure designed to store and share role-specific information across
- * the Connector system.
+ * and its creation and last updated timestamps. It is an immutable data structure designed to store
+ * and share role-specific information across the Connector system.
  *
  * <p>The class supports the builder pattern, offering a nested {@code Builder} class
  * that provides a flexible API for incrementally constructing instances of
@@ -31,11 +31,12 @@ import lombok.Builder;
  * to represent the roles associated with a user.
  */
 @Builder(toBuilder = true)
-public record ConnectorRole(String uuid,
-                            @NotBlank String name,
-                            Instant createdAt,
-                            Instant updatedAt) {
-
+public record ConnectorRole(
+    String uuid,
+    @NotBlank String name,
+    Instant createdAt,
+    Instant updatedAt
+) implements Serializable {
     public static final String DEFAULT_ADMIN_ROLE = ConnectorRoleName.ADMIN.prefixedWithRole();
     public static final String DEFAULT_USER_ROLE = ConnectorRoleName.USER.prefixedWithRole();
     public static final String DEFAULT_LOAD_TESTER_ROLE =

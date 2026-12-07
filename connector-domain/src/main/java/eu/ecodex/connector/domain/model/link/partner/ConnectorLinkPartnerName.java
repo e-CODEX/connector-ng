@@ -11,6 +11,7 @@
 package eu.ecodex.connector.domain.model.link.partner;
 
 import jakarta.annotation.Nonnull;
+import java.io.Serializable;
 import lombok.Builder;
 
 /**
@@ -25,10 +26,11 @@ import lombok.Builder;
  */
 @Builder
 public record ConnectorLinkPartnerName(
-        String name
-) {
+    String name
+) implements Serializable {
     @Override
-    @Nonnull public String toString() {
+    @Nonnull
+    public String toString() {
         return String.format("{name=%s}", name);
     }
 }

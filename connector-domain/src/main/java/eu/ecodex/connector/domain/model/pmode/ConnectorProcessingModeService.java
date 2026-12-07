@@ -23,8 +23,8 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record ConnectorProcessingModeService(
-        @NotBlank String name,
-        @NotBlank String type
+    @NotBlank String name,
+    @NotBlank String type
 ) implements Serializable {
     @Override
     @Nonnull

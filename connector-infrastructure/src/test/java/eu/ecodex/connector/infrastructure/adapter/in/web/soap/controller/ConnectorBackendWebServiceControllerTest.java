@@ -19,10 +19,12 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
@@ -35,6 +37,7 @@ import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveMessa
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import eu.ecodex.connector.application.service.message.transport.ConnectorListPendingTransportStepsService;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageAttachmentType;
@@ -75,6 +78,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -146,6 +150,19 @@ public class ConnectorBackendWebServiceControllerTest {
         }
     }
 
+    /**
+     * Answers an upload with one registered attachment for each file, as the use case does.
+     */
+    private static Answer<List<ConnectorMessageAttachment>> uploadedAttachments() {
+        return invocation -> {
+            List<FileUploadCommand> commands = invocation.getArgument(0);
+
+            return commands.stream()
+                           .map(command -> MessageAttachmentTestFixtures.createAttachment())
+                           .toList();
+        };
+    }
+
     private static DataHandler unreadableContent() {
         return new DataHandler(new DataSource() {
             @Override
@@ -192,8 +209,7 @@ public class ConnectorBackendWebServiceControllerTest {
         @Test
         void should_return_a_successful_ack() {
             stubAuthenticatedBackendClient();
-            when(uploadAttachments.execute(any()))
-                .thenReturn(List.of(MessageAttachmentTestFixtures.createAttachment()));
+            when(uploadAttachments.execute(any())).thenAnswer(uploadedAttachments());
             when(businessMessageReceiver.execute(any()))
                 .thenReturn(BusinessMessageTestFixtures.createOutboundMessage());
 
@@ -210,8 +226,7 @@ public class ConnectorBackendWebServiceControllerTest {
         @Test
         void should_return_a_failure_ack_when_an_exception_occurs() {
             stubAuthenticatedBackendClient();
-            when(uploadAttachments.execute(any()))
-                .thenReturn(List.of(MessageAttachmentTestFixtures.createAttachment()));
+            when(uploadAttachments.execute(any())).thenAnswer(uploadedAttachments());
             when(businessMessageReceiver.execute(any()))
                 .thenThrow(new RuntimeException("Error"));
 
@@ -447,8 +462,7 @@ public class ConnectorBackendWebServiceControllerTest {
                      .thenReturn(LinkPartnerTestFixtures.createAliceBackendLinkPartner()
                                                         .name()
                                                         .name());
-            lenient().when(uploadAttachments.execute(any()))
-                     .thenReturn(List.of(MessageAttachmentTestFixtures.createAttachment()));
+            lenient().when(uploadAttachments.execute(any())).thenAnswer(uploadedAttachments());
             lenient().when(businessMessageReceiver.execute(any()))
                      .thenReturn(BusinessMessageTestFixtures.createOutboundMessage());
         }
@@ -486,6 +500,33 @@ public class ConnectorBackendWebServiceControllerTest {
 
             assertThat(ack.isResult()).isFalse();
             assertThat(remainingTempFiles()).isEmpty();
+        }
+
+        @Test
+        void should_upload_all_the_files_of_the_message_in_one_call() {
+            backendWebService.submitMessage(
+                SoapMessageSubmitTestFixtures.createBackendToConnectorMessage());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<FileUploadCommand>> captor = ArgumentCaptor.forClass(List.class);
+            verify(uploadAttachments, times(1)).execute(captor.capture());
+
+            // the attachment, the business document, its detached signature and the XML content
+            assertThat(captor.getValue()).hasSize(4);
+        }
+
+        @Test
+        void should_not_create_the_message_and_delete_the_temp_files_when_the_upload_fails()
+            throws IOException {
+            doThrow(new ConnectorMessageAttachmentException("storage down"))
+                .when(uploadAttachments).execute(any());
+
+            var ack = backendWebService.submitMessage(
+                SoapMessageSubmitTestFixtures.createBackendToConnectorMessage());
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(remainingTempFiles()).isEmpty();
+            verify(businessMessageReceiver, never()).execute(any());
         }
 
         @Test

@@ -14,17 +14,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.port.api.attachment.FileUploadCommand;
 import eu.ecodex.connector.application.port.spi.ConnectorFileStorageProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -54,9 +59,26 @@ public class ConnectorUploadAttachmentsServiceTest {
         return tempPath;
     }
 
+    private FileUploadCommand command(String filename) throws IOException {
+        return new FileUploadCommand(filename, 100L, "text/plain", provideTemporaryPath(), "test");
+    }
+
     @Nested
     @DisplayName("when the upload succeeds")
     class WhenUploadSucceeds {
+        @Test
+        void should_keep_the_files_and_the_order_of_the_commands() throws IOException {
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+            var attachments = uploadAttachmentsService.execute(
+                List.of(command("a.txt"), command("b.txt"), command("c.txt")));
+
+            assertThat(attachments).extracting(ConnectorMessageAttachment::name)
+                                   .containsExactly("a.txt", "b.txt", "c.txt");
+            verify(storageProvider, never()).deleteByIdentifier(any());
+        }
+
         @Test
         void should_upload_the_attachments() throws IOException {
             var savedAttachment = MessageAttachmentTestFixtures.createPersistedAttachment();
@@ -109,6 +131,52 @@ public class ConnectorUploadAttachmentsServiceTest {
 
             assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
                 .isInstanceOf(ConnectorMessageAttachmentException.class);
+        }
+
+        @Test
+        void should_remove_the_files_already_uploaded_when_a_later_upload_fails()
+            throws IOException {
+            var uploaded = new ArrayList<String>();
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+            when(storageProvider.save(any(), (Path) any())).thenAnswer(invocation -> {
+                ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                uploaded.add(attachment.identifier());
+                if (uploaded.size() == 3) {
+                    throw new IllegalStateException("storage down");
+                }
+                return attachment.identifier();
+            });
+
+            var commands = List.of(command("a.txt"), command("b.txt"), command("c.txt"));
+
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
+                .isInstanceOf(ConnectorMessageAttachmentException.class)
+                .hasMessageContaining("storage down");
+
+            // the two uploaded files and the one whose upload failed
+            assertThat(uploaded).hasSize(3);
+            uploaded.forEach(identifier -> verify(storageProvider).deleteByIdentifier(identifier));
+        }
+
+        @Test
+        void should_keep_the_failure_when_an_uploaded_file_cannot_be_removed()
+            throws IOException {
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+            when(storageProvider.save(any(), (Path) any()))
+                .thenReturn("saved")
+                .thenThrow(new IllegalStateException("storage down"));
+            doThrow(new IllegalStateException("cannot delete"))
+                .when(storageProvider).deleteByIdentifier(any());
+
+            var commands = List.of(command("a.txt"), command("b.txt"));
+
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
+                .isInstanceOf(ConnectorMessageAttachmentException.class)
+                .hasMessageContaining("storage down");
+
+            verify(storageProvider, times(2)).deleteByIdentifier(any());
         }
 
         @Test

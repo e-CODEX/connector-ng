@@ -262,29 +262,13 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 );
                 answer.setMessageId(createdMessage.identifier());
             } else {
-                var attachmentIdentifiers = persistAttachments(
-                    submitMessageRequest.getMessageAttachments()
-                );
-                var businessContent = submitMessageRequest.getMessageContent();
-                var businessDocumentAttachmentIdentifier = persistBusinessDocument(
-                    businessContent.getDocument()
-                );
-                var detachedSignature = businessContent.getDocument().getDetachedSignature();
-
-                String businessDocDetachedSigAttachmentId = null;
-
-                if (detachedSignature != null) {
-                    businessDocDetachedSigAttachmentId =
-                        persistBusinessDocumentDetachedSignature(detachedSignature);
-                }
-
-                var businessContentAttachmentIdentifier = persistBusinessContent(businessContent);
+                var uploaded = uploadFiles(submitMessageRequest);
                 var parsedMessage = MessageHelpers.toBusinessCommand(
                     submitMessageRequest,
-                    attachmentIdentifiers,
-                    businessContentAttachmentIdentifier,
-                    businessDocumentAttachmentIdentifier,
-                    businessDocDetachedSigAttachmentId,
+                    uploaded.attachments(),
+                    uploaded.businessContent(),
+                    uploaded.businessDocument(),
+                    uploaded.detachedSignature(),
                     backendClientName
                 );
 
@@ -324,58 +308,62 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
             : GENERIC_FAILURE_MESSAGE;
     }
 
-    private List<String> persistAttachments(
-        List<DomibusConnectorMessageAttachmentType> attachments) {
-        if (attachments.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        var fileUploadCommands = toFileUploadCommands(attachments);
-
-        try {
-            return uploadAttachments.execute(fileUploadCommands)
-                                    .stream()
-                                    .map(ConnectorMessageAttachment::identifier)
-                                    .toList();
-        } finally {
-            fileUploadCommands.forEach(FileUploadCommand::cleanup);
-        }
+    /**
+     * The identifiers of the files of a submitted message, once uploaded.
+     *
+     * @param attachments       the identifiers of the attachments
+     * @param businessContent   the identifier of the business content (XML)
+     * @param businessDocument  the identifier of the business document
+     * @param detachedSignature the identifier of the detached signature, or {@code null} if the
+     *                          document has none
+     */
+    private record UploadedFiles(
+        List<String> attachments,
+        String businessContent,
+        String businessDocument,
+        String detachedSignature
+    ) {
     }
 
-    private String persistBusinessContent(DomibusConnectorMessageContentType businessContent) {
-        var fileUploadCommand = toFileUploadCommand(businessContent);
+    /**
+     * Uploads all the files of the message in one call, so that they are saved together: either all
+     * of them are registered, or none. The temp files are deleted whatever the outcome.
+     */
+    private UploadedFiles uploadFiles(DomibusConnectorMessageType request) {
+        var commands = new ArrayList<FileUploadCommand>();
 
         try {
-            return uploadAttachments.execute(List.of(fileUploadCommand))
-                                    .getFirst()
-                                    .identifier();
+            var attachmentCommands = toFileUploadCommands(request.getMessageAttachments());
+            commands.addAll(attachmentCommands);
+
+            var businessContent = request.getMessageContent();
+            var document = businessContent.getDocument();
+            commands.add(toFileUploadCommand(document));
+
+            var detachedSignature = document.getDetachedSignature();
+            if (detachedSignature != null) {
+                commands.add(toFileUploadCommand(detachedSignature));
+            }
+            commands.add(toFileUploadCommand(businessContent));
+
+            var identifiers = uploadAttachments
+                .execute(commands)
+                .stream()
+                .map(ConnectorMessageAttachment::identifier)
+                .toList();
+
+            var next = attachmentCommands.size();
+            var documentIdentifier = identifiers.get(next++);
+            var signatureIdentifier = detachedSignature != null ? identifiers.get(next++) : null;
+
+            return new UploadedFiles(
+                identifiers.subList(0, attachmentCommands.size()),
+                identifiers.get(next),
+                documentIdentifier,
+                signatureIdentifier
+            );
         } finally {
-            fileUploadCommand.cleanup();
-        }
-    }
-
-    private String persistBusinessDocument(DomibusConnectorMessageDocumentType pdfBusinessContent) {
-        var fileUploadCommand = toFileUploadCommand(pdfBusinessContent);
-
-        try {
-            return uploadAttachments.execute(List.of(fileUploadCommand))
-                                    .getFirst()
-                                    .identifier();
-        } finally {
-            fileUploadCommand.cleanup();
-        }
-    }
-
-    private String persistBusinessDocumentDetachedSignature(
-        DomibusConnectorDetachedSignatureType detachedSignature) {
-        var fileUploadCommand = toFileUploadCommand(detachedSignature);
-
-        try {
-            return uploadAttachments.execute(List.of(fileUploadCommand))
-                                    .getFirst()
-                                    .identifier();
-        } finally {
-            fileUploadCommand.cleanup();
+            commands.forEach(FileUploadCommand::cleanup);
         }
     }
 

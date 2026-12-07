@@ -12,11 +12,11 @@ package eu.ecodex.connector.application.port.spi.message;
 
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.api.message.ConnectorCleanupUnresolvedMessages;
-import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorMessagesListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import jakarta.annotation.Nonnull;
 import java.time.Instant;
 import java.util.List;

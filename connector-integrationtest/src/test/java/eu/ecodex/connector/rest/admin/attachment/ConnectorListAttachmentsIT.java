@@ -18,7 +18,7 @@ import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.WithMessageAttachments;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.message;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
 import jakarta.annotation.Nonnull;
 

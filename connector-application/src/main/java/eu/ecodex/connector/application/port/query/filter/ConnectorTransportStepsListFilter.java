@@ -8,11 +8,11 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.domain.model.filter;
+package eu.ecodex.connector.application.port.query.filter;
 
 
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
 import jakarta.annotation.Nonnull;
 import java.util.List;
 import lombok.Builder;

@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message.specification;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageAttachmentEntity;

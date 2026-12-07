@@ -21,7 +21,7 @@ import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAtta
 import eu.ecodex.connector.application.port.api.attachment.ConnectorDownloadAttachment;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorListAttachments;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorRetrieveAttachment;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.attachment.ConnectorAttachmentAdminController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;

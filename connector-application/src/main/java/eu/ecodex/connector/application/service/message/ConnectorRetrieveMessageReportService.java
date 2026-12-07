@@ -11,8 +11,8 @@
 package eu.ecodex.connector.application.service.message;
 
 import eu.ecodex.connector.application.port.api.message.ConnectorRetrieveMessageReport;
+import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageStatsRepository;
-import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
 import lombok.NonNull;
 import org.springframework.stereotype.Service;

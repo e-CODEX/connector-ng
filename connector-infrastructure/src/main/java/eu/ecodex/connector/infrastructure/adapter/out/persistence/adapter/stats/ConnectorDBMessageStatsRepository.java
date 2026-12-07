@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.stats;
 
+import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageStatsRepository;
-import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStatsItem;
 import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReport;

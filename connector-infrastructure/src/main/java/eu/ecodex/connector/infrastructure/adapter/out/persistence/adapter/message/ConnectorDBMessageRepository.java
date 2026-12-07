@@ -12,12 +12,13 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.messa
 
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
 import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
+import eu.ecodex.connector.application.port.query.filter.ConnectorMessagesListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAS4PropertiesRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageBusinessContentRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
-import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageAS4Properties;
@@ -26,7 +27,6 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusinessContent;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.PaginationMapper;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode.ConnectorDBProcessingModeActionRepository;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.pmode.ConnectorDBProcessingModePartyRepository;

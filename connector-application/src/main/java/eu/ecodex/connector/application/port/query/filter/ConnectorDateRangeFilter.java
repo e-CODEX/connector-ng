@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.domain.model.filter;
+package eu.ecodex.connector.application.port.query.filter;
 
 import java.time.Instant;
 

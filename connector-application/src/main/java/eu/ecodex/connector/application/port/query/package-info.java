@@ -8,11 +8,11 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.domain.model.paging;
-
 /**
- * Specifies the sorting direction to be applied in a paginated query.
+ * Query models shared by the inbound and outbound ports: the paging envelope and the filters with
+ * which a use case lists data.
+ *
+ * <p>They describe how data is asked for and returned, not the business state itself, so they
+ * belong to the application layer rather than the domain.
  */
-public enum SortDirection {
-    ASC, DESC
-}
+package eu.ecodex.connector.application.port.query;

@@ -11,10 +11,10 @@
 package eu.ecodex.connector.application.service.message.transport;
 
 import eu.ecodex.connector.application.port.api.transport.ConnectorListTransportSteps;
+import eu.ecodex.connector.application.port.query.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
-import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import lombok.NonNull;
 import org.springframework.stereotype.Service;
 

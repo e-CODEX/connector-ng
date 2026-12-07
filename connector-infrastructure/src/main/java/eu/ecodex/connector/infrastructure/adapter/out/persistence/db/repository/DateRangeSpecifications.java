@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorDateRangeFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;

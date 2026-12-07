@@ -16,6 +16,8 @@ import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTranspor
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import java.util.List;
+import java.util.Set;
 import lombok.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +40,22 @@ public class ConnectorSetMessagesTransportStepToPullService
     }
 
     @Override
-    public void execute(@NonNull String backendName) {
-        var identifiers = this.transportStepRepository.findReadyToDownloadTransportStepsIds(
-            backendName);
+    public void execute(
+        @NonNull String backendName,
+        @NonNull List<String> transportStepIdentifiers) {
+        var readyIdentifiers = Set.copyOf(
+            this.transportStepRepository.findReadyToDownloadTransportStepsIds(backendName)
+        );
+        var identifiers = transportStepIdentifiers
+            .stream()
+            .distinct()
+            .filter(readyIdentifiers::contains)
+            .toList();
+
+        if (identifiers.isEmpty()) {
+            return;
+        }
+
         this.transportStepRepository.updateStatus(
             identifiers,
             ConnectorMessageTransportStatus.PULLED

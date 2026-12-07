@@ -82,7 +82,15 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
     class WhenInputIsInvalid {
         @Test
         void should_fail_when_the_backend_name_is_null() {
-            assertThatThrownBy(() -> service.execute(null))
+            assertThatThrownBy(() -> service.execute(null, List.of("step-1")))
+                .isInstanceOf(NullPointerException.class);
+
+            verifyNoInteractions(transportStepRepository, messageRepository);
+        }
+
+        @Test
+        void should_fail_when_the_identifiers_are_null() {
+            assertThatThrownBy(() -> service.execute(BACKEND_NAME, null))
                 .isInstanceOf(NullPointerException.class);
 
             verifyNoInteractions(transportStepRepository, messageRepository);
@@ -97,14 +105,65 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findReadyToDownloadTransportStepsIds(BACKEND_NAME))
                 .thenReturn(List.of());
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, List.of("step-1"));
 
-            verify(transportStepRepository).updateStatus(
-                List.of(),
-                ConnectorMessageTransportStatus.PULLED
-            );
+            verify(transportStepRepository, never()).updateStatus(any(), any());
             verify(transportStepRepository, never()).findByIdentifier(any());
             verifyNoInteractions(messageRepository);
+        }
+    }
+
+    @Nested
+    @DisplayName("when only some of the ready steps were given to the backend")
+    class WhenOnlySomeStepsWereGiven {
+        @Test
+        void should_not_pull_a_step_which_became_ready_after_the_list_was_built() {
+            when(transportStepRepository.findReadyToDownloadTransportStepsIds(BACKEND_NAME))
+                .thenReturn(List.of("step-1", "step-2"));
+            when(transportStepRepository.findByIdentifier("step-1"))
+                .thenReturn(businessStep("step-1", "msg-1"));
+
+            service.execute(BACKEND_NAME, List.of("step-1"));
+
+            verify(transportStepRepository).updateStatus(
+                List.of("step-1"),
+                ConnectorMessageTransportStatus.PULLED
+            );
+            verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
+            verifyNoMoreInteractions(messageRepository);
+        }
+
+        @Test
+        void should_ignore_a_step_which_is_not_ready_for_the_backend() {
+            when(transportStepRepository.findReadyToDownloadTransportStepsIds(BACKEND_NAME))
+                .thenReturn(List.of("step-1"));
+            when(transportStepRepository.findByIdentifier("step-1"))
+                .thenReturn(businessStep("step-1", "msg-1"));
+
+            service.execute(BACKEND_NAME, List.of("step-1", "step-of-another-backend", "pulled"));
+
+            verify(transportStepRepository).updateStatus(
+                List.of("step-1"),
+                ConnectorMessageTransportStatus.PULLED
+            );
+            verify(transportStepRepository, never()).findByIdentifier("step-of-another-backend");
+            verify(transportStepRepository, never()).findByIdentifier("pulled");
+        }
+
+        @Test
+        void should_pull_a_step_given_twice_once() {
+            when(transportStepRepository.findReadyToDownloadTransportStepsIds(BACKEND_NAME))
+                .thenReturn(List.of("step-1"));
+            when(transportStepRepository.findByIdentifier("step-1"))
+                .thenReturn(businessStep("step-1", "msg-1"));
+
+            service.execute(BACKEND_NAME, List.of("step-1", "step-1"));
+
+            verify(transportStepRepository).updateStatus(
+                List.of("step-1"),
+                ConnectorMessageTransportStatus.PULLED
+            );
+            verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
         }
     }
 
@@ -121,7 +180,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findByIdentifier("step-2"))
                 .thenReturn(evidenceStep("step-2", "msg-2"));
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, stepIds);
 
             verify(transportStepRepository).findReadyToDownloadTransportStepsIds(BACKEND_NAME);
             verify(transportStepRepository).updateStatus(
@@ -140,7 +199,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findByIdentifier("step-2"))
                 .thenReturn(businessStep("step-2", "msg-2"));
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, stepIds);
 
             verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
             verify(messageRepository).updateStatus("msg-2", ConnectorBusinessMessageStatus.PULLED);
@@ -154,7 +213,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findByIdentifier("step-1"))
                 .thenReturn(evidenceStep("step-1", "msg-1"));
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, List.of("step-1"));
 
             verify(transportStepRepository).updateStatus(
                 List.of("step-1"),
@@ -174,7 +233,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findByIdentifier("step-3"))
                 .thenReturn(evidenceStep("step-3", "msg-3"));
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, List.of("step-1", "step-2", "step-3"));
 
             verify(messageRepository).updateStatus("msg-2", ConnectorBusinessMessageStatus.PULLED);
             verifyNoMoreInteractions(messageRepository);
@@ -185,7 +244,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findReadyToDownloadTransportStepsIds(BACKEND_NAME))
                 .thenReturn(List.of());
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, List.of("step-1"));
 
             verify(transportStepRepository).findReadyToDownloadTransportStepsIds(BACKEND_NAME);
             verify(transportStepRepository, never())
@@ -199,7 +258,7 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
             when(transportStepRepository.findByIdentifier("step-1"))
                 .thenReturn(businessStep("step-1", "msg-1"));
 
-            service.execute(BACKEND_NAME);
+            service.execute(BACKEND_NAME, List.of("step-1"));
 
             var orders = inOrder(transportStepRepository, messageRepository);
             orders.verify(transportStepRepository).updateStatus(

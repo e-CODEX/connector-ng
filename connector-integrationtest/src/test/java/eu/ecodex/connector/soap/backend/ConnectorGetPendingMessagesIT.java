@@ -48,7 +48,7 @@ public class ConnectorGetPendingMessagesIT extends AbstractSoapBackendServiceTes
     @Test
     @WithTransportSteps
     void should_retrieve_all_pending_messages() {
-        doNothing().when(setMessagesTransportStepToDownloadService).execute(any());
+        doNothing().when(setMessagesTransportStepToDownloadService).execute(any(), any());
         when(fileStorageProvider.findByIdentifier(any())).thenReturn(new byte[3]);
 
         var response = soapClient.requestMessages(new EmptyRequestType());

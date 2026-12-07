@@ -33,6 +33,7 @@ import eu.ecodex.connector.application.port.api.message.ConnectorRetrieveMessage
 import eu.ecodex.connector.application.port.api.message.c2ctest.ConnectorSendOutboundC2CTestMessage;
 import eu.ecodex.connector.application.port.api.message.c2ctest.ConnectorTestBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveTransportStepByMessageIdentifier;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageReportExporter;
 import eu.ecodex.connector.businessdomain.BusinessDomainIdentifierTestFixtures;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
@@ -41,7 +42,6 @@ import eu.ecodex.connector.domain.model.message.content.ConnectorMessageBusiness
 import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
 import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
 import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.domain.model.pmode.ConnectorProcessingModeParty;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;

@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.jms;
 
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;

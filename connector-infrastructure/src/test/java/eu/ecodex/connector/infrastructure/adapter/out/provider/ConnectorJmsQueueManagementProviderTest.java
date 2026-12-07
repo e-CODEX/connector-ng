@@ -20,7 +20,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;
 import eu.ecodex.connector.infrastructure.config.property.ActiveMQAddressSettingsProperties;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorQueueProperties;

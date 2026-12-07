@@ -18,9 +18,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;
 import java.time.Instant;

@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.WithUsers;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import jakarta.jms.ConnectionFactory;
 import jakarta.jms.JMSException;

@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter;
 
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
-import eu.ecodex.connector.domain.model.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.SortDirection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

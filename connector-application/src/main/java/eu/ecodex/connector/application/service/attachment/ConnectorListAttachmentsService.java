@@ -11,10 +11,10 @@
 package eu.ecodex.connector.application.service.attachment;
 
 import eu.ecodex.connector.application.port.api.attachment.ConnectorListAttachments;
+import eu.ecodex.connector.application.port.query.filter.ConnectorAttachmentsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachmentRepository;
-import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import jakarta.annotation.Nonnull;
 import lombok.NonNull;
 import org.springframework.stereotype.Service;

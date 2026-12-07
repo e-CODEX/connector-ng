@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.application.port.api.attachment;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorAttachmentsListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorAttachmentsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import jakarta.annotation.Nonnull;
 
 /**

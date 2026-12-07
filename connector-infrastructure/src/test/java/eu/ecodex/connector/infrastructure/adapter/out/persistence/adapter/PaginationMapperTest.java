@@ -12,8 +12,8 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.SortDirection;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

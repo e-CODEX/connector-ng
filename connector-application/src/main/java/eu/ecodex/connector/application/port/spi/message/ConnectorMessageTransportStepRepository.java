@@ -12,10 +12,10 @@ package eu.ecodex.connector.application.port.spi.message;
 
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
-import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import jakarta.annotation.Nonnull;
 import java.util.List;
 

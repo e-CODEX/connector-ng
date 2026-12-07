@@ -30,8 +30,8 @@ import eu.ecodex.connector.application.port.api.queue.ConnectorReplayQueueDlqMes
 import eu.ecodex.connector.application.port.api.queue.ConnectorReplayQueueDlqMessages;
 import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueueMessageContent;
 import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueuesStats;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
 import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;

@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message.specification;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorMessagesListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.DateRangeSpecifications;

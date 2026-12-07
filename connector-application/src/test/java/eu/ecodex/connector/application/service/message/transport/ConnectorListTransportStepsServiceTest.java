@@ -14,10 +14,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.port.query.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
-import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import eu.ecodex.connector.message.TransportStepTestFixtures;
 import java.util.List;
 import org.junit.jupiter.api.Test;

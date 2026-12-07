@@ -24,7 +24,7 @@ import eu.ecodex.connector.application.port.api.message.ConnectorRetrieveMessage
 import eu.ecodex.connector.application.port.api.transport.ConnectorListTransportSteps;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveTransportStepByTransportId;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRetryTransportStep;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.AbstractWebMvcTest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.transport.ConnectorMessageTransportStepAdminController;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;

@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.application.port.api.transport;
 
-import eu.ecodex.connector.domain.model.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.filter.ConnectorTransportStepsListFilter;
+import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
-import eu.ecodex.connector.domain.model.paging.ConnectorPageResult;
 import jakarta.annotation.Nonnull;
 
 /**

@@ -14,8 +14,8 @@ import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundExc
 import eu.ecodex.connector.application.port.api.queue.ConnectorListQueueMessages;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
 import org.springframework.stereotype.Service;
 
 /**

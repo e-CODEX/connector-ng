@@ -56,15 +56,15 @@ class ConnectorPageRequestTest {
         assertThat(request.page()).isEqualTo(2);
         assertThat(request.size()).isEqualTo(20);
         assertThat(request.sortBy()).isNull();
-        assertThat(request.sortDirection()).isEqualTo(SortDirection.DESC);
+        assertThat(request.sortDirection()).isEqualTo(ConnectorSortDirection.DESC);
     }
 
     @Test
     void should_keep_the_requested_sort() {
-        var request = ConnectorPageRequest.of(0, 10, "createdAt", SortDirection.ASC);
+        var request = ConnectorPageRequest.of(0, 10, "createdAt", ConnectorSortDirection.ASC);
 
         assertThat(request.sortBy()).isEqualTo("createdAt");
-        assertThat(request.sortDirection()).isEqualTo(SortDirection.ASC);
+        assertThat(request.sortDirection()).isEqualTo(ConnectorSortDirection.ASC);
     }
 
     @Test

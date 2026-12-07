@@ -12,8 +12,8 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.auth;
 
 
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
+import eu.ecodex.connector.application.port.query.auth.ConnectorRefreshToken;
 import eu.ecodex.connector.application.port.spi.auth.refreshtoken.ConnectorRefreshTokenRepository;
-import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.user.ConnectorUserMapper;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorRefreshTokenEntity;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.user.ConnectorUserEntity;

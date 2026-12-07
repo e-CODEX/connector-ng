@@ -21,7 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageType;
 import eu.ecodex.connector.infrastructure.config.property.ActiveMQAddressSettingsProperties;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorQueueProperties;
 import jakarta.jms.Connection;
@@ -163,7 +163,7 @@ class ConnectorJmsQueueManagementProviderTest {
 
     @Nested
     @DisplayName("monitored queues")
-    class MonitoredQueues {
+    class ConnectorMonitoredQueues {
         @Test
         void should_monitor_every_queue_from_the_configuration() throws Exception {
             var provider = new ConnectorJmsQueueManagementProvider(

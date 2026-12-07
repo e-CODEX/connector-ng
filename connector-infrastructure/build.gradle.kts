@@ -104,6 +104,7 @@ dependencies {
     runtimeOnly(libs.jjwt.jackson)
     // test
     testImplementation(testFixtures(project(":connector-domain")))
+    testImplementation(testFixtures(project(":connector-application")))
     testFixturesImplementation(project(":connector-domain"))
     testFixturesImplementation(testFixtures(project(":connector-domain")))
     testImplementation("org.springframework.boot:spring-boot-starter-test")

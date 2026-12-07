@@ -12,10 +12,10 @@ package eu.ecodex.connector.application.service.message.inbound.pipeline.step;
 
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.application.port.api.routing.ConnectorMessageRouter;
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingRule;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomainIdentifier;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingRule;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;

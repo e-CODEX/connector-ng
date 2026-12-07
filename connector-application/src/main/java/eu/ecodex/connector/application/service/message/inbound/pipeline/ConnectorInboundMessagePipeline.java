@@ -14,10 +14,10 @@ import eu.ecodex.connector.application.exception.container.ConnectorContainerPro
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
+import eu.ecodex.connector.application.util.ConnectorBusinessDomainUtil;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
-import eu.ecodex.connector.domain.util.ConnectorBusinessDomainUtil;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 

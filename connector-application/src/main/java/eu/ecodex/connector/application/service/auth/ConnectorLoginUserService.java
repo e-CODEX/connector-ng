@@ -11,8 +11,8 @@
 package eu.ecodex.connector.application.service.auth;
 
 import eu.ecodex.connector.application.port.api.auth.ConnectorLoginUser;
+import eu.ecodex.connector.application.port.query.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.application.port.spi.auth.login.ConnectorUserAuthenticationProvider;
-import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

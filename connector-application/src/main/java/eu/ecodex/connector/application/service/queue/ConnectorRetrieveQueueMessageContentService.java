@@ -13,8 +13,8 @@ package eu.ecodex.connector.application.service.queue;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
 import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

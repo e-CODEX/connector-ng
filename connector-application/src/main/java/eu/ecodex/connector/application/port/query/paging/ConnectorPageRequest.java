@@ -25,7 +25,12 @@ import lombok.Builder;
  * @param sortDirection the sort direction (ascending or descending)
  */
 @Builder
-public record ConnectorPageRequest(int page, int size, String sortBy, SortDirection sortDirection) {
+public record ConnectorPageRequest(
+    int page,
+    int size,
+    String sortBy,
+    ConnectorSortDirection sortDirection
+) {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MIN_PAGE_SIZE = 1;
 
@@ -39,25 +44,26 @@ public record ConnectorPageRequest(int page, int size, String sortBy, SortDirect
 
         if (size < 1 || size > 100) {
             throw new IllegalArgumentException(
-                    "size must be between %d and %d".formatted(MIN_PAGE_SIZE, MAX_PAGE_SIZE)
+                "size must be between %d and %d".formatted(MIN_PAGE_SIZE, MAX_PAGE_SIZE)
             );
         }
 
-        if (sortDirection != null && !(sortDirection == SortDirection.ASC)
-                && !(sortDirection == SortDirection.DESC)) {
+        if (sortDirection != null
+            && sortDirection != ConnectorSortDirection.ASC
+            && sortDirection != ConnectorSortDirection.DESC) {
             throw new IllegalArgumentException("Sort direction must be ASC or DESC");
         }
     }
 
     public static ConnectorPageRequest of(int page, int size) {
-        return new ConnectorPageRequest(page, size, null, SortDirection.DESC);
+        return new ConnectorPageRequest(page, size, null, ConnectorSortDirection.DESC);
     }
 
     public static ConnectorPageRequest of(
-            int page,
-            int size,
-            String sortBy,
-            SortDirection sortDirection) {
+        int page,
+        int size,
+        String sortBy,
+        ConnectorSortDirection sortDirection) {
         return new ConnectorPageRequest(page, size, sortBy, sortDirection);
     }
 }

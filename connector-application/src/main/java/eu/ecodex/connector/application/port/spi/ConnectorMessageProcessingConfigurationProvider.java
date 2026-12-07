@@ -11,8 +11,8 @@
 package eu.ecodex.connector.application.port.spi;
 
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageIdGenerator;
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 
 /**
  * Provider (port) giving access to the {@link ConnectorMessageProcessingConfiguration} used for
@@ -31,7 +31,7 @@ public interface ConnectorMessageProcessingConfigurationProvider {
      * <p>The configuration encapsulates the properties that affect the behavior of the message
      * processing logic. It may include settings for evidence handling, message ID generation (see
      * {@link ConnectorMessageIdGenerator}) and message verification modes (see
-     * {@link ProcessingModeVerificationMode}), among others.
+     * {@link ConnectorMessageProcessingVerificationMode}), among others.
      *
      * @return the current {@link ConnectorMessageProcessingConfiguration}; never {@code null}
      */

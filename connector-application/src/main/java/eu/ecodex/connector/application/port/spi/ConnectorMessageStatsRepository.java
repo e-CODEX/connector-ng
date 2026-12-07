@@ -11,8 +11,8 @@
 package eu.ecodex.connector.application.port.spi;
 
 import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
-import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReport;
+import eu.ecodex.connector.application.port.query.stats.ConnectorMessageStats;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReport;
 import jakarta.annotation.Nonnull;
 import java.util.List;
 

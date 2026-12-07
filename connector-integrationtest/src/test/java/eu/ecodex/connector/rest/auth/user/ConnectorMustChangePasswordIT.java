@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.WithUsers;
-import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
+import eu.ecodex.connector.application.port.query.auth.ConnectorUserAuthenticationResult;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.login.ConnectorLoginRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

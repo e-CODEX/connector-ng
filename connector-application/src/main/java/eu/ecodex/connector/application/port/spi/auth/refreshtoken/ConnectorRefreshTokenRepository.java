@@ -12,7 +12,7 @@ package eu.ecodex.connector.application.port.spi.auth.refreshtoken;
 
 import eu.ecodex.connector.application.exception.user.ConnectorUserNotFoundException;
 import eu.ecodex.connector.application.port.api.auth.refreshtoken.ConnectorRefreshUserRefreshToken;
-import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
+import eu.ecodex.connector.application.port.query.auth.ConnectorRefreshToken;
 import jakarta.annotation.Nonnull;
 import java.time.Instant;
 import java.util.List;

@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.queue;
 
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import java.util.List;
 
 /**

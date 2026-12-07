@@ -17,11 +17,11 @@ import eu.ecodex.connector.application.port.api.message.ConnectorMessageIdGenera
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorProcessingModeVerifier;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;

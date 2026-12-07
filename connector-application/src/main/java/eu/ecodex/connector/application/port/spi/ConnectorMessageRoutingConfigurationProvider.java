@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi;
 
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingConfiguration;
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingConfiguration;
 
 /**
  * Provider (port) giving access to the connector message routing configuration.

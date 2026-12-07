@@ -17,7 +17,7 @@ import eu.ecodex.connector.application.port.query.filter.ConnectorAttachmentsLis
 import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.application.port.query.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;
@@ -62,7 +62,12 @@ public class ConnectorAttachmentAdminController implements ConnectorAttachmentAd
         List<ConnectorAttachmentStorage> storages,
         Instant from,
         Instant to) {
-        var pageRequest = ConnectorPageRequest.of(page, size, "createdAt", SortDirection.DESC);
+        var pageRequest = ConnectorPageRequest.of(
+            page,
+            size,
+            "createdAt",
+            ConnectorSortDirection.DESC
+        );
 
         var filter = ConnectorAttachmentsListFilter.of(
             pageRequest,

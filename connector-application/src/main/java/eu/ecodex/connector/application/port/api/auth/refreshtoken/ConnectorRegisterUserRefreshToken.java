@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.auth.refreshtoken;
 
-import eu.ecodex.connector.domain.model.auth.ConnectorRefreshToken;
+import eu.ecodex.connector.application.port.query.auth.ConnectorRefreshToken;
 import eu.ecodex.connector.domain.model.user.ConnectorUser;
 import jakarta.annotation.Nonnull;
 

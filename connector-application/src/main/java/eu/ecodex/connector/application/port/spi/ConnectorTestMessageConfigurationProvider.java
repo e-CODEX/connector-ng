@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.spi;
 
-import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageConfiguration;
+import eu.ecodex.connector.application.port.config.c2ctest.ConnectorTestMessageConfiguration;
 
 /**
  * Provider (port) giving access to the configuration used for connector to connector test

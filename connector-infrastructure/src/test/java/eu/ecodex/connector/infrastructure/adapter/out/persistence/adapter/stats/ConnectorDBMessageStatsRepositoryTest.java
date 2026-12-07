@@ -14,9 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReport;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageStatsRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReport;
 import eu.ecodex.connector.fixture.WithMessageAs4Properties;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter.AbstractRepositoryTest;
 import java.time.Instant;

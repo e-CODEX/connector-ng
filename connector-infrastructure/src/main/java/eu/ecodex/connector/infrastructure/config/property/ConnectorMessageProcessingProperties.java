@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.config.property;
 
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -40,11 +40,11 @@ public record ConnectorMessageProcessingProperties(
 
     @NotNull
     @DefaultValue("STRICT")
-    ProcessingModeVerificationMode outboundVerificationMode,
+    ConnectorMessageProcessingVerificationMode outboundVerificationMode,
 
     @NotNull
     @DefaultValue("RELAXED")
-    ProcessingModeVerificationMode inboundVerificationMode,
+    ConnectorMessageProcessingVerificationMode inboundVerificationMode,
 
     @DefaultValue("true")
     boolean sendGeneratedEvidencesToBackend,

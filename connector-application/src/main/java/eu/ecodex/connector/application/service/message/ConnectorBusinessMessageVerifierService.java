@@ -14,10 +14,10 @@ import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeAc
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeServiceNotFoundException;
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
 import eu.ecodex.connector.application.port.api.message.ConnectorBusinessMessageVerifier;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeActionRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModePartyRepository;
 import eu.ecodex.connector.application.port.spi.pmode.ConnectorProcessingModeServiceRepository;
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +52,7 @@ public class ConnectorBusinessMessageVerifierService implements ConnectorBusines
     @Override
     public void verify(
         @NonNull ConnectorMessage message,
-        @NonNull ProcessingModeVerificationMode verificationMode) {
+        @NonNull ConnectorMessageProcessingVerificationMode verificationMode) {
         log.debug(
             "Verifying message [{}] with verification mode [{}]",
             message.identifier(), verificationMode

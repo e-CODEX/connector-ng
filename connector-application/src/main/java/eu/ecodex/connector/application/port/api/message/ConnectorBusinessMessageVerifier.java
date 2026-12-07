@@ -11,13 +11,13 @@
 package eu.ecodex.connector.application.port.api.message;
 
 import eu.ecodex.connector.application.exception.pmode.ConnectorProcessingModeVerificationException;
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorMessage;
 import lombok.NonNull;
 
 /**
  * Defines a contract for verifying {@link ConnectorMessage} instances according to a specific
- * {@link ProcessingModeVerificationMode}.
+ * {@link ConnectorMessageProcessingVerificationMode}.
  *
  * <p>Implementations are responsible for validating that a message complies with the required
  * processing mode rules, business constraints, and structural requirements before further
@@ -46,5 +46,5 @@ public interface ConnectorBusinessMessageVerifier {
      */
     void verify(
         @NonNull ConnectorMessage message,
-        @NonNull ProcessingModeVerificationMode verificationMode);
+        @NonNull ConnectorMessageProcessingVerificationMode verificationMode);
 }

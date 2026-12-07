@@ -18,10 +18,10 @@ import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageType;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

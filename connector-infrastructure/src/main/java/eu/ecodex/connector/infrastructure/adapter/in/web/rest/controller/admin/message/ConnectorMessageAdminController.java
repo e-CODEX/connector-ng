@@ -22,11 +22,11 @@ import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilte
 import eu.ecodex.connector.application.port.query.filter.ConnectorMessagesListFilter;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.application.port.query.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
+import eu.ecodex.connector.application.port.query.stats.ConnectorMessageStats;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReportExportFormat;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummary;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.stats.ConnectorMessageStats;
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
 import eu.ecodex.connector.domain.model.pmode.ConnectorPartyRoleType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorOutboundMessageDto;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.message.ConnectorMessageDetailDto;
@@ -109,7 +109,12 @@ public class ConnectorMessageAdminController implements ConnectorMessageAdminApi
         String action,
         Instant from,
         Instant to) {
-        var pageRequest = ConnectorPageRequest.of(page, size, "createdAt", SortDirection.DESC);
+        var pageRequest = ConnectorPageRequest.of(
+            page,
+            size,
+            "createdAt",
+            ConnectorSortDirection.DESC
+        );
         var filter = ConnectorMessagesListFilter.of(
             pageRequest,
             identifier,

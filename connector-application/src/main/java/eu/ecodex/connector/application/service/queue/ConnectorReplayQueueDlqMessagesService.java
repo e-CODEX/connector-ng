@@ -13,8 +13,8 @@ package eu.ecodex.connector.application.service.queue;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueDlqNotSupportedException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
 import eu.ecodex.connector.application.port.api.queue.ConnectorReplayQueueDlqMessages;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
 import java.util.List;
 import org.springframework.stereotype.Service;
 

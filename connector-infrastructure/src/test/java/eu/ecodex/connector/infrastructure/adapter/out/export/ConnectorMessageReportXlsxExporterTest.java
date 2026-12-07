@@ -13,11 +13,11 @@ package eu.ecodex.connector.infrastructure.adapter.out.export;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MessageReportSummaryItem;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MonthReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.YearReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReportExportFormat;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummaryItem;
+import eu.ecodex.connector.application.port.query.stats.report.summary.MonthReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.YearReportSummary;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -41,15 +41,15 @@ class ConnectorMessageReportXlsxExporterTest {
     private final ConnectorMessageReportXlsxExporter exporter =
         new ConnectorMessageReportXlsxExporter();
 
-    private static MessageReportSummaryItem item(
+    private static ConnectorMessageReportSummaryItem item(
         String party, String service, long inbound, long outbound) {
-        return new MessageReportSummaryItem(
+        return new ConnectorMessageReportSummaryItem(
             party, service, inbound, outbound, inbound + outbound
         );
     }
 
     private static MonthReportSummary month(
-        int month, String label, MessageReportSummaryItem... items) {
+        int month, String label, ConnectorMessageReportSummaryItem... items) {
         var inbound = 0L;
         var outbound = 0L;
         for (var item : items) {

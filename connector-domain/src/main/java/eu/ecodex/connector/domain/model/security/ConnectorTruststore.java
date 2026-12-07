@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.domain.model.security;
 
+import java.io.Serializable;
 import lombok.Builder;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -35,7 +36,7 @@ public record ConnectorTruststore(
     byte[] content,
     String password,
     KeystoreType type
-) {
+) implements Serializable {
     public boolean isValid() {
         return type != null && StringUtils.isNotEmpty(password) && ArrayUtils.isNotEmpty(content);
     }

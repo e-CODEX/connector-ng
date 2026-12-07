@@ -12,6 +12,7 @@ package eu.ecodex.connector.domain.model.user;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,10 +23,9 @@ import lombok.Builder;
  * Represents a data structure for a user in the Connector system.
  *
  * <p>This class provides information about the user, such as an identifier, username,
- * password, email, and roles, and includes metadata such as enabled status, creation
- * time, and last updated time.
- * It also encapsulates behavior for content comparison
- * and builder for creating immutable instances of the class.
+ * password, email, and roles, and includes metadata such as enabled status, creation time, and last
+ * updated time. It also encapsulates behavior for content comparison and builder for creating
+ * immutable instances of the class.
  *
  */
 @Builder(toBuilder = true)
@@ -40,8 +40,7 @@ public record ConnectorUser(
     Set<ConnectorRole> roles,
     Instant createdAt,
     Instant updatedAt
-) {
-
+) implements Serializable {
     public static final String DEFAULT_ADMIN_USER_NAME = "admin";
     public static final String DEFAULT_ADMIN_PASSWORD = "123456";
 
@@ -52,12 +51,12 @@ public record ConnectorUser(
      */
     public static ConnectorUser defaultAdminUser() {
         return ConnectorUser.builder()
-            .username(DEFAULT_ADMIN_USER_NAME)
-            .password(DEFAULT_ADMIN_PASSWORD)
-            .enabled(Boolean.TRUE)
-            .mustChangePassword(Boolean.TRUE)
-            .roles(Set.of(ConnectorRole.defaultAdminRole()))
-            .build();
+                            .username(DEFAULT_ADMIN_USER_NAME)
+                            .password(DEFAULT_ADMIN_PASSWORD)
+                            .enabled(Boolean.TRUE)
+                            .mustChangePassword(Boolean.TRUE)
+                            .roles(Set.of(ConnectorRole.defaultAdminRole()))
+                            .build();
     }
 
     /**
@@ -111,9 +110,9 @@ public record ConnectorUser(
      */
     public ConnectorUser changePassword(String newPasswordHash) {
         return this.toBuilder()
-            .password(newPasswordHash)
-            .mustChangePassword(false)
-            .build();
+                   .password(newPasswordHash)
+                   .mustChangePassword(false)
+                   .build();
     }
 
     /**
@@ -123,8 +122,8 @@ public record ConnectorUser(
      */
     public ConnectorUser forcePasswordChangeOnNextLogin() {
         return this.toBuilder()
-            .mustChangePassword(true)
-            .build();
+                   .mustChangePassword(true)
+                   .build();
     }
 
     /**
@@ -138,7 +137,7 @@ public record ConnectorUser(
         }
 
         return this.roles.stream()
-            .map(ConnectorRole::name)
-            .collect(Collectors.toUnmodifiableSet());
+                         .map(ConnectorRole::name)
+                         .collect(Collectors.toUnmodifiableSet());
     }
 }

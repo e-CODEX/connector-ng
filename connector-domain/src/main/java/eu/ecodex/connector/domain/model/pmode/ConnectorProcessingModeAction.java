@@ -24,9 +24,7 @@ import lombok.Builder;
  * @param name The name of the action.
  */
 @Builder(toBuilder = true)
-public record ConnectorProcessingModeAction(
-        @NotBlank String name
-) implements Serializable {
+public record ConnectorProcessingModeAction(@NotBlank String name) implements Serializable {
     @Override
     @Nonnull
     public String toString() {

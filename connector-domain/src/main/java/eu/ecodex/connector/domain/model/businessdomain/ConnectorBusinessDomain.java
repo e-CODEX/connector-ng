@@ -12,9 +12,9 @@ package eu.ecodex.connector.domain.model.businessdomain;
 
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import jakarta.validation.constraints.NotBlank;
+import java.io.Serializable;
 import java.time.Instant;
 import lombok.Builder;
-import lombok.NonNull;
 
 /**
  * Represents a business domain in the connector system.
@@ -39,24 +39,24 @@ import lombok.NonNull;
  */
 @Builder(toBuilder = true)
 public record ConnectorBusinessDomain(
-        String uuid,
-        @NotBlank ConnectorBusinessDomainIdentifier identifier,
-        @NotBlank String description, boolean enabled,
-        ConnectorConfigurationSource source,
-        Instant createdAt,
-        Instant updatedAt
-) {
+    String uuid,
+    @NotBlank ConnectorBusinessDomainIdentifier identifier,
+    @NotBlank String description, boolean enabled,
+    ConnectorConfigurationSource source,
+    Instant createdAt,
+    Instant updatedAt
+) implements Serializable {
     public static final ConnectorBusinessDomainIdentifier DEFAULT_BUSINESS_DOMAIN_ID =
-            ConnectorBusinessDomainIdentifier
-                    .builder()
-                    .messageLaneIdentifier("default_business_domain")
-                    .build();
+        ConnectorBusinessDomainIdentifier
+            .builder()
+            .messageLaneIdentifier("default_business_domain")
+            .build();
 
     public static final ConnectorBusinessDomain DEFAULT_BUSINESS_DOMAIN =
-            ConnectorBusinessDomain.builder()
-                                   .identifier(DEFAULT_BUSINESS_DOMAIN_ID)
-                                   .description("Default Business Domain")
-                                   .source(ConnectorConfigurationSource.APPLICATION)
-                                   .enabled(true)
-                                   .build();
+        ConnectorBusinessDomain.builder()
+                               .identifier(DEFAULT_BUSINESS_DOMAIN_ID)
+                               .description("Default Business Domain")
+                               .source(ConnectorConfigurationSource.APPLICATION)
+                               .enabled(true)
+                               .build();
 }

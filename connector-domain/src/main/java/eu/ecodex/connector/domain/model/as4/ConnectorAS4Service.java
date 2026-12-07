@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.domain.model.as4;
 
+import java.io.Serializable;
 import lombok.Builder;
 
 /**
@@ -24,7 +25,7 @@ import lombok.Builder;
  */
 @Builder
 public record ConnectorAS4Service(
-        String name,
-        String type
-) {
+    String name,
+    String type
+) implements Serializable {
 }

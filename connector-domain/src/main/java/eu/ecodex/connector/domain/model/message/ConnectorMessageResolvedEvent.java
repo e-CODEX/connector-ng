@@ -24,5 +24,5 @@ import java.io.Serializable;
  * @param messageIdentifier the unique identifier of the resolved message (must not be null)
  */
 public record ConnectorMessageResolvedEvent(String messageIdentifier)
-    implements Serializable, ConnectorPublishable {
+    implements ConnectorPublishable {
 }

@@ -10,8 +10,10 @@
 
 package eu.ecodex.connector.domain.model;
 
+import java.io.Serializable;
+
 /**
  * Marker interface for messages that can be published to the message broker.
  */
-public interface ConnectorPublishable {
+public interface ConnectorPublishable extends Serializable {
 }

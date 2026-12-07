@@ -24,7 +24,5 @@ import lombok.Builder;
  * @param name The name of the AS4 action, defining its purpose or type.
  */
 @Builder
-public record ConnectorAS4Action(
-        String name
-) {
+public record ConnectorAS4Action(String name) {
 }

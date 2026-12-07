@@ -11,6 +11,7 @@
 package eu.ecodex.connector.domain.model.businessdomain;
 
 import jakarta.annotation.Nonnull;
+import java.io.Serializable;
 import lombok.Builder;
 
 
@@ -18,19 +19,19 @@ import lombok.Builder;
  * Represents an uuid used to uniquely define a business domain within the connector system.
  *
  * <p>This uuid is used across the connector system to associate configurations, properties,
- * and features
- * with a particular business domain. It is integral to the separation of data and behaviour for
- * different domains.
+ * and features with a particular business domain. It is integral to the separation of data and
+ * behaviour for different domains.
  *
- * @param messageLaneIdentifier A unique string uuid representing the business domain's
- *                              message routing lane.
+ * @param messageLaneIdentifier A unique string uuid representing the business domain's message
+ *                              routing lane.
  */
 @Builder
 public record ConnectorBusinessDomainIdentifier(
-        @Nonnull String messageLaneIdentifier
-) {
+    @Nonnull String messageLaneIdentifier
+) implements Serializable {
     @Override
-    @Nonnull public String toString() {
+    @Nonnull
+    public String toString() {
         return String.format("{messageLaneIdentifier=%s}", messageLaneIdentifier);
     }
 }

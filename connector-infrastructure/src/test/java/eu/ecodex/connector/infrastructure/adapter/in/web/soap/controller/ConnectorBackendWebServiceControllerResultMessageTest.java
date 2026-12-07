@@ -13,6 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.soap.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.application.exception.businessdomain.ConnectorBusinessDomainNotFoundException;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorBadRequestException;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorInternalServerException;
 import java.io.IOException;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +31,14 @@ class ConnectorBackendWebServiceControllerResultMessageTest {
 
         assertThat(ConnectorBackendWebServiceController.resultMessageOf(exception))
             .isEqualTo("Business domain [unknown] not found");
+    }
+
+    @Test
+    void should_keep_the_message_of_a_bad_request() {
+        var exception = new ConnectorBadRequestException("The message has no message content");
+
+        assertThat(ConnectorBackendWebServiceController.resultMessageOf(exception))
+            .isEqualTo("The message has no message content");
     }
 
     @Test

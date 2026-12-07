@@ -205,6 +205,7 @@ public class ConnectorPropertyLinkPartnerProvider implements ConnectorLinkPartne
             .encryptionAlias(properties.getProperties().getEncryptionAlias())
             .pushAddress(properties.getProperties().getPushAddress())
             .certificateDn(properties.getProperties().getCertificateDn())
+            .submissionMethod(properties.getSubmissionMethod())
             .build();
     }
 

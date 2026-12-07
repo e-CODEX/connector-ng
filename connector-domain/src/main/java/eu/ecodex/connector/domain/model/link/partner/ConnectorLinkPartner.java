@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.domain.model.link.partner;
 
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkType;
@@ -44,6 +45,8 @@ import lombok.Builder;
  * @param certificateDn   distinguished name (DN) of the partner certificate used for authentication
  *                        or secure communication
  * @param pushAddress     The backend system address used by the connector to submit messages.
+ * @param submissionMethod How the connector submits messages to the backend, when the sender mode
+ *                        is push. {@code null} means SOAP.
  */
 @Builder(toBuilder = true)
 public record ConnectorLinkPartner(
@@ -55,7 +58,8 @@ public record ConnectorLinkPartner(
         ConnectorConfigurationSource source,
         String encryptionAlias,
         String certificateDn,
-        URI pushAddress
+        URI pushAddress,
+        ConnectorBackendSubmissionMethod submissionMethod
 ) {
     @Override
     @Nonnull

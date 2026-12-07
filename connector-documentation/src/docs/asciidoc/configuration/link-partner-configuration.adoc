@@ -132,6 +132,17 @@ Must be unique across all backend links. It is also stored in the database as th
 | No
 | `push`
 
+| `connector.link.backend[0].link-partners[0].submission-method`
+| How the connector delivers messages to this partner when `sender-mode=push`. It is ignored with `pull`.
+
+* `soap`: the connector calls the SOAP delivery web service of the backend, at `push-address`.
+
+`REST` and `JMS` are reserved values: no delivery is implemented for them yet. A message of a partner
+set to one of them cannot be delivered: it is not handed over to the backend, its transport step fails
+and it can be retried once the configuration is corrected.
+| Yes
+| `soap`. By default, set to *soap*
+
 | `connector.link.backend[0].link-partners[0].properties.encryption-alias`
 | Certificate alias (within the link-level truststore) used to encrypt messages specifically for this partner.
 | Yes
@@ -186,6 +197,8 @@ connector.link.backend[0].link-partners[0].description=backend alice
 connector.link.backend[0].link-partners[0].enabled=true
 # this link partner operates in push mode (connector pushes new messages to the backend)
 connector.link.backend[0].link-partners[0].sender-mode=push
+# how the connector delivers the messages to this backend (SOAP is the default and the only method available)
+connector.link.backend[0].link-partners[0].submission-method=soap
 # this must match the certificate alias within the truststore
 connector.link.backend[0].link-partners[0].properties.encryption-alias=alice
 # this must match the certificate DN (lower- or UPPERcase is ignored)

@@ -790,6 +790,11 @@ It must match the names used in the message routing configuration.
 | Renamed. Values: `push` (the connector pushes messages to the backend at `push-address`)
 or `pull` (the backend fetches messages from the connector).
 
+| _(none)_
+| `connector.link.backend[0].link-partners[0].submission-method`
+| New. How the connector delivers messages to a `push` backend. `soap` is the default, and the only method
+available: the 6.x behaviour, so nothing has to be configured when migrating.
+
 | `connector.link.backend[0].link-partners[0].properties.push-address`
 | `connector.link.backend[0].link-partners[0].properties.push-address`
 | No change in name. Required when `sender-mode=push`. Must be an absolute `http(s)` URL.

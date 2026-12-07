@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration;
 
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
 import eu.ecodex.connector.infrastructure.config.property.common.KeystoreProperties;
@@ -175,6 +176,7 @@ public class ConnectorLinkPropertiesDto {
         private String description;
         private boolean enabled;
         private ConnectorLinkMode senderMode;
+        private ConnectorBackendSubmissionMethod submissionMethod;
         private LinkPartnerDetailDto properties;
 
         public static LinkPartnerDto from(LinkPartnerProperties p) {
@@ -183,6 +185,7 @@ public class ConnectorLinkPropertiesDto {
                                  .description(p.getDescription())
                                  .enabled(p.isEnabled())
                                  .senderMode(p.getSenderMode())
+                                 .submissionMethod(p.getSubmissionMethod())
                                  .properties(LinkPartnerDetailDto.from(p.getProperties()))
                                  .build();
         }

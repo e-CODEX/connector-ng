@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.port.spi.message;
 
 import jakarta.annotation.Nullable;
+import lombok.Builder;
 
 /**
  * Answer of a backend to the submission of a message.
@@ -20,6 +21,7 @@ import jakarta.annotation.Nullable;
  * @param resultMessage     the explanation of the backend, typically set when it rejected the
  *                          message
  */
+@Builder
 public record ConnectorBackendSubmissionOutcome(
     boolean accepted,
     @Nullable String backendIdentifier,

@@ -10,9 +10,9 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
+import eu.ecodex.connector.application.port.config.c2ctest.ConnectorTestMessageConfiguration;
+import eu.ecodex.connector.application.port.config.c2ctest.ConnectorTestMessageService;
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
-import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageConfiguration;
-import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageService;
 import eu.ecodex.connector.infrastructure.config.property.c2ctest.Connector2ConnectorTestMessageProperties;
 import org.springframework.stereotype.Component;
 

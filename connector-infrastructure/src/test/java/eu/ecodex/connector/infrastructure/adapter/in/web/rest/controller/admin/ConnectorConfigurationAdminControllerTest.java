@@ -12,7 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.message.content.ConnectorBusinessDocumentAESType;
 import eu.ecodex.connector.domain.model.security.KeystoreType;
@@ -392,7 +392,7 @@ public class ConnectorConfigurationAdminControllerTest extends AbstractWebMvcTes
         ConnectorMessageProcessingProperties messageProcessingProperties() {
             return new ConnectorMessageProcessingProperties(
                 true, "id.suffix", "ebms.suffix", "transport.suffix",
-                ProcessingModeVerificationMode.STRICT, ProcessingModeVerificationMode.RELAXED,
+                ConnectorMessageProcessingVerificationMode.STRICT, ConnectorMessageProcessingVerificationMode.RELAXED,
                 false, true
             );
         }

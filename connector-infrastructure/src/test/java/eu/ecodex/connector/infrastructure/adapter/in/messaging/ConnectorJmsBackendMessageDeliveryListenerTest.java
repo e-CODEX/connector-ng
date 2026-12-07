@@ -26,6 +26,8 @@ import static org.mockito.Mockito.when;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorRegisterMessageTransportStep;
+import eu.ecodex.connector.application.port.config.c2ctest.ConnectorTestMessageConfiguration;
+import eu.ecodex.connector.application.port.config.c2ctest.ConnectorTestMessageService;
 import eu.ecodex.connector.application.port.spi.ConnectorTestMessageConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorBackendMessageSubmitter;
@@ -35,8 +37,6 @@ import eu.ecodex.connector.application.port.spi.message.ConnectorMessageReposito
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageTransportStepRepository;
 import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
-import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageConfiguration;
-import eu.ecodex.connector.domain.model.c2ctest.ConnectorTestMessageService;
 import eu.ecodex.connector.domain.model.link.ConnectorLinkMode;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;

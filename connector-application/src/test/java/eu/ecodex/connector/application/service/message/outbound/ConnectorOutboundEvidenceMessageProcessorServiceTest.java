@@ -24,13 +24,13 @@ import eu.ecodex.connector.application.port.api.evidence.ConnectorMessageEvidenc
 import eu.ecodex.connector.application.port.api.link.ConnectorLinkSubmitter;
 import eu.ecodex.connector.application.port.api.message.ConnectorEvidenceMessageCreator;
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageEvidenceVerifier;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import eu.ecodex.connector.message.EvidenceMessageTestFixtures;

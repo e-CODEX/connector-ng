@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.configuration;
 
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import lombok.Builder;
 
 /**
@@ -37,8 +37,8 @@ public record ConnectorMessageProcessingPropertiesDto(
     String identifierSuffix,
     String ebmsIdSuffix,
     String transportIdSuffix,
-    ProcessingModeVerificationMode outboundMessageVerificationMode,
-    ProcessingModeVerificationMode inboundMessageVerificationMode,
+    ConnectorMessageProcessingVerificationMode outboundMessageVerificationMode,
+    ConnectorMessageProcessingVerificationMode inboundMessageVerificationMode,
     boolean sendGeneratedEvidencesToBackend,
     boolean autoTriggerDeliveryEvidences
 ) {

@@ -13,7 +13,7 @@ package eu.ecodex.connector.application.port.api.queue;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
 
 /**
  * Use case for listing the messages held in a monitored queue, or in its dead letter queue (DLQ).

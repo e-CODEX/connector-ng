@@ -13,12 +13,12 @@ package eu.ecodex.connector.infrastructure.adapter.out.export;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MessageReportSummaryItem;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MonthKey;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MonthReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.YearReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReportExportFormat;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummaryItem;
+import eu.ecodex.connector.application.port.query.stats.report.summary.MonthKey;
+import eu.ecodex.connector.application.port.query.stats.report.summary.MonthReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.YearReportSummary;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -37,12 +37,12 @@ class ConnectorMessageReportJsonExporterTest {
     private static ConnectorMessageReportSummary summary() {
         var january = new MonthReportSummary(
             1, "January", 3, 4, 7, List.of(
-            new MessageReportSummaryItem("party-1", "service-1", 3, 4, 7)
+            new ConnectorMessageReportSummaryItem("party-1", "service-1", 3, 4, 7)
         )
         );
         var february = new MonthReportSummary(
             2, "February", 10, 0, 10, List.of(
-            new MessageReportSummaryItem("party-2", "service-2", 10, 0, 10)
+            new ConnectorMessageReportSummaryItem("party-2", "service-2", 10, 0, 10)
         )
         );
 
@@ -138,7 +138,7 @@ class ConnectorMessageReportJsonExporterTest {
     void should_keep_large_counts_exact() {
         var month = new MonthReportSummary(
             1, "January", 1_234_567_890L, 1, 1_234_567_891L, List.of(
-            new MessageReportSummaryItem("p", "s", 1_234_567_890L, 1, 1_234_567_891L)
+            new ConnectorMessageReportSummaryItem("p", "s", 1_234_567_890L, 1, 1_234_567_891L)
         )
         );
         var summary = new ConnectorMessageReportSummary(
@@ -169,7 +169,7 @@ class ConnectorMessageReportJsonExporterTest {
     void should_export_a_missing_name_as_null() {
         var month = new MonthReportSummary(
             1, "January", 1, 1, 2, List.of(
-            new MessageReportSummaryItem(null, null, 1, 1, 2)
+            new ConnectorMessageReportSummaryItem(null, null, 1, 1, 2)
         )
         );
         var summary = new ConnectorMessageReportSummary(
@@ -189,7 +189,7 @@ class ConnectorMessageReportJsonExporterTest {
         var name = "party \"quoted\" \\ é €";
         var month = new MonthReportSummary(
             1, "January", 1, 1, 2, List.of(
-            new MessageReportSummaryItem(name, name, 1, 1, 2)
+            new ConnectorMessageReportSummaryItem(name, name, 1, 1, 2)
         )
         );
         var summary = new ConnectorMessageReportSummary(

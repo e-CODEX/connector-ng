@@ -14,7 +14,7 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.WithUsers;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

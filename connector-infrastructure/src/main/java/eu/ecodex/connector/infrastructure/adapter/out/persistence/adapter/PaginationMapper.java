@@ -12,7 +12,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter;
 
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.application.port.query.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -43,7 +43,7 @@ public class PaginationMapper {
         Sort.Direction sortDirection;
 
         if (request.sortDirection() == null) {
-            sortDirection = Sort.Direction.fromString(SortDirection.DESC.name());
+            sortDirection = Sort.Direction.fromString(ConnectorSortDirection.DESC.name());
         } else {
             sortDirection = Sort.Direction.fromString(request.sortDirection().name());
         }

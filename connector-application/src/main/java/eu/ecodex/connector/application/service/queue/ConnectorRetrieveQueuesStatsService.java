@@ -11,8 +11,8 @@
 package eu.ecodex.connector.application.service.queue;
 
 import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueuesStats;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
 import java.util.List;
 import org.springframework.stereotype.Service;
 

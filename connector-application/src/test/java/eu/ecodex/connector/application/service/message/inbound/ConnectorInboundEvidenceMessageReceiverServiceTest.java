@@ -28,15 +28,15 @@ import eu.ecodex.connector.application.port.api.message.ConnectorBusinessMessage
 import eu.ecodex.connector.application.port.api.message.ConnectorMessageIdGenerator;
 import eu.ecodex.connector.application.port.api.message.inbound.ConnectorInboundEvidenceMessageCommand;
 import eu.ecodex.connector.application.port.api.message.inbound.ConnectorInboundEvidenceMessageReceiver;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
 import eu.ecodex.connector.domain.ConnectorDefaults;
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
 import java.util.List;
@@ -162,7 +162,7 @@ public class ConnectorInboundEvidenceMessageReceiverServiceTest {
                 .thenReturn(
                     ConnectorMessageProcessingConfiguration
                         .builder()
-                        .inboundMessageVerificationMode(ProcessingModeVerificationMode.STRICT)
+                        .inboundMessageVerificationMode(ConnectorMessageProcessingVerificationMode.STRICT)
                         .build()
                 );
             doThrow(ConnectorProcessingModeVerificationException.class)
@@ -177,7 +177,8 @@ public class ConnectorInboundEvidenceMessageReceiverServiceTest {
                 .execute(inboundEvidenceMessageCommand.businessDomainIdentifier());
             verify(messageIdGeneratorService).execute();
             verify(configurationProvider).getConfiguration();
-            verify(messageVerifierService).verify(any(), eq(ProcessingModeVerificationMode.STRICT));
+            verify(messageVerifierService).verify(any(), eq(
+                ConnectorMessageProcessingVerificationMode.STRICT));
             verifyNoInteractions(inboundEvidenceTriggerPublisher);
         }
 
@@ -189,7 +190,7 @@ public class ConnectorInboundEvidenceMessageReceiverServiceTest {
                 .thenReturn(
                     ConnectorMessageProcessingConfiguration
                         .builder()
-                        .inboundMessageVerificationMode(ProcessingModeVerificationMode.STRICT)
+                        .inboundMessageVerificationMode(ConnectorMessageProcessingVerificationMode.STRICT)
                         .build()
                 );
             doNothing().when(messageVerifierService).verify(any(), any());
@@ -217,7 +218,7 @@ public class ConnectorInboundEvidenceMessageReceiverServiceTest {
             verify(businessDomainVerifierService)
                 .execute(inboundEvidenceMessageCommand.businessDomainIdentifier());
             verify(messageVerifierService)
-                .verify(message, ProcessingModeVerificationMode.STRICT);
+                .verify(message, ConnectorMessageProcessingVerificationMode.STRICT);
         }
     }
 }

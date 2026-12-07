@@ -13,14 +13,14 @@ package eu.ecodex.connector.infrastructure.adapter.out.provider;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageDeleteException;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorMonitoredQueue;
+import eu.ecodex.connector.application.port.query.queue.ConnectorMonitoredQueueCategory;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageType;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import eu.ecodex.connector.application.port.spi.ConnectorQueueManagementProvider;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageType;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
-import eu.ecodex.connector.domain.model.queue.MonitoredQueue;
-import eu.ecodex.connector.domain.model.queue.MonitoredQueueCategory;
 import eu.ecodex.connector.infrastructure.config.property.ActiveMQAddressSettingsProperties;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorQueueProperties;
 import jakarta.annotation.PreDestroy;
@@ -70,26 +70,12 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
     private static final List<String> TRUSTED_PACKAGES = List.of("eu.ecodex.connector");
 
     private final JmsTemplate jmsTemplate;
-    private final List<MonitoredQueue> monitoredQueues;
+    private final List<ConnectorMonitoredQueue> monitoredQueues;
     private final String dlqPrefix;
     private final Limits limits;
     private final Object statsLock = new Object();
     private List<ConnectorQueueStats> cachedStats;
     private long cachedStatsAtNanos;
-
-    /**
-     * Bounds on what a single request can make the connector read from the broker.
-     *
-     * @param maxBrowsed     the most messages scanned when counting or listing a queue
-     * @param maxDecodeSize  the largest message body, in bytes, which is decoded to be shown
-     * @param maxReplaySize  the largest message body, in bytes, which is replayed
-     * @param statsCacheTime how long the queue statistics are reused
-     */
-    record Limits(int maxBrowsed, int maxDecodeSize, int maxReplaySize, Duration statsCacheTime) {
-        static final Limits DEFAULT = new Limits(
-            10_000, 1_048_576, 10_485_760, Duration.ofSeconds(5)
-        );
-    }
 
     /**
      * Creates the provider for the queues named in the connector configuration. It uses its own
@@ -133,60 +119,60 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
         this.limits = limits;
         this.dlqPrefix = addressSettings.dlqPrefix();
         this.monitoredQueues = List.of(
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.outboundMessageStagingQueue(),
                 "Staging area for outbound messages awaiting processing",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.outboundEvidenceTriggerQueue(),
                 "Triggers REM evidence generation for outbound messages",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.outboundMessageProcessingQueue(),
                 "Outbound messages being processed toward the gateway",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.inboundMessageStagingQueue(),
                 "Staging area for inbound messages awaiting processing",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.inboundMessageProcessingQueue(),
                 "Inbound messages being processed from the gateway",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.inboundEvidenceTriggerQueue(),
                 "Triggers REM evidence generation for inbound messages",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.backendDeliveryQueue(),
                 "Messages ready for delivery to the backend",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.resolvedMessageCleanupProcessingQueue(),
                 "Cleanup of the attachments of resolved (confirmed or rejected) messages",
-                MonitoredQueueCategory.CONNECTOR
+                ConnectorMonitoredQueueCategory.CONNECTOR
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.gatewaySubmissionQueue(),
                 "Gateway JMS queue receiving the messages submitted by the connector",
-                MonitoredQueueCategory.GATEWAY
+                ConnectorMonitoredQueueCategory.GATEWAY
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.gatewaySubmissionReplyQueue(),
                 "Gateway JMS queue carrying the submission replies to the connector",
-                MonitoredQueueCategory.GATEWAY
+                ConnectorMonitoredQueueCategory.GATEWAY
             ),
-            new MonitoredQueue(
+            new ConnectorMonitoredQueue(
                 queueProperties.gatewayReceptionQueue(),
                 "Gateway JMS queue delivering the incoming messages to the connector",
-                MonitoredQueueCategory.GATEWAY
+                ConnectorMonitoredQueueCategory.GATEWAY
             )
         );
     }
@@ -208,16 +194,6 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
         caching.setReconnectOnException(true);
 
         return new JmsTemplate(caching);
-    }
-
-    /**
-     * Closes the shared broker connection.
-     */
-    @PreDestroy
-    void close() {
-        if (jmsTemplate.getConnectionFactory() instanceof CachingConnectionFactory caching) {
-            caching.destroy();
-        }
     }
 
     private static long sizeOf(Message message) {
@@ -249,6 +225,29 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
             case StreamMessage ignored -> ConnectorQueueMessageType.STREAM;
             default -> ConnectorQueueMessageType.UNKNOWN;
         };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> parseJsonObject(String text) {
+        if (text == null || !text.stripLeading().startsWith("{")) {
+            return null;
+        }
+
+        try {
+            return JSON.readValue(text, Map.class);
+        } catch (JacksonException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Closes the shared broker connection.
+     */
+    @PreDestroy
+    void close() {
+        if (jmsTemplate.getConnectionFactory() instanceof CachingConnectionFactory caching) {
+            caching.destroy();
+        }
     }
 
     @Override
@@ -293,7 +292,7 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
     private ConnectorQueueStats getStats(
         String queue,
         String queueDescription,
-        MonitoredQueueCategory category) {
+        ConnectorMonitoredQueueCategory category) {
         return ConnectorQueueStats.of(
             queue,
             queueDescription,
@@ -385,7 +384,7 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
     public boolean isDlqManaged(String queueName) {
         return monitoredQueues.stream().anyMatch(
             queue -> queue.name().equals(queueName)
-                && queue.category() == MonitoredQueueCategory.CONNECTOR
+                && queue.category() == ConnectorMonitoredQueueCategory.CONNECTOR
         );
     }
 
@@ -504,19 +503,6 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
         return new ConnectorQueueMessageContent(toQueueMessage(message), payload, text, truncated);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> parseJsonObject(String text) {
-        if (text == null || !text.stripLeading().startsWith("{")) {
-            return null;
-        }
-
-        try {
-            return JSON.readValue(text, Map.class);
-        } catch (JacksonException e) {
-            return null;
-        }
-    }
-
     @Override
     public boolean deleteDlqMessage(String queueName, String messageId) {
         // the identifier ends up in a JMS selector: only accept the broker's id syntax
@@ -587,6 +573,20 @@ public class ConnectorJmsQueueManagementProvider implements ConnectorQueueManage
         removeFromDlq(dlq, messageId);
 
         return true;
+    }
+
+    /**
+     * Bounds on what a single request can make the connector read from the broker.
+     *
+     * @param maxBrowsed     the most messages scanned when counting or listing a queue
+     * @param maxDecodeSize  the largest message body, in bytes, which is decoded to be shown
+     * @param maxReplaySize  the largest message body, in bytes, which is replayed
+     * @param statsCacheTime how long the queue statistics are reused
+     */
+    record Limits(int maxBrowsed, int maxDecodeSize, int maxReplaySize, Duration statsCacheTime) {
+        static final Limits DEFAULT = new Limits(
+            10_000, 1_048_576, 10_485_760, Duration.ofSeconds(5)
+        );
     }
 
     /**

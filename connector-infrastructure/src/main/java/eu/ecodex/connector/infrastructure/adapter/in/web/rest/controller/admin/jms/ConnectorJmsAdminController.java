@@ -18,10 +18,10 @@ import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueueMess
 import eu.ecodex.connector.application.port.api.queue.ConnectorRetrieveQueuesStats;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.queue.ConnectorReplayQueueDlqMessagesRequest;
 import java.util.List;
 import org.springframework.web.bind.annotation.RestController;

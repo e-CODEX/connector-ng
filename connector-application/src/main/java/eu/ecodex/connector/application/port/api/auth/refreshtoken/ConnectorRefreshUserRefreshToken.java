@@ -11,7 +11,7 @@
 package eu.ecodex.connector.application.port.api.auth.refreshtoken;
 
 import eu.ecodex.connector.application.exception.user.ConnectorUserBadCredentialsException;
-import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
+import eu.ecodex.connector.application.port.query.auth.ConnectorUserAuthenticationResult;
 import jakarta.annotation.Nonnull;
 
 /**

@@ -10,8 +10,8 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.infrastructure.config.property.ConnectorMessageProcessingProperties;
 import org.springframework.stereotype.Component;
 

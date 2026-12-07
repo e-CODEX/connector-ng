@@ -16,7 +16,7 @@ import eu.ecodex.connector.AbstractIntegrationTest;
 import eu.ecodex.connector.WithMessageData;
 import eu.ecodex.connector.WithUsers;
 import eu.ecodex.connector.WithoutDefaultBusinessDomain;
-import eu.ecodex.connector.domain.model.message.stats.report.ConnectorMessageReportExportFormat;
+import eu.ecodex.connector.application.port.query.stats.report.ConnectorMessageReportExportFormat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

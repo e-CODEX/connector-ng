@@ -18,7 +18,7 @@ import eu.ecodex.connector.application.exception.queue.ConnectorQueueDlqNotSuppo
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageReplayException;
 import eu.ecodex.connector.application.port.api.queue.ConnectorReplayQueueDlqMessages;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

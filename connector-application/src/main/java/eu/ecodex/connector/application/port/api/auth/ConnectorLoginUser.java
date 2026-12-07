@@ -10,7 +10,7 @@
 
 package eu.ecodex.connector.application.port.api.auth;
 
-import eu.ecodex.connector.domain.model.auth.ConnectorUserAuthenticationResult;
+import eu.ecodex.connector.application.port.query.auth.ConnectorUserAuthenticationResult;
 import jakarta.annotation.Nonnull;
 
 /**

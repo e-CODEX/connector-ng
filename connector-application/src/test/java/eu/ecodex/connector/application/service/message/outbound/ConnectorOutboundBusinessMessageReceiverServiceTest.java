@@ -34,15 +34,15 @@ import eu.ecodex.connector.application.port.api.message.ConnectorMessageIdGenera
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
 import eu.ecodex.connector.application.port.api.pmode.ConnectorProcessingModeVerifier;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingConfiguration;
+import eu.ecodex.connector.application.port.config.processing.ConnectorMessageProcessingVerificationMode;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageEventPublisher;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageProcessingConfigurationProvider;
 import eu.ecodex.connector.businessdomain.BusinessDomainTestFixtures;
-import eu.ecodex.connector.domain.model.ProcessingModeVerificationMode;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
-import eu.ecodex.connector.domain.model.message.processing.ConnectorMessageProcessingConfiguration;
 import eu.ecodex.connector.link.LinkPartnerTestFixtures;
 import eu.ecodex.connector.message.AS4PropertiesTestFixtures;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
@@ -111,7 +111,7 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
             .build();
     }
 
-    private void stubConfiguration(ProcessingModeVerificationMode mode) {
+    private void stubConfiguration(ConnectorMessageProcessingVerificationMode mode) {
         when(configurationProvider.getConfiguration())
             .thenReturn(
                 ConnectorMessageProcessingConfiguration
@@ -273,7 +273,7 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
             doNothing().when(attachmentVerifierService).execute(any());
 
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
-            stubConfiguration(ProcessingModeVerificationMode.STRICT);
+            stubConfiguration(ConnectorMessageProcessingVerificationMode.STRICT);
             doThrow(ConnectorProcessingModeVerificationException.class)
                 .when(messageVerifierService).verify(any(), any());
 
@@ -288,14 +288,15 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
                 .execute(outboundMessageCommand.businessDomainIdentifier());
             verify(messageIdGeneratorService).execute();
             verify(configurationProvider).getConfiguration();
-            verify(messageVerifierService).verify(any(), eq(ProcessingModeVerificationMode.STRICT));
+            verify(messageVerifierService).verify(any(), eq(
+                ConnectorMessageProcessingVerificationMode.STRICT));
             verifyNoInteractions(stagingEventPublisher);
         }
 
         @Test
         void should_propagate_the_failure_when_publishing_to_the_staging_queue_fails() {
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
-            stubConfiguration(ProcessingModeVerificationMode.STRICT);
+            stubConfiguration(ConnectorMessageProcessingVerificationMode.STRICT);
             doThrow(new IllegalStateException("staging queue unavailable"))
                 .when(stagingEventPublisher).publish(any());
 
@@ -304,7 +305,8 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
             assertThatThrownBy(() -> outboundBusinessMessageReceiver.execute(outboundMessageCommand))
                 .isInstanceOf(IllegalStateException.class);
 
-            verify(messageVerifierService).verify(any(), eq(ProcessingModeVerificationMode.STRICT));
+            verify(messageVerifierService).verify(any(), eq(
+                ConnectorMessageProcessingVerificationMode.STRICT));
             verify(stagingEventPublisher).publish(any());
         }
 
@@ -315,7 +317,7 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
             doNothing().when(attachmentVerifierService).execute(any());
 
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
-            stubConfiguration(ProcessingModeVerificationMode.STRICT);
+            stubConfiguration(ConnectorMessageProcessingVerificationMode.STRICT);
 
             var outboundMessageCommand = createBusinessMessageCommand();
 
@@ -347,15 +349,15 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
             verify(processingModeVerifierService)
                 .execute(outboundMessageCommand.businessDomainIdentifier());
             verify(messageVerifierService)
-                .verify(message, ProcessingModeVerificationMode.STRICT);
+                .verify(message, ConnectorMessageProcessingVerificationMode.STRICT);
             verify(attachmentVerifierService)
                 .execute(outboundMessageCommand.attachments());
         }
 
         @ParameterizedTest
-        @EnumSource(ProcessingModeVerificationMode.class)
+        @EnumSource(ConnectorMessageProcessingVerificationMode.class)
         void should_verify_the_message_with_the_configured_outbound_verification_mode(
-            ProcessingModeVerificationMode mode) {
+            ConnectorMessageProcessingVerificationMode mode) {
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
             stubConfiguration(mode);
 
@@ -369,7 +371,7 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
         @EnumSource(ConnectorMessageDirection.class)
         void should_keep_the_direction_of_the_command(ConnectorMessageDirection direction) {
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
-            stubConfiguration(ProcessingModeVerificationMode.STRICT);
+            stubConfiguration(ConnectorMessageProcessingVerificationMode.STRICT);
             var command = createBusinessMessageCommand().toBuilder()
                                                         .direction(direction)
                                                         .build();
@@ -382,7 +384,7 @@ public class ConnectorOutboundBusinessMessageReceiverServiceTest {
         @Test
         void should_verify_the_message_before_publishing_it_to_the_staging_queue() {
             when(messageIdGeneratorService.execute()).thenReturn(MESSAGE_ID);
-            stubConfiguration(ProcessingModeVerificationMode.STRICT);
+            stubConfiguration(ConnectorMessageProcessingVerificationMode.STRICT);
 
             var outboundMessageCommand = createBusinessMessageCommand();
 

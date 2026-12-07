@@ -9,8 +9,8 @@
  */
 
 /**
- * Query models shared by the inbound and outbound ports: the paging envelope and the filters with
- * which a use case lists data.
+ * Query models shared by the inbound and outbound ports: the paging envelope, the filters with
+ * which a use case lists data, and the read models it returns.
  *
  * <p>They describe how data is asked for and returned, not the business state itself, so they
  * belong to the application layer rather than the domain.

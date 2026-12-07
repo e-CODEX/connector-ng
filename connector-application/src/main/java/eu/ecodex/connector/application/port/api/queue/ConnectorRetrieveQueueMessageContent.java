@@ -12,7 +12,7 @@ package eu.ecodex.connector.application.port.api.queue;
 
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageNotFoundException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
 
 /**
  * Use case for reading one message of a monitored queue, or of its dead letter queue (DLQ), with

@@ -18,7 +18,7 @@ import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilte
 import eu.ecodex.connector.application.port.query.filter.ConnectorTransportStepsListFilter;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.application.port.query.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
 import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
@@ -71,7 +71,12 @@ public class ConnectorMessageTransportStepAdminController
         List<ConnectorMessageTransportStatus> statuses,
         Instant from,
         Instant to) {
-        var pageRequest = ConnectorPageRequest.of(page, size, "createdAt", SortDirection.DESC);
+        var pageRequest = ConnectorPageRequest.of(
+            page,
+            size,
+            "createdAt",
+            ConnectorSortDirection.DESC
+        );
         var filter = ConnectorTransportStepsListFilter.of(
             pageRequest,
             stepOrMessageOrRemoteSystemIdentifier,
@@ -84,9 +89,9 @@ public class ConnectorMessageTransportStepAdminController
 
         return ConnectorPageResult.of(
             transportSteps.content()
-                .stream()
-                .map(ConnectorMessageTransportStepDto::from)
-                .toList(),
+                          .stream()
+                          .map(ConnectorMessageTransportStepDto::from)
+                          .toList(),
             transportSteps.size(),
             transportSteps.totalElements(),
             transportSteps.totalPages()

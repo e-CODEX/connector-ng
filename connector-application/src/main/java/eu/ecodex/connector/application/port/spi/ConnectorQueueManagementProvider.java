@@ -13,10 +13,10 @@ package eu.ecodex.connector.application.port.spi;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueMessageDeleteException;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessage;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueMessageContent;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueStats;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessage;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueMessageContent;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueStats;
 import java.util.List;
 import java.util.Optional;
 

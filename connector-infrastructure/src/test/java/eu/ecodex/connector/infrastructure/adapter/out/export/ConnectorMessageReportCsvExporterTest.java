@@ -13,10 +13,10 @@ package eu.ecodex.connector.infrastructure.adapter.out.export;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.opencsv.CSVReader;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.ConnectorMessageReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MessageReportSummaryItem;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.MonthReportSummary;
-import eu.ecodex.connector.domain.model.message.stats.report.summary.YearReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.ConnectorMessageReportSummaryItem;
+import eu.ecodex.connector.application.port.query.stats.report.summary.MonthReportSummary;
+import eu.ecodex.connector.application.port.query.stats.report.summary.YearReportSummary;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -33,7 +33,7 @@ class ConnectorMessageReportCsvExporterTest {
         new ConnectorMessageReportCsvExporter();
 
     private List<String[]> exportRows(String party, String service) throws Exception {
-        var item = new MessageReportSummaryItem(party, service, 3, 4, 7);
+        var item = new ConnectorMessageReportSummaryItem(party, service, 3, 4, 7);
         var month = new MonthReportSummary(1, "January", 3, 4, 7, List.of(item));
         var summary = new ConnectorMessageReportSummary(
             Collections.singletonList(service), Collections.singletonList(party), List.of(),
@@ -72,7 +72,7 @@ class ConnectorMessageReportCsvExporterTest {
 
     @Test
     void should_not_let_a_value_starting_with_a_carriage_return_start_a_formula() {
-        var item = new MessageReportSummaryItem("\r=1+1", "s", 1, 1, 2);
+        var item = new ConnectorMessageReportSummaryItem("\r=1+1", "s", 1, 1, 2);
         var month = new MonthReportSummary(1, "January", 1, 1, 2, List.of(item));
         var summary = new ConnectorMessageReportSummary(
             List.of("s"), List.of("p"), List.of(),

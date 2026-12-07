@@ -12,7 +12,7 @@ package eu.ecodex.connector.application.port.api.queue;
 
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueDlqNotSupportedException;
 import eu.ecodex.connector.application.exception.queue.ConnectorQueueNotFoundException;
-import eu.ecodex.connector.domain.model.queue.ConnectorQueueReplayResult;
+import eu.ecodex.connector.application.port.query.queue.ConnectorQueueReplayResult;
 import java.util.List;
 
 /**

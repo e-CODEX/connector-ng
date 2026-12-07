@@ -10,15 +10,15 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.provider;
 
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingBusinessDomainItem;
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingBusinessDomainProperties;
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingConfiguration;
+import eu.ecodex.connector.application.port.config.routing.ConnectorMessageRoutingRule;
 import eu.ecodex.connector.application.port.spi.ConnectorMessageRoutingConfigurationProvider;
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.link.ConnectorConfigurationSource;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingBusinessDomainItem;
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingBusinessDomainProperties;
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingConfiguration;
-import eu.ecodex.connector.domain.model.message.routing.ConnectorMessageRoutingRule;
 import eu.ecodex.connector.domain.routing.ConnectorRoutingRulePattern;
 import eu.ecodex.connector.infrastructure.config.property.c2ctest.Connector2ConnectorTestMessageProperties;
 import eu.ecodex.connector.infrastructure.config.property.routing.ConnectorMessageRoutingProperties;

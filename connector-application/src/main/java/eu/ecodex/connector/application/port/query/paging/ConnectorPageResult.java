@@ -28,16 +28,16 @@ import lombok.Builder;
  */
 @Builder
 public record ConnectorPageResult<T>(
+    List<T> content,
+    int size,
+    long totalElements,
+    int totalPages
+) {
+    public static <T> ConnectorPageResult<T> of(
         List<T> content,
         int size,
         long totalElements,
         int totalPages
-) {
-    public static <T> ConnectorPageResult<T> of(
-            List<T> content,
-            int size,
-            long totalElements,
-            int totalPages
     ) {
         return new ConnectorPageResult<>(content, size, totalElements, totalPages);
     }

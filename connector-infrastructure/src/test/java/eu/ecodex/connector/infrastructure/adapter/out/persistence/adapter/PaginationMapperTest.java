@@ -13,7 +13,7 @@ package eu.ecodex.connector.infrastructure.adapter.out.persistence.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
-import eu.ecodex.connector.application.port.query.paging.SortDirection;
+import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,7 +56,7 @@ class PaginationMapperTest {
                 .page(0)
                 .size(10)
                 .sortBy("name")
-                .sortDirection(SortDirection.ASC)
+                .sortDirection(ConnectorSortDirection.ASC)
                 .build();
 
             var pageable = mapper.toPageable(request);

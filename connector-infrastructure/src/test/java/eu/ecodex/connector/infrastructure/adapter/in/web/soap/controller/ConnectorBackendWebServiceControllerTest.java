@@ -301,6 +301,31 @@ public class ConnectorBackendWebServiceControllerTest {
             assertThat(interceptorCaptor.getValue())
                 .isInstanceOf(ProcessMessagesAfterDownload.class);
         }
+
+        @Test
+        void should_mark_only_the_returned_transport_steps_as_pulled() {
+            var transportStep = TransportStepTestFixtures.createTransportStepWithBusinessMessage();
+
+            when(listPendingTransportStepsService.execute(LinkPartnerTestFixtures.ALICE_BACKEND_NAME))
+                .thenReturn(List.of(transportStep));
+            stubAuthenticatedBackendClient();
+            when(webServiceContext.getMessageContext()).thenReturn(wrappedMessageContext);
+            when(wrappedMessageContext.getWrappedMessage()).thenReturn(cxfMessage);
+            when(cxfMessage.getInterceptorChain()).thenReturn(interceptorChain);
+            when(legacyMessageHelper.convertMessage(transportStep.transportedMessage()))
+                .thenReturn(new DomibusConnectorMessageType());
+
+            backendWebService.requestMessages(new EmptyRequestType());
+
+            var interceptorCaptor = ArgumentCaptor.forClass(ProcessMessagesAfterDownload.class);
+            verify(interceptorChain).add(interceptorCaptor.capture());
+            interceptorCaptor.getValue().handleMessage(null);
+
+            verify(changePendingMessagesStatus).execute(
+                LinkPartnerTestFixtures.ALICE_BACKEND_NAME,
+                List.of(transportStep.identifier())
+            );
+        }
     }
 
     @Nested

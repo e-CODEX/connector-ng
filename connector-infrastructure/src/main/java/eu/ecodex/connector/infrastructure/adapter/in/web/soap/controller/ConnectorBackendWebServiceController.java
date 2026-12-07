@@ -23,6 +23,7 @@ import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageT
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.transition.DomibsConnectorAcknowledgementType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
 import eu.ecodex.connector.domain.transition.DomibusConnectorDetachedSignatureType;
@@ -229,8 +230,8 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
             var wrappedMessageContext = (WrappedMessageContext) messageContext;
             var interceptor = new ProcessMessagesAfterDownload(
                 backendClientName,
+                messages.stream().map(ConnectorMessageTransportStep::identifier).toList(),
                 changePendingMessagesStatus
-
             );
             wrappedMessageContext.getWrappedMessage().getInterceptorChain().add(interceptor);
 

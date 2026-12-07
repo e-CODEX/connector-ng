@@ -11,6 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor;
 
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.message.Message;
@@ -24,6 +25,7 @@ import org.apache.cxf.phase.Phase;
 @Slf4j
 public class ProcessMessagesAfterDownload extends AbstractPhaseInterceptor<Message> {
     private final String backendClient;
+    private final List<String> transportStepIdentifiers;
     private final ConnectorSetMessagesTransportStepToPull setTransportStepsToDownloadService;
 
     /**
@@ -33,14 +35,20 @@ public class ProcessMessagesAfterDownload extends AbstractPhaseInterceptor<Messa
      *
      * @param backendClient                      the name of the backend client for which the
      *                                           connector messages are being processed
+     * @param transportStepIdentifiers           the identifiers of the transport steps of the
+     *                                           messages in the response: only these are marked as
+     *                                           pulled, and not the steps which became pending
+     *                                           since the response was built
      * @param setTransportStepsToDownloadService the service responsible for updating the status of
      *                                           pending connector messages
      */
     public ProcessMessagesAfterDownload(
         String backendClient,
+        List<String> transportStepIdentifiers,
         ConnectorSetMessagesTransportStepToPull setTransportStepsToDownloadService) {
         super(Phase.POST_INVOKE);
         this.backendClient = backendClient;
+        this.transportStepIdentifiers = List.copyOf(transportStepIdentifiers);
         this.setTransportStepsToDownloadService = setTransportStepsToDownloadService;
     }
 
@@ -51,7 +59,10 @@ public class ProcessMessagesAfterDownload extends AbstractPhaseInterceptor<Messa
             this.backendClient
         );
         try {
-            setTransportStepsToDownloadService.execute(this.backendClient);
+            setTransportStepsToDownloadService.execute(
+                this.backendClient,
+                this.transportStepIdentifiers
+            );
         } catch (Exception e) {
             log.error(
                 "Failed to update the transport steps statuses for the backend client [{}]",

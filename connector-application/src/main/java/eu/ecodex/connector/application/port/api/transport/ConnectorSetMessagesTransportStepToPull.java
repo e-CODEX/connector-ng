@@ -11,17 +11,25 @@
 package eu.ecodex.connector.application.port.api.transport;
 
 import jakarta.annotation.Nonnull;
+import java.util.List;
 
 /**
  * Use case for marking the pending messages of a backend as pulled.
  */
 public interface ConnectorSetMessagesTransportStepToPull {
     /**
-     * Sets the transport step of the messages addressed to the given backend to the "to pulled"
-     * state.
+     * Sets the given transport steps of the backend to the "pulled" state, with the business
+     * messages they transport.
      *
-     * @param backendName name of the backend whose messages are marked for download (must not be
-     *                    null)
+     * <p>Only the steps which belong to the backend and are still ready to be downloaded are
+     * marked: an identifier of another backend, an unknown one, or a step which was pulled already
+     * is ignored. A step which became ready after the backend was given its list of pending
+     * messages is not in the list, and stays ready for the next request.
+     *
+     * @param backendName              name of the backend which pulled the messages (must not be
+     *                                 null)
+     * @param transportStepIdentifiers identifiers of the transport steps the backend was given
+     *                                 (must not be null)
      */
-    void execute(@Nonnull String backendName);
+    void execute(@Nonnull String backendName, @Nonnull List<String> transportStepIdentifiers);
 }

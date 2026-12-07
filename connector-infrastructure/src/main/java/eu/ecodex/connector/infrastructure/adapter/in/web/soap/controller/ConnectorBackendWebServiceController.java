@@ -49,6 +49,7 @@ import jakarta.annotation.Resource;
 import jakarta.xml.ws.WebServiceContext;
 import jakarta.xml.ws.soap.MTOM;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -295,11 +296,23 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         } catch (Exception e) {
             log.error("Error submitting message to the connector via SOAP endpoint", e);
             answer.setResult(false);
-            answer.setMessageId(submitMessageRequest.getMessageDetails().getBackendMessageId());
+            answer.setMessageId(backendMessageIdOf(submitMessageRequest));
             answer.setResultMessage(resultMessageOf(e));
         }
 
         return answer;
+    }
+
+    /**
+     * Returns the identifier the backend gave to the request, which the answer gives back so that
+     * the backend can match it. The request may be too incomplete to have one.
+     */
+    private static String backendMessageIdOf(DomibusConnectorMessageType request) {
+        if (request == null || request.getMessageDetails() == null) {
+            return null;
+        }
+
+        return request.getMessageDetails().getBackendMessageId();
     }
 
     static String resultMessageOf(Exception exception) {
@@ -368,9 +381,10 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
     private FileUploadCommand toFileUploadCommand(
         DomibusConnectorMessageDocumentType pdfBusinessContent) {
+        Path tempFile = null;
+
         try {
-            var tempFile = attachmentHelpers.dataHandlerToTempFile(
-                pdfBusinessContent.getDocument());
+            tempFile = attachmentHelpers.dataHandlerToTempFile(pdfBusinessContent.getDocument());
             var file = tempFile.toFile();
             var contentType = getContentType(tempFile);
 
@@ -383,18 +397,21 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 .description("Registered business document")
                 .build();
         } catch (Exception e) {
+            deleteQuietly(tempFile, e);
             throw new ConnectorInternalServerException("Unable to read the business document", e);
         }
     }
 
     private FileUploadCommand toFileUploadCommand(
         DomibusConnectorDetachedSignatureType detachedSignature) {
+        Path tempFile = null;
+
         try {
             var contentType = MimeType.fromMimeTypeString(
                 detachedSignature.getMimeType().toString()
             ).getMimeTypeString();
 
-            var tempFile = attachmentHelpers.bytesToTempFile(
+            tempFile = attachmentHelpers.bytesToTempFile(
                 detachedSignature.getDetachedSignature(),
                 detachedSignature.getDetachedSignatureName()
             );
@@ -409,6 +426,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 .description("Business document detached signature")
                 .build();
         } catch (Exception e) {
+            deleteQuietly(tempFile, e);
             throw new ConnectorInternalServerException(
                 "Unable to read the business document detached signature", e);
         }
@@ -416,9 +434,11 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
     private FileUploadCommand toFileUploadCommand(
         DomibusConnectorMessageContentType businessContent) {
+        Path tempFile = null;
+
         try {
             var xmlContent = businessContent.getXmlContent();
-            var tempFile = attachmentHelpers.sourceToTempFile(xmlContent);
+            tempFile = attachmentHelpers.sourceToTempFile(xmlContent);
             var sourceName = ConnectorSOAPMessageAttachmentHelpers.getSourceFileName(xmlContent);
             var filename = StringUtils.hasText(sourceName)
                 ? StringUtils.getFilename(StringUtils.cleanPath(sourceName))
@@ -434,34 +454,66 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 .description("Registered business content")
                 .build();
         } catch (Exception e) {
+            deleteQuietly(tempFile, e);
             throw new ConnectorInternalServerException("Unable to read the business content", e);
         }
     }
 
+    /**
+     * Writes each attachment to a temp file. When one of them cannot be read, the files of the
+     * previous ones are deleted: the caller only cleans up the commands it received.
+     */
     private List<FileUploadCommand> toFileUploadCommands(
         List<DomibusConnectorMessageAttachmentType> attachments) {
-        return attachments
-            .stream()
-            .map(attachment -> {
-                     try {
-                         var tempFile = attachmentHelpers.dataHandlerToTempFile(
-                             attachment.getAttachment());
+        var commands = new ArrayList<FileUploadCommand>();
 
-                         return FileUploadCommand
-                             .builder()
-                             .filename(attachment.getName())
-                             .contentType(attachment.getMimeType())
-                             .size(tempFile.toFile().length())
-                             .tempFileLocation(tempFile)
-                             .description("Registered attachment")
-                             .build();
-                     } catch (Exception e) {
-                         throw new ConnectorInternalServerException(
-                             "Unable to read the attachment", e);
-                     }
-                 }
-            )
-            .toList();
+        try {
+            for (var attachment : attachments) {
+                commands.add(toAttachmentUploadCommand(attachment));
+            }
+        } catch (RuntimeException e) {
+            commands.forEach(FileUploadCommand::cleanup);
+            throw e;
+        }
+
+        return commands;
+    }
+
+    private FileUploadCommand toAttachmentUploadCommand(
+        DomibusConnectorMessageAttachmentType attachment) {
+        Path tempFile = null;
+
+        try {
+            tempFile = attachmentHelpers.dataHandlerToTempFile(attachment.getAttachment());
+
+            return FileUploadCommand
+                .builder()
+                .filename(attachment.getName())
+                .contentType(attachment.getMimeType())
+                .size(tempFile.toFile().length())
+                .tempFileLocation(tempFile)
+                .description("Registered attachment")
+                .build();
+        } catch (Exception e) {
+            deleteQuietly(tempFile, e);
+            throw new ConnectorInternalServerException("Unable to read the attachment", e);
+        }
+    }
+
+    /**
+     * Deletes a temp file whose upload command could not be built. A file which cannot be deleted
+     * is added to the suppressed exceptions to the failure, which it must not hide.
+     */
+    private void deleteQuietly(Path tempFile, Exception failure) {
+        if (tempFile == null) {
+            return;
+        }
+
+        try {
+            Files.deleteIfExists(tempFile);
+        } catch (IOException e) {
+            failure.addSuppressed(e);
+        }
     }
 
     private String getContentType(Path tempFile) throws IOException {

@@ -193,6 +193,7 @@ public class ConnectorSOAPMessageAttachmentHelpers {
             Files.copy(inputStream, tempFile, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             discard(tempFile, e);
+            throw e;
         }
 
         return tempFile;

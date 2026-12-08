@@ -38,8 +38,10 @@ import eu.ecodex.connector.domain.transition.EmptyRequestType;
 import eu.ecodex.connector.domain.transition.GetMessageByIdRequest;
 import eu.ecodex.connector.domain.transition.ListPendingMessageIdsResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
+import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorBadRequestException;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorInternalServerException;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPMessageAttachmentHelpers;
+import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPMessageRequestChecker;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.MessageHelpers;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessageAfterDownload;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessagesAfterDownload;
@@ -154,25 +156,32 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
     @Override
     public EmptyRequestType acknowledgeMessage(DomibusConnectorMessageResponseType responseType) {
-        var backendClientName = getBackendClientName();
-        var commandBuilder = UpdateMessageTransportCommand
-            .builder()
-            .linkPartnerName(backendClientName);
-        if (responseType.isResult()) {
-            commandBuilder.status(ConnectorMessageTransportStatus.DELIVERED);
-            commandBuilder.remoteMessageIdentifier(responseType.getAssignedMessageId());
-            commandBuilder.errors(null);
-        } else {
-            commandBuilder.status(ConnectorMessageTransportStatus.FAILED);
-            commandBuilder.errors(toDomainErrors(responseType.getMessageErrors()));
+        try {
+            var backendClientName = getBackendClientName();
+            var commandBuilder = UpdateMessageTransportCommand
+                .builder()
+                .linkPartnerName(backendClientName);
+
+            if (responseType.isResult()) {
+                commandBuilder.status(ConnectorMessageTransportStatus.DELIVERED);
+                commandBuilder.remoteMessageIdentifier(responseType.getAssignedMessageId());
+                commandBuilder.errors(null);
+            } else {
+                commandBuilder.status(ConnectorMessageTransportStatus.FAILED);
+                commandBuilder.errors(toDomainErrors(responseType.getMessageErrors()));
+            }
+
+            ackMessageTransportStep.execute(
+                responseType.getResponseForMessageId(),
+                commandBuilder.build()
+            );
+
+            return new EmptyRequestType();
+        } catch (RuntimeException e) {
+            logFailure("acknowledging a message", e);
+
+            throw e;
         }
-
-        ackMessageTransportStep.execute(
-            responseType.getResponseForMessageId(),
-            commandBuilder.build()
-        );
-
-        return new EmptyRequestType();
     }
 
     @Override
@@ -186,8 +195,8 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
             );
 
             return response;
-        } catch (Exception e) {
-            log.error("Error listing pending messages from the connector via SOAP endpoint", e);
+        } catch (RuntimeException e) {
+            logFailure("listing the pending messages of the connector", e);
 
             throw e;
         }
@@ -195,22 +204,28 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
     @Override
     public DomibusConnectorMessageType getMessageById(GetMessageByIdRequest getMessageByIdRequest) {
-        var backendClientName = getBackendClientName();
-        var transportIdentifier = getMessageByIdRequest.getMessageTransportId();
-        var message = retrieveMessageByTransportId.execute(transportIdentifier, backendClientName);
+        try {
+            var backendClientName = getBackendClientName();
+            var transportIdentifier = getMessageByIdRequest.getMessageTransportId();
+            var message = retrieveMessageByTransportId.execute(
+                transportIdentifier, backendClientName);
 
-        // add post invoke message processor
-        var messageContext = webServiceContext.getMessageContext();
-        var wrappedMessageContext = (WrappedMessageContext) messageContext;
-        var interceptor = new ProcessMessageAfterDownload(
-            message,
-            backendClientName,
-            ackMessageTransportStep
+            // add post invoke message processor
+            var messageContext = webServiceContext.getMessageContext();
+            var wrappedMessageContext = (WrappedMessageContext) messageContext;
+            var interceptor = new ProcessMessageAfterDownload(
+                message,
+                backendClientName,
+                ackMessageTransportStep
+            );
+            wrappedMessageContext.getWrappedMessage().getInterceptorChain().add(interceptor);
 
-        );
-        wrappedMessageContext.getWrappedMessage().getInterceptorChain().add(interceptor);
+            return this.legacyMessageHelper.convertMessage(message);
+        } catch (RuntimeException e) {
+            logFailure("retrieving a message from the connector", e);
 
-        return this.legacyMessageHelper.convertMessage(message);
+            throw e;
+        }
     }
 
     @Override
@@ -237,8 +252,8 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
             wrappedMessageContext.getWrappedMessage().getInterceptorChain().add(interceptor);
 
             return response;
-        } catch (Exception e) {
-            log.error("Error requesting messages from the connector via SOAP endpoint", e);
+        } catch (RuntimeException e) {
+            logFailure("requesting messages from the connector", e);
 
             throw e;
         }
@@ -251,6 +266,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
         try {
             var backendClientName = getBackendClientName();
+            ConnectorSOAPMessageRequestChecker.checkRequest(submitMessageRequest);
 
             if (MessageHelpers.isEvidenceTriggerRequest(submitMessageRequest)) {
                 var evidenceMessageCommand = MessageHelpers.toEvidenceTriggerCommand(
@@ -262,6 +278,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 );
                 answer.setMessageId(createdMessage.identifier());
             } else {
+                ConnectorSOAPMessageRequestChecker.checkBusinessMessage(submitMessageRequest);
                 var uploaded = uploadFiles(submitMessageRequest);
                 var parsedMessage = MessageHelpers.toBusinessCommand(
                     submitMessageRequest,
@@ -278,7 +295,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
             answer.setResult(true);
         } catch (Exception e) {
-            log.error("Error submitting message to the connector via SOAP endpoint", e);
+            logFailure("submitting a message to the connector", e);
             answer.setResult(false);
             answer.setMessageId(backendMessageIdOf(submitMessageRequest));
             answer.setResultMessage(resultMessageOf(e));
@@ -299,11 +316,31 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         return request.getMessageDetails().getBackendMessageId();
     }
 
-    static String resultMessageOf(Exception exception) {
-        var type = exception.getClass();
-        var application = type.getPackageName().startsWith(APPLICATION_EXCEPTION_PACKAGE);
+    /**
+     * Tells whether the failure comes from the request and not from the connector: an error of the
+     * connector's own, or an incomplete request. Its message is written for the backend.
+     */
+    private static boolean isClientError(Exception exception) {
+        return exception instanceof ConnectorBadRequestException
+            || exception.getClass().getPackageName().startsWith(APPLICATION_EXCEPTION_PACKAGE);
+    }
 
-        return application && exception.getMessage() != null
+    /**
+     * Logs a failed operation once: a client error as a warning, as it is not a fault of the
+     * connector, anything else as an error with its stack trace.
+     */
+    private static void logFailure(String operation, Exception exception) {
+        if (isClientError(exception)) {
+            log.warn(
+                "Request to {} via SOAP endpoint refused: {}", operation, exception.getMessage()
+            );
+        } else {
+            log.error("Error {} via SOAP endpoint", operation, exception);
+        }
+    }
+
+    static String resultMessageOf(Exception exception) {
+        return isClientError(exception) && exception.getMessage() != null
             ? exception.getMessage()
             : GENERIC_FAILURE_MESSAGE;
     }

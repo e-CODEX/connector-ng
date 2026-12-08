@@ -258,6 +258,33 @@ public class ConnectorBackendWebServiceControllerTest {
         }
 
         @Test
+        void should_tell_the_backend_what_is_missing_and_save_nothing() {
+            stubAuthenticatedBackendClient();
+            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
+            payload.setMessageContent(null);
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(ack.getResultMessage()).isEqualTo("The message has no message content");
+            verify(uploadAttachments, never()).execute(any());
+            verify(businessMessageReceiver, never()).execute(any());
+        }
+
+        @Test
+        void should_tell_the_backend_which_file_name_cannot_be_used() {
+            stubAuthenticatedBackendClient();
+            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
+            payload.getMessageAttachments().getFirst().setName("a".repeat(300));
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isFalse();
+            assertThat(ack.getResultMessage()).contains("of the attachment cannot be used");
+            verify(uploadAttachments, never()).execute(any());
+        }
+
+        @Test
         void should_return_a_failure_ack_when_the_request_is_empty() {
             stubAuthenticatedBackendClient();
 

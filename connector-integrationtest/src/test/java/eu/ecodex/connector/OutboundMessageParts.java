@@ -111,4 +111,19 @@ public final class OutboundMessageParts {
 
         return parts;
     }
+
+    /**
+     * Removes the business document, and its detached signature, from the parts of a message: the
+     * XML content is then its main document.
+     *
+     * @param parts the parts built by {@link #build}
+     *
+     * @return the same parts, without the business document
+     */
+    public static LinkedMultiValueMap<String, Object> withoutBusinessDocument(
+        LinkedMultiValueMap<String, Object> parts) {
+        parts.keySet().removeIf(name -> name.startsWith("businessContent.businessDocument"));
+
+        return parts;
+    }
 }

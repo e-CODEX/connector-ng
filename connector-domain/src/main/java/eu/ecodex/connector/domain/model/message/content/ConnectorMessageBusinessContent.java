@@ -18,21 +18,21 @@ import java.io.Serializable;
 import lombok.Builder;
 
 /**
- * Message businessContent holds the main businessContent of a message. This is the XML data of
- * the main Form of the message and the printable businessDocument that most of the
+ * Message businessContent holds the main businessContent of a message. This is the XML data of the
+ * main Form of the message and the printable businessDocument that most of the
  * {@link ConnectorProcessingModeAction} require.
  *
  * <p>A message is a business message only if a messageContent is present.
  *
- * @param uuid The unique uuid of the message businessContent.
- * @param xmlContent The XML businessContent of the message.
+ * @param uuid             The unique uuid of the message businessContent.
+ * @param xmlContent       The XML businessContent of the message.
  * @param businessDocument The printable businessDocument of the message.
  */
 @Builder(toBuilder = true)
 public record ConnectorMessageBusinessContent(
-        @Nullable String uuid,
-        @Nonnull ConnectorMessageAttachment xmlContent,
-        @Nullable ConnectorMessageBusinessDocument businessDocument // TODO set as non nullable
+    @Nullable String uuid,
+    @Nonnull ConnectorMessageAttachment xmlContent,
+    @Nullable ConnectorMessageBusinessDocument businessDocument
 ) implements Serializable {
     @Override
     @Nonnull

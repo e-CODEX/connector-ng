@@ -345,6 +345,20 @@ class ConnectorRestOutboundMessageParserTest {
         }
 
         @Test
+        void should_only_upload_the_xml_content_when_there_is_no_business_document()
+            throws IOException {
+            stubUploadsReturningIdentifierFromFilename();
+            var content = mock(ConnectorOutboundMessageBusinessContent.class);
+            when(content.xmlContent()).thenReturn(multipart("content.xml", "<xml/>"));
+
+            var result = parser.toBusinessContent(content);
+
+            verify(uploadAttachmentsService, times(1)).execute(any());
+            assertThat(result.businessDocument()).isNull();
+            assertThat(result.xmlContent().identifier()).isEqualTo("id-content.xml");
+        }
+
+        @Test
         void should_not_set_a_detached_signature_when_the_document_has_none() throws IOException {
             stubUploadsReturningIdentifierFromFilename();
             var content = businessContentWithoutSignature(

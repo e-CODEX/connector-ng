@@ -28,6 +28,7 @@ import eu.ecodex.connector.domain.transition.DomibusConnectorDetachedSignatureTy
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageConfirmationType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageContentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageDetailsType;
+import eu.ecodex.connector.domain.transition.DomibusConnectorMessageDocumentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
 import java.util.ArrayList;
 import java.util.List;
@@ -146,7 +147,29 @@ public class MessageHelpers {
         String businessDocumentAttachmentIdentifier,
         String businessDocDetachedSigAttachmentId) {
         var document = content.getDocument();
-        var businessDocument = ConnectorMessageBusinessDocument
+        var businessDocument = toBusinessDocument(
+            document,
+            businessDocumentAttachmentIdentifier,
+            businessDocDetachedSigAttachmentId
+        );
+
+        return ConnectorMessageBusinessContent
+            .builder()
+            .xmlContent(toAttachment(businessContentAttachmentIdentifier))
+            .businessDocument(businessDocument)
+            .build();
+    }
+
+    private static ConnectorMessageBusinessDocument toBusinessDocument(
+        DomibusConnectorMessageDocumentType document,
+        String businessDocumentAttachmentIdentifier,
+        String businessDocDetachedSigAttachmentId) {
+
+        if (document == null) {
+            return null;
+        }
+
+        return ConnectorMessageBusinessDocument
             .builder()
             .content(toAttachment(businessDocumentAttachmentIdentifier))
             .detachedSignature(toDetachedSignature(
@@ -159,12 +182,6 @@ public class MessageHelpers {
                              : null
                      )
             )
-            .build();
-
-        return ConnectorMessageBusinessContent
-            .builder()
-            .xmlContent(toAttachment(businessContentAttachmentIdentifier))
-            .businessDocument(businessDocument)
             .build();
     }
 

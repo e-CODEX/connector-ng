@@ -29,6 +29,7 @@ import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNot
 import eu.ecodex.connector.application.exception.message.ConnectorMessageTransportStepNotFoundException;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
 import eu.ecodex.connector.application.port.api.attachment.FileUploadCommand;
+import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorAckMessageTransportStep;
@@ -554,6 +555,29 @@ public class ConnectorBackendWebServiceControllerTest {
             assertThat(ack.isResult()).isFalse();
             assertThat(remainingTempFiles()).isEmpty();
             verify(businessMessageReceiver, never()).execute(any());
+        }
+
+        @Test
+        void should_submit_a_message_which_has_only_xml_content() throws IOException {
+            var payload =
+                SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
+            payload.getMessageContent().setDocument(null);
+
+            var ack = backendWebService.submitMessage(payload);
+
+            assertThat(ack.isResult()).isTrue();
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<FileUploadCommand>> uploads = ArgumentCaptor.forClass(List.class);
+            verify(uploadAttachments).execute(uploads.capture());
+            // only the XML content is uploaded
+            assertThat(uploads.getValue()).hasSize(1);
+
+            var command = ArgumentCaptor.forClass(ConnectorOutboundBusinessMessageCommand.class);
+            verify(businessMessageReceiver).execute(command.capture());
+            assertThat(command.getValue().businessContent().businessDocument()).isNull();
+            assertThat(command.getValue().businessContent().xmlContent()).isNotNull();
+            assertThat(remainingTempFiles()).isEmpty();
         }
 
         @Test

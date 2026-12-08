@@ -12,19 +12,19 @@ package eu.ecodex.connector.infrastructure.adapter.in.web.rest.request.message.o
 
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.validator.constraints.NotEmptyFile;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import lombok.Builder;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Represents the business content of an outbound message, comprising a primary business document
- * and its associated content file.
+ * Represents the business content of an outbound message: its XML content and, optionally, a
+ * business document.
  *
  * @param xmlContent       the multipart file that represents the actual business content; must not
  *                         be null or empty
  * @param businessDocument the {@link ConnectorOutboundMessageBusinessDocument} containing metadata
- *                         and additional details regarding the business document; must not be null
+ *                         and additional details regarding the business document; may be
+ *                         {@code null}, in which case the XML content is the main document
  */
 @Builder(toBuilder = true)
 public record ConnectorOutboundMessageBusinessContent(
@@ -32,7 +32,6 @@ public record ConnectorOutboundMessageBusinessContent(
     MultipartFile xmlContent,
 
     @Valid
-    @NotNull(message = "The [businessDocument] must not be null.")
     ConnectorOutboundMessageBusinessDocument businessDocument
 ) implements Serializable {
 }

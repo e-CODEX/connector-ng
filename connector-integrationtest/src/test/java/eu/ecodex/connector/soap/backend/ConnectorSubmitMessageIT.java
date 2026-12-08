@@ -86,4 +86,34 @@ public class ConnectorSubmitMessageIT extends AbstractSoapBackendServiceTest {
         assertThat(ack.isResult()).isTrue();
         assertThat(ack.getMessageId()).isNotBlank();
     }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_submit_to_the_gateway_a_message_which_has_only_xml_content() {
+        var message =
+            SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
+        message.getMessageContent().setDocument(null);
+
+        var ack = soapClient.submitMessage(message);
+
+        assertThat(ack.isResult()).isTrue();
+        assertThat(receive(queueProperties.gatewaySubmissionQueue()))
+            .isInstanceOf(MapMessage.class);
+        await().atMost(PROCESSING_TIMEOUT).ignoreExceptions().untilAsserted(() ->
+            assertThat(messageRepository.findByIdentifier(ack.getMessageId()).status())
+                .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED));
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_refuse_an_aes_type_given_without_the_business_document() {
+        var message =
+            SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
+        message.getMessageContent().getDocument().setDocument(null);
+
+        var ack = soapClient.submitMessage(message);
+
+        assertThat(ack.isResult()).isFalse();
+        assertThat(ack.getResultMessage()).contains("needs a business document");
+    }
 }

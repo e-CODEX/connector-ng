@@ -82,15 +82,15 @@ public class ConnectorRestOutboundMessageParser {
     public ConnectorMessageBusinessContent toBusinessContent(
         ConnectorOutboundMessageBusinessContent businessContent) throws IOException {
         var businessDocumentRequest = businessContent.businessDocument();
-        var businessDocument = ConnectorMessageBusinessDocument
-            .builder()
-            .content(toAttachment(
-                businessContent.businessDocument().document(),
-                "Business document"
-            ))
-            .detachedSignature(toDetachedSignature(businessDocumentRequest.detachedSignature()))
-            .aesType(businessDocumentRequest.aesType())
-            .build();
+        // the business document is optional: without it, the XML content is the main document
+        var businessDocument = businessDocumentRequest == null
+            ? null
+            : ConnectorMessageBusinessDocument
+              .builder()
+              .content(toAttachment(businessDocumentRequest.document(), "Business document"))
+              .detachedSignature(toDetachedSignature(businessDocumentRequest.detachedSignature()))
+              .aesType(businessDocumentRequest.aesType())
+              .build();
 
         return ConnectorMessageBusinessContent
             .builder()

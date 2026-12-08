@@ -97,17 +97,18 @@ public class ConnectorOutboundBusinessMessageStagerService
             throw new ConnectorMessageException("Business content is required");
         }
 
-        var businessDocument = businessContent.businessDocument();
-
-        if (businessDocument == null) {
-            throw new ConnectorMessageException("Business document is required");
-        }
-
         attachmentLinkerService.execute(
             businessContent.xmlContent().identifier(),
             messageIdentifier,
             ConnectorAttachmentType.BUSINESS_CONTENT
         );
+
+        var businessDocument = businessContent.businessDocument();
+
+        // the business document is optional: without it, the XML content is the main document
+        if (businessDocument == null) {
+            return;
+        }
 
         attachmentLinkerService.execute(
             businessDocument.content().identifier(),

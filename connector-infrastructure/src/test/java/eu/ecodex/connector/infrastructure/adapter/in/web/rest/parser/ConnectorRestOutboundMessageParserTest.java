@@ -48,6 +48,7 @@ import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
@@ -297,10 +298,12 @@ class ConnectorRestOutboundMessageParserTest {
             when(uploadAttachmentsService.execute(any())).thenAnswer(invocation -> {
                 List<FileUploadCommand> commands = invocation.getArgument(0);
 
-                return List.of(ConnectorMessageAttachment
+                return commands.stream()
+                               .map(command -> ConnectorMessageAttachment
                                    .builder()
-                                   .identifier("id-" + filenameOf(commands.getFirst()))
-                                   .build());
+                                   .identifier("id-" + filenameOf(command))
+                                   .build())
+                               .toList();
             });
         }
 
@@ -336,7 +339,7 @@ class ConnectorRestOutboundMessageParserTest {
 
             var result = parser.toBusinessContent(content);
 
-            verify(uploadAttachmentsService, times(3)).execute(any());
+            verify(uploadAttachmentsService, times(1)).execute(any());
             assertThat(result).extracting("xmlContent.identifier").isEqualTo("id-content.xml");
             assertThat(result).extracting("businessDocument.content.identifier")
                               .isEqualTo("id-document.pdf");
@@ -368,7 +371,7 @@ class ConnectorRestOutboundMessageParserTest {
 
             var result = parser.toBusinessContent(content);
 
-            verify(uploadAttachmentsService, times(2)).execute(any());
+            verify(uploadAttachmentsService, times(1)).execute(any());
             assertThat(result).extracting("businessDocument.detachedSignature").isNull();
         }
 
@@ -384,7 +387,7 @@ class ConnectorRestOutboundMessageParserTest {
 
             var result = parser.toBusinessContent(content);
 
-            verify(uploadAttachmentsService, times(2)).execute(any());
+            verify(uploadAttachmentsService, times(1)).execute(any());
             assertThat(result).extracting("businessDocument.detachedSignature").isNull();
         }
 
@@ -399,6 +402,42 @@ class ConnectorRestOutboundMessageParserTest {
 
             parser.toBusinessContent(content);
 
+            assertThat(remainingTempFiles()).isEmpty();
+        }
+
+        @Test
+        void should_upload_all_the_files_in_one_call() throws IOException {
+            stubUploadsReturningIdentifierFromFilename();
+            var content = businessContent(
+                multipart("document.pdf", "doc"),
+                multipart("content.xml", "<xml/>"),
+                multipart("document.pdf.sig", "sig")
+            );
+
+            parser.toBusinessContent(content);
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<FileUploadCommand>> captor = ArgumentCaptor.forClass(List.class);
+            verify(uploadAttachmentsService).execute(captor.capture());
+            assertThat(captor.getValue()).extracting(ConnectorRestOutboundMessageParserTest::filenameOf)
+                                         .containsExactly(
+                                             "document.pdf", "document.pdf.sig", "content.xml");
+        }
+
+        @Test
+        void should_register_nothing_and_leave_no_temp_files_when_a_file_cannot_be_read()
+            throws IOException {
+            var unreadable = mock(MultipartFile.class);
+            when(unreadable.getOriginalFilename()).thenReturn("content.xml");
+            when(unreadable.getName()).thenReturn("xmlContent");
+            doThrow(new IOException("disk full")).when(unreadable).transferTo(any(Path.class));
+            var content = businessContent(
+                multipart("document.pdf", "doc"), unreadable, multipart("document.pdf.sig", "sig")
+            );
+
+            assertThatThrownBy(() -> parser.toBusinessContent(content))
+                .isInstanceOf(ConnectorAttachmentUploadException.class);
+            verify(uploadAttachmentsService, never()).execute(any());
             assertThat(remainingTempFiles()).isEmpty();
         }
 

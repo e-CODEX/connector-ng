@@ -10,11 +10,14 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -28,6 +31,8 @@ import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,6 +79,30 @@ public class ConnectorAttachmentControllerTest extends AbstractWebMvcTest {
                .andExpect(status().isInternalServerError())
                .andExpect(jsonPath("$.message").value("Unable to store the uploaded attachment"))
                .andExpect(content().string(not(containsString("/srv/connector"))));
+    }
+
+    @Test
+    void should_delete_the_temp_files_already_written_when_a_later_file_fails() throws Exception {
+        var written = new ArrayList<Path>();
+        when(tempFilesHelper.create(anyString(), anyString()))
+            .thenAnswer(invocation -> {
+                if (!written.isEmpty()) {
+                    throw new IOException("No space left");
+                }
+                var file = Files.createTempFile("test-attachment-", ".tmp");
+                written.add(file);
+
+                return file;
+            });
+
+        mockMvc.perform(multipart(HttpMethod.POST, URL)
+                            .file(getAttachment("raw/fake_file.pdf", "fake_file.pdf"))
+                            .file(getAttachment("raw/fake_file.txt", "fake_file.txt"))
+                            .contentType(MediaType.MULTIPART_FORM_DATA))
+               .andExpect(status().isInternalServerError());
+
+        assertThat(written).hasSize(1).allSatisfy(file -> assertThat(file).doesNotExist());
+        verify(uploadAttachments, never()).execute(any());
     }
 
     private MockMultipartFile getAttachment(String resourcePath, String filename) {

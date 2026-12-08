@@ -16,6 +16,9 @@ import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttac
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorInternalServerException;
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.http.MediaType;
@@ -39,45 +42,71 @@ public class ConnectorAttachmentController implements ConnectorAttachmentApi {
 
     @Override
     public List<String> uploadAttachment(List<MultipartFile> attachments) {
-        var fileUploadCommands = attachments
-            .stream()
-            .map(attachment -> {
-                     try {
-                         var filename = StringUtils.cleanPath(
-                             Objects.requireNonNull(attachment.getOriginalFilename())
-                         );
-
-                         var tempLocation = tempFilesHelper.create(
-                             "upload-attachment-%s-",
-                             filename
-                         );
-                         attachment.transferTo(tempLocation);
-
-                         var contentType = attachment.getContentType() != null
-                             ? attachment.getContentType()
-                             : MediaType.APPLICATION_OCTET_STREAM_VALUE;
-
-                         return new FileUploadCommand(
-                             filename,
-                             attachment.getSize(),
-                             contentType,
-                             tempLocation,
-                             "Uploaded attachment"
-                         );
-                     } catch (IOException e) {
-                         throw new ConnectorInternalServerException(
-                             "Unable to store the uploaded attachment", e);
-                     }
-                 }
-            ).toList();
+        var fileUploadCommands = new ArrayList<FileUploadCommand>();
 
         try {
+            for (var attachment : attachments) {
+                fileUploadCommands.add(toUploadCommand(attachment));
+            }
+
             return this.uploadAttachments.execute(fileUploadCommands)
                                          .stream()
                                          .map(ConnectorMessageAttachment::identifier)
                                          .toList();
         } finally {
+            // also the files written before another one failed
             fileUploadCommands.forEach(FileUploadCommand::cleanup);
+        }
+    }
+
+    private FileUploadCommand toUploadCommand(MultipartFile attachment) {
+        Path tempLocation = null;
+
+        try {
+            var filename = StringUtils.cleanPath(
+                Objects.requireNonNull(attachment.getOriginalFilename())
+            );
+
+            tempLocation = tempFilesHelper.create("upload-attachment-%s-", filename);
+            attachment.transferTo(tempLocation);
+
+            var contentType = attachment.getContentType() == null
+                ? attachment.getContentType()
+                : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+
+            return new FileUploadCommand(
+                filename,
+                attachment.getSize(),
+                contentType,
+                tempLocation,
+                "Uploaded attachment"
+            );
+        } catch (IOException e) {
+            deleteQuietly(tempLocation, e);
+            throw new ConnectorInternalServerException(
+                "Unable to store the uploaded attachment",
+                e
+            );
+        } catch (RuntimeException e) {
+            deleteQuietly(tempLocation, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Deletes the temp file of an attachment whose upload command could not be built. A file which
+     * cannot be deleted is added to the suppressed exceptions of the failure, which it must not
+     * hide.
+     */
+    private void deleteQuietly(Path tempLocation, Exception failure) {
+        if (tempLocation == null) {
+            return;
+        }
+
+        try {
+            Files.deleteIfExists(tempLocation);
+        } catch (IOException e) {
+            failure.addSuppressed(e);
         }
     }
 }

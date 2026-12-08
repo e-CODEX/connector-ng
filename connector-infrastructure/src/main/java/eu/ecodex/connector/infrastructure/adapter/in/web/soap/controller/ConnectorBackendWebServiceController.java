@@ -350,7 +350,8 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
      *
      * @param attachments       the identifiers of the attachments
      * @param businessContent   the identifier of the business content (XML)
-     * @param businessDocument  the identifier of the business document
+     * @param businessDocument  the identifier of the business document, or {@code null} if the
+     *                          message has none
      * @param detachedSignature the identifier of the detached signature, or {@code null} if the
      *                          document has none
      */
@@ -375,12 +376,16 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
             var businessContent = request.getMessageContent();
             var document = businessContent.getDocument();
-            commands.add(toFileUploadCommand(document));
+            var detachedSignature = document != null ? document.getDetachedSignature() : null;
 
-            var detachedSignature = document.getDetachedSignature();
+            if (document != null) {
+                commands.add(toFileUploadCommand(document));
+            }
+
             if (detachedSignature != null) {
                 commands.add(toFileUploadCommand(detachedSignature));
             }
+
             commands.add(toFileUploadCommand(businessContent));
 
             var identifiers = uploadAttachments
@@ -390,7 +395,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 .toList();
 
             var next = attachmentCommands.size();
-            var documentIdentifier = identifiers.get(next++);
+            var documentIdentifier = document != null ? identifiers.get(next++) : null;
             var signatureIdentifier = detachedSignature != null ? identifiers.get(next++) : null;
 
             return new UploadedFiles(

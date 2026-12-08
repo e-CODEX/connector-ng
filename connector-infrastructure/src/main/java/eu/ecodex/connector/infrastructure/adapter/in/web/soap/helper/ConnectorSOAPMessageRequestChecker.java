@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper;
 
+import eu.ecodex.connector.domain.transition.DomibusConnectorMessageDocumentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorBadRequestException;
 import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileNames;
@@ -43,8 +44,8 @@ public class ConnectorSOAPMessageRequestChecker {
     }
 
     /**
-     * Checks a business message: its details, its content, its business document and the names of
-     * its files.
+     * Checks a business message: its details, its content, its business document, if it has one,
+     * and the names of its files.
      *
      * @param request the submitted business message, which {@link #checkRequest} accepted
      *
@@ -59,10 +60,40 @@ public class ConnectorSOAPMessageRequestChecker {
             throw new ConnectorBadRequestException("The message has no message content");
         }
 
+        if (content.getXmlContent() == null) {
+            throw new ConnectorBadRequestException("The message has no business content");
+        }
+
+        // the business document is optional: without it, the XML content is the main document
         var document = content.getDocument();
 
-        if (document == null || document.getDocument() == null) {
-            throw new ConnectorBadRequestException("The message has no business document");
+        if (document != null) {
+            checkBusinessDocument(document);
+        }
+
+        for (var attachment : request.getMessageAttachments()) {
+            checkFileName("attachment", attachment.getName());
+
+            if (attachment.getAttachment() == null) {
+                throw new ConnectorBadRequestException(
+                    "The attachment [%s] has no content".formatted(attachment.getName()));
+            }
+
+            if (!StringUtils.hasText(attachment.getMimeType())) {
+                throw new ConnectorBadRequestException(
+                    "The attachment [%s] has no mime type".formatted(attachment.getName()));
+            }
+        }
+    }
+
+    private static void checkBusinessDocument(DomibusConnectorMessageDocumentType document) {
+        if (document.getDocument() == null) {
+            throw new ConnectorBadRequestException(
+                document.getAesType() == null
+                    ? "The business document has no content"
+                    : "The aesType [%s] needs a business document, which has no content"
+                        .formatted(document.getAesType().value())
+            );
         }
 
         checkFileName("business document", document.getDocumentName());
@@ -79,20 +110,6 @@ public class ConnectorSOAPMessageRequestChecker {
             }
 
             checkFileName("detached signature", signature.getDetachedSignatureName());
-        }
-
-        for (var attachment : request.getMessageAttachments()) {
-            checkFileName("attachment", attachment.getName());
-
-            if (attachment.getAttachment() == null) {
-                throw new ConnectorBadRequestException(
-                    "The attachment [%s] has no content".formatted(attachment.getName()));
-            }
-
-            if (!StringUtils.hasText(attachment.getMimeType())) {
-                throw new ConnectorBadRequestException(
-                    "The attachment [%s] has no mime type".formatted(attachment.getName()));
-            }
         }
     }
 

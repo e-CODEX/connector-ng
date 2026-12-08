@@ -164,6 +164,34 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
         }
 
         @Test
+        void should_stage_a_message_without_business_document() {
+            var message = createMessage()
+                .toBuilder()
+                .businessContent(
+                    MessageContentTestFixtures.createContent()
+                                              .toBuilder()
+                                              .businessDocument(null)
+                                              .build()
+                )
+                .attachments(null)
+                .build();
+            when(messageRepository.save(message)).thenReturn(message);
+
+            outboundMessageStagerService.execute(message);
+
+            verify(attachmentLinkerService).execute(
+                message.businessContent().xmlContent().identifier(),
+                message.identifier(),
+                ConnectorAttachmentType.BUSINESS_CONTENT
+            );
+            verify(attachmentLinkerService, never()).execute(
+                any(), any(), eq(ConnectorAttachmentType.BUSINESS_DOCUMENT));
+            verify(attachmentLinkerService, never()).execute(
+                any(), any(), eq(ConnectorAttachmentType.DETACHED_SIGNATURE));
+            verify(outboundMessagePipelinePublisher).publish(message);
+        }
+
+        @Test
         void should_not_link_a_detached_signature_when_absent() {
             var message = withDetachedSignature(createMessage(), null);
             when(messageRepository.save(message)).thenReturn(message);
@@ -209,27 +237,6 @@ public class ConnectorOutboundBusinessMessageStagerServiceTest {
             verify(messageRepository).save(message);
             verify(attachmentLinkerService).execute(any(), any(), any());
             verifyNoInteractions(outboundMessagePipelinePublisher);
-        }
-
-        @Test
-        void should_fail_when_the_business_document_is_null() {
-            var message = createMessage()
-                .toBuilder()
-                .businessContent(
-                    MessageContentTestFixtures.createContent()
-                                              .toBuilder()
-                                              .businessDocument(null)
-                                              .build()
-                )
-                .attachments(null)
-                .build();
-            when(messageRepository.save(message)).thenReturn(message);
-
-            assertThatThrownBy(() -> outboundMessageStagerService.execute(message))
-                .isInstanceOf(ConnectorMessageException.class);
-
-            verify(messageRepository).save(message);
-            verifyNoInteractions(attachmentLinkerService, outboundMessagePipelinePublisher);
         }
 
         @Test

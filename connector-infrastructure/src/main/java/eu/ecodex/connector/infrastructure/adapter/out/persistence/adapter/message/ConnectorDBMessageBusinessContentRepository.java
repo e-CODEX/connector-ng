@@ -169,7 +169,9 @@ public class ConnectorDBMessageBusinessContentRepository implements
         var documentContent = findAttachment(businessDocument.content().identifier());
 
         var detachedSignature = businessDocument.detachedSignature();
+
         ConnectorMessageAttachmentEntity savedDetachedSignature = null;
+
         if (detachedSignature != null) {
             savedDetachedSignature = findAttachment(detachedSignature.identifier());
         }

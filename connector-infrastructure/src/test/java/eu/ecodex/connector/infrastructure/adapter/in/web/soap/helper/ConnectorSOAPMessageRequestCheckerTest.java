@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
+import eu.ecodex.connector.domain.transition.DomibusConnectorDocumentAESType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageAttachmentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorBadRequestException;
@@ -88,19 +89,54 @@ class ConnectorSOAPMessageRequestCheckerTest {
     }
 
     @Test
-    void should_refuse_a_message_without_business_document() {
+    void should_accept_a_message_without_business_document() {
+        var request = message();
+        request.getMessageContent().setDocument(null);
+
+        assertThatCode(() -> ConnectorSOAPMessageRequestChecker.checkBusinessMessage(request))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
+    void should_refuse_a_message_without_xml_content() {
         assertRefused(
-            request -> request.getMessageContent().setDocument(null),
-            "no business document"
+            request -> request.getMessageContent().setXmlContent(null),
+            "The message has no business content"
         );
     }
 
     @Test
     void should_refuse_a_business_document_without_content() {
         assertRefused(
-            request -> request.getMessageContent().getDocument().setDocument(null),
-            "no business document"
+            request -> {
+                var document = request.getMessageContent().getDocument();
+                document.setAesType(null);
+                document.setDocument(null);
+            },
+            "The business document has no content"
         );
+    }
+
+    @Test
+    void should_refuse_an_aes_type_without_business_document_content() {
+        assertRefused(
+            request -> {
+                var document = request.getMessageContent().getDocument();
+                document.setAesType(DomibusConnectorDocumentAESType.SIGNATURE_BASED);
+                document.setDocument(null);
+            },
+            "The aesType [SIGNATURE_BASED] needs a business document, which has no content"
+        );
+    }
+
+    @Test
+    void should_accept_an_aes_type_given_with_its_business_document() {
+        var request = message();
+        request.getMessageContent().getDocument()
+               .setAesType(DomibusConnectorDocumentAESType.SIGNATURE_BASED);
+
+        assertThatCode(() -> ConnectorSOAPMessageRequestChecker.checkBusinessMessage(request))
+            .doesNotThrowAnyException();
     }
 
     @Test

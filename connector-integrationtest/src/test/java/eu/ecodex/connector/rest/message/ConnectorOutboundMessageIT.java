@@ -72,6 +72,45 @@ public class ConnectorOutboundMessageIT extends AbstractBackendPushIntegrationTe
 
     @Test
     @WithProcessingModeTruststore
+    void should_return_201_when_the_aes_type_is_not_given() {
+        var parts = OutboundMessageParts.build(null, false);
+        parts.remove("businessContent.businessDocument.aesType");
+
+        var response = postSuccessfulMessage(parts);
+
+        assertThat(response).isNotNull();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_return_400_when_an_aes_type_is_given_without_the_business_document() {
+        var parts = OutboundMessageParts.build(null, false);
+        parts.remove("businessContent.businessDocument.document");
+
+        apiClient.post()
+                 .uri("/api/v1/messages/outbound")
+                 .headers(asBackend())
+                 .contentType(MediaType.MULTIPART_FORM_DATA)
+                 .body(parts)
+                 .exchange()
+                 .expectStatus().isBadRequest();
+    }
+
+    @Test
+    @WithProcessingModeTruststore
+    void should_submit_to_the_gateway_a_message_which_has_only_xml_content() {
+        var parts = OutboundMessageParts.withoutBusinessDocument(
+            OutboundMessageParts.build(null, false));
+        var sent = postSuccessfulMessage(parts);
+
+        assertThat(receive(queueProperties.gatewaySubmissionQueue())).isInstanceOf(MapMessage.class);
+        awaitTheFlowEnd(sent);
+        assertThat(messageRepository.findByIdentifier(sent.identifier()).status())
+            .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+    }
+
+    @Test
+    @WithProcessingModeTruststore
     void should_submit_the_message_to_the_gateway_when_a_backend_sends_it() {
         var sent = postSuccessfulMessage(OutboundMessageParts.build(null, false));
 

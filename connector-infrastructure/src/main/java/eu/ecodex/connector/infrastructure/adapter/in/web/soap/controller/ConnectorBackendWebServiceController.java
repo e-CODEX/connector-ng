@@ -10,8 +10,6 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.soap.controller;
 
-import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
-import eu.ecodex.connector.application.port.api.attachment.FileUploadCommand;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundBusinessMessageReceiver;
 import eu.ecodex.connector.application.port.api.message.outbound.ConnectorOutboundEvidenceMessageReceiver;
 import eu.ecodex.connector.application.port.api.transport.ConnectorAckMessageTransportStep;
@@ -21,15 +19,10 @@ import eu.ecodex.connector.application.port.api.transport.ConnectorRetrieveMessa
 import eu.ecodex.connector.application.port.api.transport.ConnectorSetMessagesTransportStepToPull;
 import eu.ecodex.connector.application.port.api.transport.command.UpdateMessageTransportCommand;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
-import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
 import eu.ecodex.connector.domain.transition.DomibsConnectorAcknowledgementType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorBackendWebService;
-import eu.ecodex.connector.domain.transition.DomibusConnectorDetachedSignatureType;
-import eu.ecodex.connector.domain.transition.DomibusConnectorMessageAttachmentType;
-import eu.ecodex.connector.domain.transition.DomibusConnectorMessageContentType;
-import eu.ecodex.connector.domain.transition.DomibusConnectorMessageDocumentType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageErrorType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageResponseType;
 import eu.ecodex.connector.domain.transition.DomibusConnectorMessageType;
@@ -39,29 +32,19 @@ import eu.ecodex.connector.domain.transition.GetMessageByIdRequest;
 import eu.ecodex.connector.domain.transition.ListPendingMessageIdsResponse;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorBadRequestException;
-import eu.ecodex.connector.infrastructure.adapter.in.web.rest.exception.ConnectorInternalServerException;
-import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPMessageAttachmentHelpers;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPMessageRequestChecker;
+import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPSubmissionUploader;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.MessageHelpers;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessageAfterDownload;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessagesAfterDownload;
-import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileNames;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
-import eu.europa.esig.dss.enumerations.MimeType;
-import jakarta.activation.DataHandler;
 import jakarta.annotation.Resource;
 import jakarta.xml.ws.WebServiceContext;
 import jakarta.xml.ws.soap.MTOM;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.cxf.jaxws.context.WrappedMessageContext;
-import org.apache.tika.Tika;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -79,22 +62,17 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
     private static final String APPLICATION_EXCEPTION_PACKAGE =
         "eu.ecodex.connector.application.exception";
     private static final String GENERIC_FAILURE_MESSAGE = "The message could not be processed";
-    private static final String DEFAULT_BUSINESS_CONTENT_NAME = "businessContent.xml";
-    // the name of the file which CXF generates for the content of an attachment part
-    private static final String GENERATED_FILE_SUFFIX = "default.tmp";
 
     private final ConnectorOutboundBusinessMessageReceiver businessMessageReceiver;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageProcessor;
     private final ConnectorListPendingTransportStepsIds listPendingMessageIds;
     private final ConnectorListPendingTransportSteps listPendingMessages;
     private final ConnectorRetrieveMessageByTransportId retrieveMessageByTransportId;
-    private final ConnectorUploadAttachments uploadAttachments;
     private final ConnectorSetMessagesTransportStepToPull changePendingMessagesStatus;
     private final ConnectorAckMessageTransportStep ackMessageTransportStep;
     private final ConnectorBackendClientVerifier backendClientVerifier;
     private final LegacyMessageHelper legacyMessageHelper;
-    private final ConnectorSOAPMessageAttachmentHelpers attachmentHelpers;
-    private final Tika tika;
+    private final ConnectorSOAPSubmissionUploader submissionUploader;
     private WebServiceContext webServiceContext;
 
     /**
@@ -115,8 +93,6 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
      *                                         (must not be null)
      * @param retrieveMessageByTransportId     the use case that retrieves a message by its
      *                                         transport identifier (must not be null)
-     * @param uploadAttachments                the use case that uploads message attachments (must
-     *                                         not be null)
      * @param changePendingMessagesStatus      the use case that marks the pending messages of a
      *                                         backend as ready to be downloaded (must not be null)
      * @param ackMessageTransportStep          the use case that updates the transport status of a
@@ -126,8 +102,8 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
      *                                         known backend client (must not be null)
      * @param legacyMessageHelper              the helper that converts messages to and from the
      *                                         legacy message format (must not be null)
-     * @param attachmentHelpers                the helpers used to process the attachments of the
-     *                                         requests (must not be null)
+     * @param submissionUploader               the uploader of the files of a submitted message
+     *                                         (must not be null)
      */
     public ConnectorBackendWebServiceController(
         ConnectorOutboundBusinessMessageReceiver businessMessageReceiver,
@@ -135,24 +111,21 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         ConnectorListPendingTransportStepsIds listPendingMessageIds,
         ConnectorListPendingTransportSteps listPendingMessages,
         ConnectorRetrieveMessageByTransportId retrieveMessageByTransportId,
-        ConnectorUploadAttachments uploadAttachments,
         ConnectorSetMessagesTransportStepToPull changePendingMessagesStatus,
         ConnectorAckMessageTransportStep ackMessageTransportStep,
         ConnectorBackendClientVerifier backendClientVerifier,
         LegacyMessageHelper legacyMessageHelper,
-        ConnectorSOAPMessageAttachmentHelpers attachmentHelpers) {
+        ConnectorSOAPSubmissionUploader submissionUploader) {
         this.businessMessageReceiver = businessMessageReceiver;
         this.outboundEvidenceMessageProcessor = outboundEvidenceMessageProcessor;
         this.listPendingMessageIds = listPendingMessageIds;
         this.listPendingMessages = listPendingMessages;
         this.retrieveMessageByTransportId = retrieveMessageByTransportId;
-        this.uploadAttachments = uploadAttachments;
         this.changePendingMessagesStatus = changePendingMessagesStatus;
         this.ackMessageTransportStep = ackMessageTransportStep;
         this.backendClientVerifier = backendClientVerifier;
         this.legacyMessageHelper = legacyMessageHelper;
-        this.attachmentHelpers = attachmentHelpers;
-        this.tika = new Tika();
+        this.submissionUploader = submissionUploader;
     }
 
     /**
@@ -194,26 +167,6 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         return isClientError(exception) && exception.getMessage() != null
             ? exception.getMessage()
             : GENERIC_FAILURE_MESSAGE;
-    }
-
-    /**
-     * Gives the file name of the business content. The XML content of the request has no name of
-     * its own: the name of its source is used when it is a usable one, and not the name of a file
-     * which the web service generated.
-     */
-    static String businessContentFileName(String sourceName) {
-        if (!StringUtils.hasText(sourceName)) {
-            return DEFAULT_BUSINESS_CONTENT_NAME;
-        }
-
-        var name = StringUtils.getFilename(StringUtils.cleanPath(sourceName));
-
-        if (name.endsWith(GENERATED_FILE_SUFFIX)
-            || ConnectorContainerFileNames.violationOf(name).isPresent()) {
-            return DEFAULT_BUSINESS_CONTENT_NAME;
-        }
-
-        return name;
     }
 
     @Resource
@@ -346,7 +299,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
                 answer.setMessageId(createdMessage.identifier());
             } else {
                 ConnectorSOAPMessageRequestChecker.checkBusinessMessage(submitMessageRequest);
-                var uploaded = uploadFiles(submitMessageRequest);
+                var uploaded = submissionUploader.upload(submitMessageRequest);
                 var parsedMessage = MessageHelpers.toBusinessCommand(
                     submitMessageRequest,
                     uploaded.attachments(),
@@ -369,213 +322,6 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         }
 
         return answer;
-    }
-
-    /**
-     * Uploads all the files of the message in one call, so that they are saved together: either all
-     * of them are registered, or none. The temp files are deleted whatever the outcome.
-     */
-    private UploadedFiles uploadFiles(DomibusConnectorMessageType request) {
-        var commands = new ArrayList<FileUploadCommand>();
-
-        try {
-            var attachmentCommands = toFileUploadCommands(request.getMessageAttachments());
-            commands.addAll(attachmentCommands);
-
-            var businessContent = request.getMessageContent();
-            var document = businessContent.getDocument();
-            var detachedSignature = document != null ? document.getDetachedSignature() : null;
-
-            if (document != null) {
-                commands.add(toFileUploadCommand(document));
-            }
-
-            if (detachedSignature != null) {
-                commands.add(toFileUploadCommand(detachedSignature));
-            }
-
-            commands.add(toFileUploadCommand(businessContent));
-
-            var identifiers = uploadAttachments
-                .execute(commands)
-                .stream()
-                .map(ConnectorMessageAttachment::identifier)
-                .toList();
-
-            var next = attachmentCommands.size();
-            var documentIdentifier = document != null ? identifiers.get(next++) : null;
-            var signatureIdentifier = detachedSignature != null ? identifiers.get(next++) : null;
-
-            return new UploadedFiles(
-                identifiers.subList(0, attachmentCommands.size()),
-                identifiers.get(next),
-                documentIdentifier,
-                signatureIdentifier
-            );
-        } finally {
-            commands.forEach(FileUploadCommand::cleanup);
-        }
-    }
-
-    private FileUploadCommand toFileUploadCommand(
-        DomibusConnectorMessageDocumentType pdfBusinessContent) {
-        Path tempFile = null;
-
-        try {
-            tempFile = attachmentHelpers.dataHandlerToTempFile(pdfBusinessContent.getDocument());
-            var file = tempFile.toFile();
-            var contentType = getContentType(tempFile, pdfBusinessContent.getDocument());
-
-            return FileUploadCommand
-                .builder()
-                .filename(StringUtils.cleanPath(pdfBusinessContent.getDocumentName()))
-                .contentType(contentType)
-                .size(file.length())
-                .tempFileLocation(tempFile)
-                .description("Registered business document")
-                .build();
-        } catch (Exception e) {
-            deleteQuietly(tempFile, e);
-            throw new ConnectorInternalServerException("Unable to read the business document", e);
-        }
-    }
-
-    private FileUploadCommand toFileUploadCommand(
-        DomibusConnectorDetachedSignatureType detachedSignature) {
-        Path tempFile = null;
-
-        try {
-            var contentType = MimeType.fromMimeTypeString(
-                detachedSignature.getMimeType().toString()
-            ).getMimeTypeString();
-
-            tempFile = attachmentHelpers.bytesToTempFile(
-                detachedSignature.getDetachedSignature(),
-                detachedSignature.getDetachedSignatureName()
-            );
-            var file = tempFile.toFile();
-
-            return FileUploadCommand
-                .builder()
-                .filename(StringUtils.cleanPath(detachedSignature.getDetachedSignatureName()))
-                .contentType(contentType)
-                .size(file.length())
-                .tempFileLocation(tempFile)
-                .description("Business document detached signature")
-                .build();
-        } catch (Exception e) {
-            deleteQuietly(tempFile, e);
-            throw new ConnectorInternalServerException(
-                "Unable to read the business document detached signature", e);
-        }
-    }
-
-    private FileUploadCommand toFileUploadCommand(
-        DomibusConnectorMessageContentType businessContent) {
-        Path tempFile = null;
-
-        try {
-            var xmlContent = businessContent.getXmlContent();
-            tempFile = attachmentHelpers.sourceToTempFile(xmlContent);
-            var filename = businessContentFileName(
-                ConnectorSOAPMessageAttachmentHelpers.getSourceFileName(xmlContent)
-            );
-            var file = tempFile.toFile();
-
-            return FileUploadCommand
-                .builder()
-                .filename(filename)
-                .contentType(MediaType.APPLICATION_XML_VALUE)
-                .size(file.length())
-                .tempFileLocation(tempFile)
-                .description("Registered business content")
-                .build();
-        } catch (Exception e) {
-            deleteQuietly(tempFile, e);
-            throw new ConnectorInternalServerException("Unable to read the business content", e);
-        }
-    }
-
-    /**
-     * Writes each attachment to a temp file. When one of them cannot be read, the files of the
-     * previous ones are deleted: the caller only cleans up the commands it received.
-     */
-    private List<FileUploadCommand> toFileUploadCommands(
-        List<DomibusConnectorMessageAttachmentType> attachments) {
-        var commands = new ArrayList<FileUploadCommand>();
-
-        try {
-            for (var attachment : attachments) {
-                commands.add(toAttachmentUploadCommand(attachment));
-            }
-        } catch (RuntimeException e) {
-            commands.forEach(FileUploadCommand::cleanup);
-            throw e;
-        }
-
-        return commands;
-    }
-
-    private FileUploadCommand toAttachmentUploadCommand(
-        DomibusConnectorMessageAttachmentType attachment) {
-        Path tempFile = null;
-
-        try {
-            tempFile = attachmentHelpers.dataHandlerToTempFile(attachment.getAttachment());
-
-            return FileUploadCommand
-                .builder()
-                .filename(StringUtils.cleanPath(attachment.getName()))
-                .contentType(attachment.getMimeType())
-                .size(tempFile.toFile().length())
-                .tempFileLocation(tempFile)
-                .description("Registered attachment")
-                .build();
-        } catch (Exception e) {
-            deleteQuietly(tempFile, e);
-            throw new ConnectorInternalServerException("Unable to read the attachment", e);
-        }
-    }
-
-    /**
-     * Deletes a temp file whose upload command could not be built. A file which cannot be deleted
-     * is added to the suppressed exceptions to the failure, which it must not hide.
-     */
-    private void deleteQuietly(Path tempFile, Exception failure) {
-        if (tempFile == null) {
-            return;
-        }
-
-        try {
-            Files.deleteIfExists(tempFile);
-        } catch (IOException e) {
-            failure.addSuppressed(e);
-        }
-    }
-
-    /**
-     * Resolves the content type of the business document, which has no field of its own for it in
-     * the request. The content is the authority: it cannot be wrong. When it does not tell, the
-     * type the backend declared for the attachment part is used, if it is a specific one.
-     */
-    private String getContentType(Path tempFile, DataHandler declared) throws IOException {
-        var detected = tika.detect(tempFile);
-
-        if (StringUtils.hasText(detected)
-            && !MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(detected)) {
-            return detected;
-        }
-
-        var declaredType = declared == null ? null : declared.getContentType();
-        if (StringUtils.hasText(declaredType)) {
-            var type = declaredType.split(";")[0].trim().toLowerCase(Locale.ROOT);
-
-            if (!type.isEmpty() && !MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(type)) {
-                return type;
-            }
-        }
-
-        return MediaType.APPLICATION_OCTET_STREAM_VALUE;
     }
 
     private List<ConnectorMessageError> toDomainErrors(
@@ -622,23 +368,5 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         log.debug("Link partner name is [{}]", backendClientName);
 
         return backendClientName;
-    }
-
-    /**
-     * The identifiers of the files of a submitted message, once uploaded.
-     *
-     * @param attachments       the identifiers of the attachments
-     * @param businessContent   the identifier of the business content (XML)
-     * @param businessDocument  the identifier of the business document, or {@code null} if the
-     *                          message has none
-     * @param detachedSignature the identifier of the detached signature, or {@code null} if the
-     *                          document has none
-     */
-    private record UploadedFiles(
-        List<String> attachments,
-        String businessContent,
-        String businessDocument,
-        String detachedSignature
-    ) {
     }
 }

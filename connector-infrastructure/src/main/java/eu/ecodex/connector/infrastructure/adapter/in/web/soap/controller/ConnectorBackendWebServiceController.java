@@ -45,8 +45,10 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSO
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.MessageHelpers;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessageAfterDownload;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessagesAfterDownload;
+import eu.ecodex.connector.infrastructure.adapter.out.security.container.ConnectorContainerFileNames;
 import eu.ecodex.connector.infrastructure.helper.LegacyMessageHelper;
 import eu.europa.esig.dss.enumerations.MimeType;
+import jakarta.activation.DataHandler;
 import jakarta.annotation.Resource;
 import jakarta.xml.ws.WebServiceContext;
 import jakarta.xml.ws.soap.MTOM;
@@ -55,6 +57,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.cxf.jaxws.context.WrappedMessageContext;
 import org.apache.tika.Tika;
@@ -76,6 +79,9 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
     private static final String APPLICATION_EXCEPTION_PACKAGE =
         "eu.ecodex.connector.application.exception";
     private static final String GENERIC_FAILURE_MESSAGE = "The message could not be processed";
+    private static final String DEFAULT_BUSINESS_CONTENT_NAME = "businessContent.xml";
+    // the name of the file which CXF generates for the content of an attachment part
+    private static final String GENERATED_FILE_SUFFIX = "default.tmp";
 
     private final ConnectorOutboundBusinessMessageReceiver businessMessageReceiver;
     private final ConnectorOutboundEvidenceMessageReceiver outboundEvidenceMessageProcessor;
@@ -147,6 +153,67 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         this.legacyMessageHelper = legacyMessageHelper;
         this.attachmentHelpers = attachmentHelpers;
         this.tika = new Tika();
+    }
+
+    /**
+     * Returns the identifier the backend gave to the request, which the answer gives back so that
+     * the backend can match it. The request may be too incomplete to have one.
+     */
+    private static String backendMessageIdOf(DomibusConnectorMessageType request) {
+        if (request == null || request.getMessageDetails() == null) {
+            return null;
+        }
+
+        return request.getMessageDetails().getBackendMessageId();
+    }
+
+    /**
+     * Tells whether the failure comes from the request and not from the connector: an error of the
+     * connector's own, or an incomplete request. Its message is written for the backend.
+     */
+    private static boolean isClientError(Exception exception) {
+        return exception instanceof ConnectorBadRequestException
+            || exception.getClass().getPackageName().startsWith(APPLICATION_EXCEPTION_PACKAGE);
+    }
+
+    /**
+     * Logs a failed operation once: a client error as a warning, as it is not a fault of the
+     * connector, anything else as an error with its stack trace.
+     */
+    private static void logFailure(String operation, Exception exception) {
+        if (isClientError(exception)) {
+            log.warn(
+                "Request to {} via SOAP endpoint refused: {}", operation, exception.getMessage()
+            );
+        } else {
+            log.error("Error {} via SOAP endpoint", operation, exception);
+        }
+    }
+
+    static String resultMessageOf(Exception exception) {
+        return isClientError(exception) && exception.getMessage() != null
+            ? exception.getMessage()
+            : GENERIC_FAILURE_MESSAGE;
+    }
+
+    /**
+     * Gives the file name of the business content. The XML content of the request has no name of
+     * its own: the name of its source is used when it is a usable one, and not the name of a file
+     * which the web service generated.
+     */
+    static String businessContentFileName(String sourceName) {
+        if (!StringUtils.hasText(sourceName)) {
+            return DEFAULT_BUSINESS_CONTENT_NAME;
+        }
+
+        var name = StringUtils.getFilename(StringUtils.cleanPath(sourceName));
+
+        if (name.endsWith(GENERATED_FILE_SUFFIX)
+            || ConnectorContainerFileNames.violationOf(name).isPresent()) {
+            return DEFAULT_BUSINESS_CONTENT_NAME;
+        }
+
+        return name;
     }
 
     @Resource
@@ -305,65 +372,6 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
     }
 
     /**
-     * Returns the identifier the backend gave to the request, which the answer gives back so that
-     * the backend can match it. The request may be too incomplete to have one.
-     */
-    private static String backendMessageIdOf(DomibusConnectorMessageType request) {
-        if (request == null || request.getMessageDetails() == null) {
-            return null;
-        }
-
-        return request.getMessageDetails().getBackendMessageId();
-    }
-
-    /**
-     * Tells whether the failure comes from the request and not from the connector: an error of the
-     * connector's own, or an incomplete request. Its message is written for the backend.
-     */
-    private static boolean isClientError(Exception exception) {
-        return exception instanceof ConnectorBadRequestException
-            || exception.getClass().getPackageName().startsWith(APPLICATION_EXCEPTION_PACKAGE);
-    }
-
-    /**
-     * Logs a failed operation once: a client error as a warning, as it is not a fault of the
-     * connector, anything else as an error with its stack trace.
-     */
-    private static void logFailure(String operation, Exception exception) {
-        if (isClientError(exception)) {
-            log.warn(
-                "Request to {} via SOAP endpoint refused: {}", operation, exception.getMessage()
-            );
-        } else {
-            log.error("Error {} via SOAP endpoint", operation, exception);
-        }
-    }
-
-    static String resultMessageOf(Exception exception) {
-        return isClientError(exception) && exception.getMessage() != null
-            ? exception.getMessage()
-            : GENERIC_FAILURE_MESSAGE;
-    }
-
-    /**
-     * The identifiers of the files of a submitted message, once uploaded.
-     *
-     * @param attachments       the identifiers of the attachments
-     * @param businessContent   the identifier of the business content (XML)
-     * @param businessDocument  the identifier of the business document, or {@code null} if the
-     *                          message has none
-     * @param detachedSignature the identifier of the detached signature, or {@code null} if the
-     *                          document has none
-     */
-    private record UploadedFiles(
-        List<String> attachments,
-        String businessContent,
-        String businessDocument,
-        String detachedSignature
-    ) {
-    }
-
-    /**
      * Uploads all the files of the message in one call, so that they are saved together: either all
      * of them are registered, or none. The temp files are deleted whatever the outcome.
      */
@@ -416,7 +424,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         try {
             tempFile = attachmentHelpers.dataHandlerToTempFile(pdfBusinessContent.getDocument());
             var file = tempFile.toFile();
-            var contentType = getContentType(tempFile);
+            var contentType = getContentType(tempFile, pdfBusinessContent.getDocument());
 
             return FileUploadCommand
                 .builder()
@@ -469,15 +477,14 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         try {
             var xmlContent = businessContent.getXmlContent();
             tempFile = attachmentHelpers.sourceToTempFile(xmlContent);
-            var sourceName = ConnectorSOAPMessageAttachmentHelpers.getSourceFileName(xmlContent);
-            var filename = StringUtils.hasText(sourceName)
-                ? StringUtils.getFilename(StringUtils.cleanPath(sourceName))
-                : "businessContent.xml";
+            var filename = businessContentFileName(
+                ConnectorSOAPMessageAttachmentHelpers.getSourceFileName(xmlContent)
+            );
             var file = tempFile.toFile();
 
             return FileUploadCommand
                 .builder()
-                .filename(filename.endsWith("default.tmp") ? "businessContent.xml" : filename)
+                .filename(filename)
                 .contentType(MediaType.APPLICATION_XML_VALUE)
                 .size(file.length())
                 .tempFileLocation(tempFile)
@@ -518,7 +525,7 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
 
             return FileUploadCommand
                 .builder()
-                .filename(attachment.getName())
+                .filename(StringUtils.cleanPath(attachment.getName()))
                 .contentType(attachment.getMimeType())
                 .size(tempFile.toFile().length())
                 .tempFileLocation(tempFile)
@@ -546,10 +553,29 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         }
     }
 
-    private String getContentType(Path tempFile) throws IOException {
-        var contentType = tika.detect(tempFile);
+    /**
+     * Resolves the content type of the business document, which has no field of its own for it in
+     * the request. The content is the authority: it cannot be wrong. When it does not tell, the
+     * type the backend declared for the attachment part is used, if it is a specific one.
+     */
+    private String getContentType(Path tempFile, DataHandler declared) throws IOException {
+        var detected = tika.detect(tempFile);
 
-        return contentType != null ? contentType : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        if (StringUtils.hasText(detected)
+            && !MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(detected)) {
+            return detected;
+        }
+
+        var declaredType = declared == null ? null : declared.getContentType();
+        if (StringUtils.hasText(declaredType)) {
+            var type = declaredType.split(";")[0].trim().toLowerCase(Locale.ROOT);
+
+            if (!type.isEmpty() && !MediaType.APPLICATION_OCTET_STREAM_VALUE.equals(type)) {
+                return type;
+            }
+        }
+
+        return MediaType.APPLICATION_OCTET_STREAM_VALUE;
     }
 
     private List<ConnectorMessageError> toDomainErrors(
@@ -596,5 +622,23 @@ public class ConnectorBackendWebServiceController implements DomibusConnectorBac
         log.debug("Link partner name is [{}]", backendClientName);
 
         return backendClientName;
+    }
+
+    /**
+     * The identifiers of the files of a submitted message, once uploaded.
+     *
+     * @param attachments       the identifiers of the attachments
+     * @param businessContent   the identifier of the business content (XML)
+     * @param businessDocument  the identifier of the business document, or {@code null} if the
+     *                          message has none
+     * @param detachedSignature the identifier of the detached signature, or {@code null} if the
+     *                          document has none
+     */
+    private record UploadedFiles(
+        List<String> attachments,
+        String businessContent,
+        String businessDocument,
+        String detachedSignature
+    ) {
     }
 }

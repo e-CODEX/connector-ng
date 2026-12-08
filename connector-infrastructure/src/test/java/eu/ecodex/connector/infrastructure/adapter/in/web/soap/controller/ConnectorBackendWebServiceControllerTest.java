@@ -23,7 +23,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import eu.ecodex.connector.FileTestFixtures;
 import eu.ecodex.connector.SoapMessageSubmitTestFixtures;
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
 import eu.ecodex.connector.application.exception.message.ConnectorLinkPartnerNotOwnerException;
@@ -49,6 +48,7 @@ import eu.ecodex.connector.domain.transition.EmptyRequestType;
 import eu.ecodex.connector.domain.transition.GetMessageByIdRequest;
 import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPMessageAttachmentHelpers;
+import eu.ecodex.connector.infrastructure.adapter.in.web.soap.helper.ConnectorSOAPSubmissionUploader;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessageAfterDownload;
 import eu.ecodex.connector.infrastructure.adapter.in.web.soap.interceptor.ProcessMessagesAfterDownload;
 import eu.ecodex.connector.infrastructure.config.property.filestorage.ConnectorFileStorageProperties;
@@ -61,7 +61,6 @@ import eu.ecodex.connector.message.TransportStepTestFixtures;
 import jakarta.activation.DataHandler;
 import jakarta.activation.DataSource;
 import jakarta.xml.ws.WebServiceContext;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -136,12 +135,11 @@ public class ConnectorBackendWebServiceControllerTest {
             listPendingMessageIds,
             listPendingTransportStepsService,
             retrieveMessageByTransportId,
-            uploadAttachments,
             changePendingMessagesStatus,
             acknowledgeMessageTransportStep,
             backendClientVerifier,
             legacyMessageHelper,
-            attachmentHelpers
+            new ConnectorSOAPSubmissionUploader(uploadAttachments, attachmentHelpers)
         );
         // @Resource field isn't constructor-injected, so set it manually
         ReflectionTestUtils.setField(backendWebService, "webServiceContext", webServiceContext);
@@ -164,30 +162,6 @@ public class ConnectorBackendWebServiceControllerTest {
                            .map(command -> MessageAttachmentTestFixtures.createAttachment())
                            .toList();
         };
-    }
-
-    private static DataHandler content(byte[] bytes, String declaredType) {
-        return new DataHandler(new DataSource() {
-            @Override
-            public InputStream getInputStream() {
-                return new ByteArrayInputStream(bytes);
-            }
-
-            @Override
-            public OutputStream getOutputStream() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public String getContentType() {
-                return declaredType;
-            }
-
-            @Override
-            public String getName() {
-                return "content";
-            }
-        });
     }
 
     private static DataHandler unreadableContent() {
@@ -500,125 +474,6 @@ public class ConnectorBackendWebServiceControllerTest {
 
             assertThatThrownBy(() -> backendWebService.acknowledgeMessage(acknowledgeMessage(true)))
                 .isInstanceOf(ConnectorLinkPartnerNotOwnerException.class);
-        }
-    }
-
-    @Nested
-    @DisplayName("uploaded files")
-    class UploadedFiles {
-        @BeforeEach
-        void stubCollaborators() {
-            stubAuthenticatedBackendClient();
-            when(uploadAttachments.execute(any())).thenAnswer(uploadedAttachments());
-            when(businessMessageReceiver.execute(any()))
-                .thenReturn(BusinessMessageTestFixtures.createOutboundMessage());
-        }
-
-        private FileUploadCommand uploaded(
-            DomibusConnectorMessageType payload, String description) {
-            backendWebService.submitMessage(payload);
-
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<FileUploadCommand>> captor = ArgumentCaptor.forClass(List.class);
-            verify(uploadAttachments).execute(captor.capture());
-
-            return captor.getValue()
-                         .stream()
-                         .filter(command -> description.equals(command.description()))
-                         .findFirst()
-                         .orElseThrow();
-        }
-
-        private DomibusConnectorMessageType messageWithDocument(DataHandler document) {
-            var payload =
-                SoapMessageSubmitTestFixtures.createBackendToConnectorMessageWithoutAttachment();
-            payload.getMessageContent().getDocument().setDocument(document);
-
-            return payload;
-        }
-
-        @Test
-        void should_normalise_the_name_of_an_attachment_like_the_other_names() {
-            var payload = SoapMessageSubmitTestFixtures.createBackendToConnectorMessage();
-            payload.getMessageAttachments().getFirst().setName("folder\\Annex.pdf");
-
-            var command = uploaded(payload, "Registered attachment");
-
-            assertThat(command.filename()).isEqualTo("folder/Annex.pdf");
-        }
-
-        @Test
-        void should_detect_the_type_of_the_business_document_from_its_content() {
-            var pdf = FileTestFixtures.readAsBytes("raw/test-pdf.pdf");
-
-            var command = uploaded(
-                messageWithDocument(content(pdf, "text/plain")), "Registered business document");
-
-            assertThat(command.contentType()).isEqualTo("application/pdf");
-        }
-
-        @Test
-        void should_use_the_declared_type_when_the_content_does_not_tell() {
-            var unknown = new byte[] {1, 2, 3, 4, 5, 6, 7, 8};
-
-            var command = uploaded(
-                messageWithDocument(content(unknown, "application/X-Custom; charset=binary")),
-                "Registered business document"
-            );
-
-            assertThat(command.contentType()).isEqualTo("application/x-custom");
-        }
-
-        @Test
-        void should_fall_back_to_a_generic_type_when_nothing_tells() {
-            var unknown = new byte[] {1, 2, 3, 4, 5, 6, 7, 8};
-
-            var command = uploaded(
-                messageWithDocument(content(unknown, "application/octet-stream")),
-                "Registered business document"
-            );
-
-            assertThat(command.contentType()).isEqualTo("application/octet-stream");
-        }
-    }
-
-    @Nested
-    @DisplayName("business content file name")
-    class BusinessContentFileName {
-        @Test
-        void should_keep_the_name_of_the_source() {
-            assertThat(ConnectorBackendWebServiceController.businessContentFileName("form.xml"))
-                .isEqualTo("form.xml");
-        }
-
-        @Test
-        void should_keep_only_the_file_name_of_a_path() {
-            assertThat(
-                ConnectorBackendWebServiceController.businessContentFileName("dir/sub/form.xml"))
-                .isEqualTo("form.xml");
-        }
-
-        @Test
-        void should_use_a_default_name_when_the_source_has_none() {
-            assertThat(ConnectorBackendWebServiceController.businessContentFileName(null))
-                .isEqualTo("businessContent.xml");
-            assertThat(ConnectorBackendWebServiceController.businessContentFileName(" "))
-                .isEqualTo("businessContent.xml");
-        }
-
-        @Test
-        void should_not_use_the_name_of_a_generated_file() {
-            assertThat(
-                ConnectorBackendWebServiceController.businessContentFileName("/tmp/default.tmp"))
-                .isEqualTo("businessContent.xml");
-        }
-
-        @Test
-        void should_not_use_a_name_which_cannot_be_used() {
-            assertThat(ConnectorBackendWebServiceController.businessContentFileName(
-                "a".repeat(300) + ".xml")).isEqualTo("businessContent.xml");
-            assertThat(ConnectorBackendWebServiceController.businessContentFileName("dir/"))
-                .isEqualTo("businessContent.xml");
         }
     }
 

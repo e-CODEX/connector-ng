@@ -39,7 +39,10 @@ public class ConnectorJmsOutboundMessageStagingListener
 
     @Override
     @Transactional
-    @JmsListener(destination = "${connector.queues.outbound-message-staging-queue}")
+    @JmsListener(
+        destination = "${connector.queues.outbound-message-staging-queue}",
+        concurrency = "${connector.jms.concurrency.outbound-staging:1-5}"
+    )
     public void handle(@NonNull ConnectorBusinessMessage message) {
         log.info("Entering outbound message [{}] staging process", message.identifier());
         outboundBusinessMessageStager.execute(message);

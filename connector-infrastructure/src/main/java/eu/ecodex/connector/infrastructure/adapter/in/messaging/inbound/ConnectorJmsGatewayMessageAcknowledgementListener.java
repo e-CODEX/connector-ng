@@ -55,7 +55,10 @@ public class ConnectorJmsGatewayMessageAcknowledgementListener {
      *
      * @throws RuntimeException if parsing the JMS message fails
      */
-    @JmsListener(destination = "${connector.queues.gateway-submission-reply-queue}")
+    @JmsListener(
+        destination = "${connector.queues.gateway-submission-reply-queue}",
+        concurrency = "${connector.jms.concurrency.gateway-reply:1-10}"
+    )
     public void handle(@NonNull MapMessage message) {
         log.info("Receiving gateway message submission confirmation");
 

@@ -104,7 +104,10 @@ public class ConnectorJmsBackendMessageDeliveryListener
     }
 
     @Override
-    @JmsListener(destination = "${connector.queues.backend-delivery-queue}")
+    @JmsListener(
+        destination = "${connector.queues.backend-delivery-queue}",
+        concurrency = "${connector.jms.concurrency.backend-delivery:1-10}"
+    )
     public void handle(@NonNull ConnectorMessage message) {
         validate(message);
 

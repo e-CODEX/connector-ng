@@ -28,6 +28,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessageError;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorMessageEvidence;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStep;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import lombok.NonNull;
@@ -43,6 +44,12 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional
 public class ConnectorAckMessageTransportStepService implements ConnectorAckMessageTransportStep {
+    private static final Set<ConnectorBusinessMessageStatus> STATUSES_BEFORE_RECEIPT = EnumSet.of(
+        ConnectorBusinessMessageStatus.CREATED,
+        ConnectorBusinessMessageStatus.FAILED,
+        ConnectorBusinessMessageStatus.SUBMITTED
+    );
+
     private static final Set<ConnectorMessageTransportStatus> TERMINAL_STATUSES = Set.of(
         ConnectorMessageTransportStatus.DELIVERED
     );
@@ -193,9 +200,10 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
 
     private void handlePulled(ConnectorMessage transportedMessage) {
         if (transportedMessage instanceof ConnectorBusinessMessage businessMessage) {
-            messageRepository.updateStatus(
+            messageRepository.updateStatusIfCurrentIn(
                 businessMessage.identifier(),
-                ConnectorBusinessMessageStatus.PULLED
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
         }
     }
@@ -239,10 +247,20 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
 
         if (message.direction() == ConnectorMessageDirection.GATEWAY_TO_BACKEND) {
             messageRepository.updateBackendIdentifier(identifier, remoteMessageIdentifier);
-            messageRepository.updateStatus(identifier, ConnectorBusinessMessageStatus.DELIVERED);
+            messageRepository.updateStatusIfCurrentIn(
+                identifier,
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
             log.info("Message [{}] delivered to backend link partner", identifier);
         } else {
-            messageRepository.updateStatus(identifier, ConnectorBusinessMessageStatus.SUBMITTED);
+            // a message which the opposite connector has already received or confirmed is not
+            // moved back to SUBMITTED: its acknowledgement can be processed after its evidences
+            messageRepository.updateStatusIfCurrentIn(
+                identifier,
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                STATUSES_BEFORE_RECEIPT
+            );
             log.info("Message [{}] delivered to gateway link partner", identifier);
         }
     }
@@ -265,7 +283,11 @@ public class ConnectorAckMessageTransportStepService implements ConnectorAckMess
         var messageIdentifier = transportedMessage.identifier();
 
         messageErrorRepository.save(messageIdentifier, errors);
-        messageRepository.updateStatus(messageIdentifier, ConnectorBusinessMessageStatus.FAILED);
+        messageRepository.updateStatusIfCurrentIn(
+            messageIdentifier,
+            ConnectorBusinessMessageStatus.FAILED,
+            ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+        );
     }
 }
 

@@ -20,6 +20,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import jakarta.annotation.Nonnull;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Repository (port) for persisting and querying {@link ConnectorBusinessMessage} objects.
@@ -102,6 +103,26 @@ public interface ConnectorMessageRepository {
     ConnectorBusinessMessage updateStatus(
         @Nonnull String identifier,
         @Nonnull ConnectorBusinessMessageStatus status);
+
+    /**
+     * Updates the status of a message, only if its status stored at that moment is one of the
+     * given ones.
+     *
+     * <p>The check and the update are a single statement, so a message which a concurrent
+     * transaction has already moved on (for example to {@code CONFIRMED}) is never moved back.
+     *
+     * @param identifier      the unique identifier of the message (must not be null)
+     * @param status          the new status (must not be null)
+     * @param currentStatuses the statuses from which the message may move to the new one (must not
+     *                        be null)
+     *
+     * @return {@code true} if the status was updated, {@code false} if the message does not exist
+     *     or has another status
+     */
+    boolean updateStatusIfCurrentIn(
+        @Nonnull String identifier,
+        @Nonnull ConnectorBusinessMessageStatus status,
+        @Nonnull Set<ConnectorBusinessMessageStatus> currentStatuses);
 
     /**
      * Retrieves a page of {@link ConnectorBusinessMessage} objects based on the pagination

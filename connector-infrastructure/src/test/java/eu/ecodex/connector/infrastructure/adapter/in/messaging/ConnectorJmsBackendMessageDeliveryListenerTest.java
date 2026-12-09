@@ -324,9 +324,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository).updateBackendIdentifier(MESSAGE_ID, BACKEND_MESSAGE_ID);
             verify(transportStepRepository)
@@ -359,9 +360,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository).updateBackendIdentifier(MESSAGE_ID, BACKEND_MESSAGE_ID);
             verify(outboundEvidenceMessageReceiver, never()).execute(any());
@@ -380,9 +382,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
             verify(transportStepRepository, never()).updateRemoteSystemIdentifier(any(), any());
@@ -514,7 +517,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
 
             verifyNoInteractions(registerMessageTransportStep);
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
-            verify(messageRepository, never()).updateStatus(any(), any());
+            verify(messageRepository, never()).updateStatusIfCurrentIn(any(), any(), any());
         }
 
         @Test
@@ -533,7 +536,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
-            verify(messageRepository, never()).updateStatus(any(), any());
+            verify(messageRepository, never()).updateStatusIfCurrentIn(any(), any(), any());
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
             verify(messageRepository, never()).setAsRejected(any());
             verify(outboundEvidenceMessageReceiver, never()).execute(any());
@@ -574,7 +577,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             );
             verify(messageRepository).setAsRejected(MESSAGE_ID);
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
-            verify(messageRepository, never()).updateStatus(any(), any());
+            verify(messageRepository, never()).updateStatusIfCurrentIn(any(), any(), any());
             verify(evidenceRepository, never()).setDeliveredToLinkPartnerAt(any());
             verify(outboundEvidenceMessageReceiver, never()).execute(any());
         }
@@ -692,7 +695,7 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
             );
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
-            verify(messageRepository, never()).updateStatus(any(), any());
+            verify(messageRepository, never()).updateStatusIfCurrentIn(any(), any(), any());
             verify(messageRepository, never()).setAsRejected(any());
             verifyNoInteractions(
                 transportStepRepository,
@@ -779,9 +782,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository).updateBackendIdentifier(
                 eq(MESSAGE_ID),
@@ -854,9 +858,10 @@ public class ConnectorJmsBackendMessageDeliveryListenerTest {
                 eq(ConnectorMessageTransportStatus.DELIVERED)
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verifyDeliveryEvidenceTriggered();
             verifyNoInteractions(submitterRegistry, submitter);

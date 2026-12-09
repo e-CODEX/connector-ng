@@ -44,12 +44,14 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * Represents the Connector Message entity used to manage and store information about connector
  * {@link ConnectorBusinessMessage} within the system.
  */
 @Entity
+@DynamicUpdate
 @Getter
 @Builder
 @NoArgsConstructor

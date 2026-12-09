@@ -65,9 +65,10 @@ public class ConnectorSetMessagesTransportStepToPullService
             var step = this.transportStepRepository.findByIdentifier(identifier);
             var transportedMessage = step.transportedMessage();
             if (transportedMessage instanceof ConnectorBusinessMessage businessMessage) {
-                this.messageRepository.updateStatus(
+                this.messageRepository.updateStatusIfCurrentIn(
                     businessMessage.identifier(),
-                    ConnectorBusinessMessageStatus.PULLED
+                    ConnectorBusinessMessageStatus.PULLED,
+                    ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
                 );
             }
         }

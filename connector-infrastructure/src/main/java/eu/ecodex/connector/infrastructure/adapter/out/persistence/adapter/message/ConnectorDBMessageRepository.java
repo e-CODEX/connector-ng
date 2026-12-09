@@ -242,6 +242,24 @@ public class ConnectorDBMessageRepository implements ConnectorMessageRepository 
     }
 
     @Override
+    @Transactional
+    public boolean updateStatusIfCurrentIn(
+        @NonNull String identifier,
+        @NonNull ConnectorBusinessMessageStatus status,
+        @NonNull Set<ConnectorBusinessMessageStatus> currentStatuses) {
+        if (currentStatuses.isEmpty()) {
+            return false;
+        }
+
+        return this.messageJpaRepository.updateStatusIfCurrentIn(
+            identifier,
+            status,
+            currentStatuses,
+            Instant.now()
+        ) > 0;
+    }
+
+    @Override
     public ConnectorPageResult<ConnectorBusinessMessage> findAll(
         @NonNull @Nonnull ConnectorMessagesListFilter filter) {
         var pageable = paginationMapper.toPageable(filter.pageRequest());

@@ -38,6 +38,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @Transactional
 public class ConnectorMessageEvidenceVerifierService implements ConnectorMessageEvidenceVerifier {
+    private static final EnumSet<ConnectorBusinessMessageStatus> STATUSES_BEFORE_RECEIPT =
+        EnumSet.of(
+            ConnectorBusinessMessageStatus.CREATED,
+            ConnectorBusinessMessageStatus.FAILED,
+            ConnectorBusinessMessageStatus.SUBMITTED
+        );
     private static final EnumSet<ConnectorEvidenceType> NEGATIVE_EVIDENCE_TYPES = EnumSet.of(
         ConnectorEvidenceType.SUBMISSION_REJECTION,
         ConnectorEvidenceType.NON_DELIVERY,
@@ -109,9 +115,10 @@ public class ConnectorMessageEvidenceVerifierService implements ConnectorMessage
 
         if (evidenceType == ConnectorEvidenceType.RELAY_REMMD_ACCEPTANCE
             && message.direction() == ConnectorMessageDirection.BACKEND_TO_GATEWAY) {
-            messageRepository.updateStatus(
+            messageRepository.updateStatusIfCurrentIn(
                 messageIdentifier,
-                ConnectorBusinessMessageStatus.RECEIVED_BY_OPPOSITE_CONNECTOR
+                ConnectorBusinessMessageStatus.RECEIVED_BY_OPPOSITE_CONNECTOR,
+                STATUSES_BEFORE_RECEIPT
             );
         }
 

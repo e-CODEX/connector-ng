@@ -15,8 +15,10 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.spi.ConnectorSecurityToolkit;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
@@ -57,6 +59,22 @@ public class ConnectorOutboundMessageSecurityStepTest {
             // TODO add ASIC-S attachment to the message and assert on it
             assertThat(outputMessage).isEqualTo(outboundMessage);
             verify(securityToolkit, times(1)).buildContainer(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("when the message is not stored yet")
+    class WhenTheMessageIsNotStoredYet {
+        @Test
+        void should_fail_with_a_not_found_exception_so_that_the_message_is_processed_again() {
+            var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
+            when(messageRepository.findByIdentifier(any())).thenReturn(null);
+
+            assertThatThrownBy(() -> outboundMessageSecurityStep.execute(outboundMessage))
+                .isInstanceOf(ConnectorMessageNotFoundException.class)
+                .hasMessageContaining(outboundMessage.identifier());
+
+            verifyNoInteractions(securityToolkit);
         }
     }
 

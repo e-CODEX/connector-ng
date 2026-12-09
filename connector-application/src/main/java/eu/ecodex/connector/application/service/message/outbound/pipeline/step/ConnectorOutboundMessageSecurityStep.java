@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector.application.service.message.outbound.pipeline.step;
 
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.application.port.spi.ConnectorSecurityToolkit;
 import eu.ecodex.connector.application.port.spi.message.ConnectorMessageRepository;
@@ -74,11 +75,15 @@ public class ConnectorOutboundMessageSecurityStep
     public ConnectorBusinessMessage execute(@NonNull ConnectorBusinessMessage outboundMessage) {
         var identifier = outboundMessage.identifier();
 
-        if (identifier == null) {
-            throw new IllegalStateException("Message identifier is null");
+        var updatedMessage = this.messageRepository.findByIdentifier(identifier);
+
+        if (updatedMessage == null) {
+            // the staging transaction may not be visible yet: the message is processed again
+            throw new ConnectorMessageNotFoundException(
+                "Outbound message [%s] is not stored yet".formatted(identifier)
+            );
         }
 
-        var updatedMessage = this.messageRepository.findByIdentifier(identifier);
         log.debug(
             "Processing outbound message [{}] ASIC-S container creation",
             updatedMessage.identifier()

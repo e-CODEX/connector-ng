@@ -11,6 +11,7 @@
 package eu.ecodex.connector.application.service.message.outbound.pipeline;
 
 import eu.ecodex.connector.application.exception.linkpartner.ConnectorGatewaySubmissionException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.application.util.ConnectorBusinessDomainUtil;
@@ -126,6 +127,14 @@ public class ConnectorOutboundMessagePipeline implements ConnectorMessagePipelin
             this.linkSubmissionStep.execute(confirmationMessage);
 
             log.info("End processing outbound connector message: [{}]", message.identifier());
+        } catch (ConnectorMessageNotFoundException e) {
+            // the message is not visible in the database yet, which is transient: it is processed
+            // again, and the backend is not told that the submission was rejected
+            log.warn(
+                "Outbound message [{}] is not stored yet, it will be processed again",
+                message.identifier()
+            );
+            throw e;
         } catch (Exception e) {
             log.error(
                 "Processing of message [{}] failed, sending the [{}] evidence to the backend",

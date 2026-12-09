@@ -11,6 +11,9 @@
 package eu.ecodex.connector.domain.model.message;
 
 import eu.ecodex.connector.domain.model.message.transport.ConnectorMessageTransportStatus;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.stream.Stream;
 import lombok.NonNull;
 
@@ -34,6 +37,24 @@ public enum ConnectorBusinessMessageStatus {
     READY_FOR_PULL,
     RECEIVED_BY_OPPOSITE_CONNECTOR,
     PULLED;
+
+    /**
+     * The statuses which the transport of a message to or from a link partner may still change.
+     *
+     * <p>The other statuses are set by the evidences or by the end of the life of the message
+     * ({@code RECEIVED_BY_OPPOSITE_CONNECTOR}, {@code CONFIRMED}, {@code REJECTED} and
+     * {@code DELETED}). A late transport update, such as the acknowledgement of a delivery which is
+     * processed after the evidence of the message, must not move the message back.
+     */
+    public static final Set<ConnectorBusinessMessageStatus> TRANSPORT_UPDATABLE_STATUSES =
+        Collections.unmodifiableSet(EnumSet.of(
+            CREATED,
+            FAILED,
+            SUBMITTED,
+            DELIVERED,
+            READY_FOR_PULL,
+            PULLED
+        ));
 
     /**
      * Returns the status whose name equals the given transport step status.

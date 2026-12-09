@@ -10,9 +10,11 @@
 
 package eu.ecodex.connector.infrastructure.adapter.out.persistence.db.repository.message;
 
+import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessageStatus;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.infrastructure.adapter.out.persistence.db.entity.message.ConnectorMessageEntity;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -60,8 +62,25 @@ public interface ConnectorMessageJpaRepository extends
             AND m.deletedAt IS NULL
         """
     )
-    void markAsDeleted(@Param("identifier") String identifier,
-                      @Param("deletedAt") Instant deletedAt);
+    void markAsDeleted(
+        @Param("identifier") String identifier,
+        @Param("deletedAt") Instant deletedAt);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+        UPDATE ConnectorMessageEntity m
+        SET m.status = :status,
+           m.updatedAt = :updatedAt
+        WHERE m.identifier = :identifier
+            AND m.status IN :currentStatuses
+        """
+    )
+    int updateStatusIfCurrentIn(
+        @Param("identifier") String identifier,
+        @Param("status") ConnectorBusinessMessageStatus status,
+        @Param("currentStatuses")
+        Collection<ConnectorBusinessMessageStatus> currentStatuses,
+        @Param("updatedAt") Instant updatedAt);
 
     void deleteByIdentifier(String identifier);
 }

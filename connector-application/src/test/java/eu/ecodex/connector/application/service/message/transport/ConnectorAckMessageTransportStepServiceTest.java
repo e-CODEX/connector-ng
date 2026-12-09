@@ -40,6 +40,7 @@ import eu.ecodex.connector.evidence.EvidenceTestFixtures;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -428,9 +429,10 @@ public class ConnectorAckMessageTransportStepServiceTest {
                 ConnectorMessageTransportStatus.PULLED,
                 0
             );
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.PULLED
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository, never()).findByIdentifier(MESSAGE_ID);
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(MESSAGE_ID);
@@ -482,9 +484,10 @@ public class ConnectorAckMessageTransportStepServiceTest {
             );
             verify(messageRepository).findByIdentifier(MESSAGE_ID);
             verify(messageRepository).updateBackendIdentifier(MESSAGE_ID, BACKEND_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.DELIVERED
+                ConnectorBusinessMessageStatus.DELIVERED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
             verifyNoInteractions(messageErrorRepository);
@@ -499,9 +502,10 @@ public class ConnectorAckMessageTransportStepServiceTest {
 
             service.execute(MESSAGE_ID, deliveredCommand());
 
-            verify(messageRepository, never()).updateStatus(
-                MESSAGE_ID,
-                ConnectorBusinessMessageStatus.SUBMITTED
+            verify(messageRepository, never()).updateStatusIfCurrentIn(
+                eq(MESSAGE_ID),
+                eq(ConnectorBusinessMessageStatus.SUBMITTED),
+                any()
             );
         }
 
@@ -572,9 +576,14 @@ public class ConnectorAckMessageTransportStepServiceTest {
                 1
             );
             verify(messageRepository).setDeliveredToLinkPartnerAt(MESSAGE_ID);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.SUBMITTED
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                EnumSet.of(
+                    ConnectorBusinessMessageStatus.CREATED,
+                    ConnectorBusinessMessageStatus.FAILED,
+                    ConnectorBusinessMessageStatus.SUBMITTED
+                )
             );
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
             verifyNoInteractions(messageErrorRepository);
@@ -618,7 +627,7 @@ public class ConnectorAckMessageTransportStepServiceTest {
 
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());
-            verify(messageRepository, never()).updateStatus(any(), any());
+            verify(messageRepository, never()).updateStatusIfCurrentIn(any(), any(), any());
         }
     }
 
@@ -644,9 +653,10 @@ public class ConnectorAckMessageTransportStepServiceTest {
                 1
             );
             verify(messageErrorRepository).save(MESSAGE_ID, errors);
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 MESSAGE_ID,
-                ConnectorBusinessMessageStatus.FAILED
+                ConnectorBusinessMessageStatus.FAILED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
             verify(messageRepository, never()).setDeliveredToLinkPartnerAt(any());
             verify(messageRepository, never()).updateBackendIdentifier(any(), any());

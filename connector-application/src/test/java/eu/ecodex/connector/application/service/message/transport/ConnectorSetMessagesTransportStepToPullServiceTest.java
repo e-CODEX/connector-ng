@@ -129,7 +129,11 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
                 List.of("step-1"),
                 ConnectorMessageTransportStatus.PULLED
             );
-            verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
+            verify(messageRepository).updateStatusIfCurrentIn(
+                "msg-1",
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
             verifyNoMoreInteractions(messageRepository);
         }
 
@@ -163,7 +167,11 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
                 List.of("step-1"),
                 ConnectorMessageTransportStatus.PULLED
             );
-            verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
+            verify(messageRepository).updateStatusIfCurrentIn(
+                "msg-1",
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
         }
     }
 
@@ -201,8 +209,16 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
 
             service.execute(BACKEND_NAME, stepIds);
 
-            verify(messageRepository).updateStatus("msg-1", ConnectorBusinessMessageStatus.PULLED);
-            verify(messageRepository).updateStatus("msg-2", ConnectorBusinessMessageStatus.PULLED);
+            verify(messageRepository).updateStatusIfCurrentIn(
+                "msg-1",
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
+            verify(messageRepository).updateStatusIfCurrentIn(
+                "msg-2",
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
             verifyNoMoreInteractions(messageRepository);
         }
 
@@ -235,7 +251,11 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
 
             service.execute(BACKEND_NAME, List.of("step-1", "step-2", "step-3"));
 
-            verify(messageRepository).updateStatus("msg-2", ConnectorBusinessMessageStatus.PULLED);
+            verify(messageRepository).updateStatusIfCurrentIn(
+                "msg-2",
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
             verifyNoMoreInteractions(messageRepository);
         }
 
@@ -265,9 +285,10 @@ public class ConnectorSetMessagesTransportStepToPullServiceTest {
                 List.of("step-1"),
                 ConnectorMessageTransportStatus.PULLED
             );
-            orders.verify(messageRepository).updateStatus(
+            orders.verify(messageRepository).updateStatusIfCurrentIn(
                 "msg-1",
-                ConnectorBusinessMessageStatus.PULLED
+                ConnectorBusinessMessageStatus.PULLED,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
         }
     }

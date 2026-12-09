@@ -30,6 +30,7 @@ import eu.ecodex.connector.domain.model.message.ConnectorMessageDirection;
 import eu.ecodex.connector.domain.model.message.ConnectorMessageResolvedEvent;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.message.BusinessMessageTestFixtures;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -204,9 +205,14 @@ public class ConnectorMessageEvidenceVerifierServiceTest {
                 message
             );
 
-            verify(messageRepository).updateStatus(
+            verify(messageRepository).updateStatusIfCurrentIn(
                 message.identifier(),
-                ConnectorBusinessMessageStatus.RECEIVED_BY_OPPOSITE_CONNECTOR
+                ConnectorBusinessMessageStatus.RECEIVED_BY_OPPOSITE_CONNECTOR,
+                EnumSet.of(
+                    ConnectorBusinessMessageStatus.CREATED,
+                    ConnectorBusinessMessageStatus.FAILED,
+                    ConnectorBusinessMessageStatus.SUBMITTED
+                )
             );
             verifyNoMoreInteractions(messageRepository);
             verifyNoInteractions(attachmentCleanupPublisher);

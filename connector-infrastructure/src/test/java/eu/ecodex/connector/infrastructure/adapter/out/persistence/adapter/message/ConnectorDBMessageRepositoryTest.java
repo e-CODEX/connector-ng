@@ -31,6 +31,7 @@ import eu.ecodex.connector.message.BusinessMessageTestFixtures;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -300,6 +301,74 @@ public class ConnectorDBMessageRepositoryTest extends AbstractRepositoryTest {
                 MESSAGE_ID
             );
             return timestamp == null ? null : timestamp.toInstant();
+        }
+    }
+
+    @Nested
+    @DisplayName("update status if current in")
+    class UpdateStatusIfCurrentIn {
+        @Test
+        @WithFullMessageData
+        void should_update_the_status_when_the_current_status_is_allowed() {
+            var current = jpaRepository.findByIdentifier(MESSAGE_ID).getStatus();
+
+            var updated = repository.updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                EnumSet.of(current)
+            );
+            flushAndClear();
+
+            assertThat(updated).isTrue();
+            assertThat(jpaRepository.findByIdentifier(MESSAGE_ID).getStatus())
+                .isEqualTo(ConnectorBusinessMessageStatus.SUBMITTED);
+        }
+
+        @Test
+        @WithFullMessageData
+        void should_not_move_back_a_message_which_is_already_confirmed() {
+            repository.setAsConfirmed(MESSAGE_ID);
+            flushAndClear();
+
+            var updated = repository.updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                EnumSet.of(
+                    ConnectorBusinessMessageStatus.CREATED,
+                    ConnectorBusinessMessageStatus.SUBMITTED
+                )
+            );
+            flushAndClear();
+
+            assertThat(updated).isFalse();
+            var message = jpaRepository.findByIdentifier(MESSAGE_ID);
+            assertThat(message.getStatus()).isEqualTo(ConnectorBusinessMessageStatus.CONFIRMED);
+            assertThat(message.getConfirmedAt()).isNotNull();
+        }
+
+        @Test
+        void should_return_false_when_the_message_does_not_exist() {
+            assertThat(repository.updateStatusIfCurrentIn(
+                "unknown",
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                EnumSet.of(ConnectorBusinessMessageStatus.CREATED)
+            )).isFalse();
+        }
+
+        @Test
+        void should_return_false_when_no_current_status_is_allowed() {
+            assertThat(repository.updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.SUBMITTED,
+                EnumSet.noneOf(ConnectorBusinessMessageStatus.class)
+            )).isFalse();
+        }
+
+        @Test
+        void should_fail_when_an_argument_is_null() {
+            assertThatNullPointerException().isThrownBy(() -> repository
+                .updateStatusIfCurrentIn(null, ConnectorBusinessMessageStatus.SUBMITTED,
+                    EnumSet.of(ConnectorBusinessMessageStatus.CREATED)));
         }
     }
 

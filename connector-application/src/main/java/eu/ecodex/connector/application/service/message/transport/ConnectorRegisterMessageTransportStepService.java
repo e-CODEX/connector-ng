@@ -200,9 +200,10 @@ public class ConnectorRegisterMessageTransportStepService
         ConnectorMessage message,
         ConnectorMessageTransportStatus status) {
         if (message instanceof ConnectorBusinessMessage) {
-            messageRepository.updateStatus(
+            messageRepository.updateStatusIfCurrentIn(
                 message.identifier(),
-                ConnectorBusinessMessageStatus.fromTransportStep(status.name())
+                ConnectorBusinessMessageStatus.fromTransportStep(status.name()),
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
             );
         }
     }

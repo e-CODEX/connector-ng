@@ -275,7 +275,11 @@ public class ConnectorJmsBackendMessageDeliveryListener
         }
 
         messageRepository.setDeliveredToLinkPartnerAt(identifier);
-        messageRepository.updateStatus(identifier, ConnectorBusinessMessageStatus.DELIVERED);
+        messageRepository.updateStatusIfCurrentIn(
+            identifier,
+            ConnectorBusinessMessageStatus.DELIVERED,
+            ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+        );
 
         if (backendIdentifier != null) {
             messageRepository.updateBackendIdentifier(identifier, backendIdentifier);

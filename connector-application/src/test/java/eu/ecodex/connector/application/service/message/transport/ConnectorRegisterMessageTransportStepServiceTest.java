@@ -66,26 +66,26 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
 
     private ConnectorBusinessMessage message() {
         return BusinessMessageTestFixtures.createInboundMessage().toBuilder()
-            .identifier(MESSAGE_ID)
-            .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
-            .backendName(BACKEND_NAME)
-            .gatewayName(GATEWAY_NAME)
-            .build();
+                                          .identifier(MESSAGE_ID)
+                                          .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
+                                          .backendName(BACKEND_NAME)
+                                          .gatewayName(GATEWAY_NAME)
+                                          .build();
     }
 
     private ConnectorEvidenceMessage evidenceMessage() {
         return EvidenceMessageTestFixtures.createDeliveryEvidenceMessage().toBuilder()
-            .identifier(MESSAGE_ID)
-            .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
-            .backendName(BACKEND_NAME)
-            .gatewayName(GATEWAY_NAME)
-            .build();
+                                          .identifier(MESSAGE_ID)
+                                          .direction(ConnectorMessageDirection.GATEWAY_TO_BACKEND)
+                                          .backendName(BACKEND_NAME)
+                                          .gatewayName(GATEWAY_NAME)
+                                          .build();
     }
 
     private ConnectorMessageProcessingConfiguration configuration() {
         return ConnectorMessageProcessingConfiguration.builder()
-            .transportIdSuffix(TRANSPORT_SUFFIX)
-            .build();
+                                                      .transportIdSuffix(TRANSPORT_SUFFIX)
+                                                      .build();
     }
 
     @Nested
@@ -103,8 +103,8 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
 
             verify(transportStepRepository).save(
                 argThat(step ->
-                    step.numberOfAttempts() == 1
-                        && step.status() == ConnectorMessageTransportStatus.SUBMITTED
+                            step.numberOfAttempts() == 1
+                                && step.status() == ConnectorMessageTransportStatus.SUBMITTED
                 )
             );
 
@@ -150,8 +150,11 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             service.execute(message(), status);
 
             verify(transportStepRepository).update(TRANSPORT_STEP_ID, status, 3);
-            verify(messageRepository).updateStatus(
-                MESSAGE_ID, ConnectorBusinessMessageStatus.fromTransportStep(status.name()));
+            verify(messageRepository).updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.fromTransportStep(status.name()),
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
         }
 
         @Test
@@ -210,9 +213,9 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
         @Test
         void should_return_the_step_returned_by_the_repository() {
             var saved = TransportStepTestFixtures.createTransportStepWithBusinessMessage()
-                .toBuilder()
-                .transportedMessage(message())
-                .build();
+                                                 .toBuilder()
+                                                 .transportedMessage(message())
+                                                 .build();
             when(processingConfigurationProvider.getConfiguration()).thenReturn(configuration());
             when(transportStepRepository.save(any())).thenReturn(saved);
 
@@ -238,8 +241,8 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
         @Test
         void should_use_the_gateway_name_when_the_message_goes_from_the_backend_to_the_gateway() {
             var outbound = message().toBuilder()
-                .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
-                .build();
+                                    .direction(ConnectorMessageDirection.BACKEND_TO_GATEWAY)
+                                    .build();
             when(processingConfigurationProvider.getConfiguration()).thenReturn(configuration());
             when(transportStepRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -266,7 +269,11 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
 
             var result = service.execute(message(), status);
 
-            verify(messageRepository).updateStatus(MESSAGE_ID, expectedStatus);
+            verify(messageRepository).updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                expectedStatus,
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
             assertThat(result.transportedMessage())
                 .isInstanceOfSatisfying(
                     ConnectorBusinessMessage.class,
@@ -334,8 +341,11 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             assertThat(result.status()).isEqualTo(status);
             verify(transportStepRepository).update(TRANSPORT_STEP_ID, status, 2);
             verify(transportStepRepository, never()).save(any());
-            verify(messageRepository).updateStatus(
-                MESSAGE_ID, ConnectorBusinessMessageStatus.fromTransportStep(status.name()));
+            verify(messageRepository).updateStatusIfCurrentIn(
+                MESSAGE_ID,
+                ConnectorBusinessMessageStatus.fromTransportStep(status.name()),
+                ConnectorBusinessMessageStatus.TRANSPORT_UPDATABLE_STATUSES
+            );
         }
 
         @Test
@@ -389,7 +399,7 @@ public class ConnectorRegisterMessageTransportStepServiceTest {
             for (var existingStatus : ConnectorMessageTransportStatus.values()) {
                 existing(existingStatus, 1);
                 lenient().when(transportStepRepository.update(any(), any(), anyInt()))
-                    .thenReturn(TransportStepTestFixtures.createTransportStepWithBusinessMessage());
+                         .thenReturn(TransportStepTestFixtures.createTransportStepWithBusinessMessage());
 
                 service.execute(message(), ConnectorMessageTransportStatus.FAILED);
             }

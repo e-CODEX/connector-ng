@@ -23,42 +23,57 @@ import java.util.UUID;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Default implementation of {@link ConnectorUploadAttachments}.
  */
 @Slf4j
 @Service
-@Transactional
 public class ConnectorUploadAttachmentsService implements ConnectorUploadAttachments {
     private final ConnectorMessageAttachmentRepository attachmentRepository;
     private final ConnectorFileStorageProvider storageProvider;
+    private final TransactionTemplate transactionTemplate;
 
+    /**
+     * Creates the service.
+     *
+     * @param attachmentRepository the repository in which the attachments are saved
+     * @param storageProvider      the storage to which the files are copied
+     * @param transactionManager   the transaction manager of the transaction in which the
+     *                             attachments are saved
+     */
     public ConnectorUploadAttachmentsService(
         ConnectorMessageAttachmentRepository attachmentRepository,
-        ConnectorFileStorageProvider storageProvider) {
+        ConnectorFileStorageProvider storageProvider,
+        PlatformTransactionManager transactionManager) {
         this.attachmentRepository = attachmentRepository;
         this.storageProvider = storageProvider;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
     public List<ConnectorMessageAttachment> execute(@NonNull List<FileUploadCommand> files) {
         log.info("Uploading attachments");
 
-        var saved = new ArrayList<ConnectorMessageAttachment>();
+        var attachments = new ArrayList<ConnectorMessageAttachment>();
         var uploaded = new ArrayList<String>();
 
         try {
             for (var uploadCommand : files) {
-                saved.add(upload(uploadCommand, uploaded));
+                attachments.add(upload(uploadCommand, uploaded));
             }
+
+            return transactionTemplate.execute(status -> save(attachments));
         } catch (Exception e) {
             deleteUploadedFiles(uploaded);
             throw new ConnectorMessageAttachmentException(e.getMessage());
         }
+    }
 
-        return List.copyOf(saved);
+    private List<ConnectorMessageAttachment> save(List<ConnectorMessageAttachment> attachments) {
+        return attachments.stream().map(attachmentRepository::save).toList();
     }
 
     private ConnectorMessageAttachment upload(
@@ -77,19 +92,16 @@ public class ConnectorUploadAttachmentsService implements ConnectorUploadAttachm
             .type(ConnectorAttachmentType.ATTACHMENT)
             .build();
 
-        var savedAttachment = this.attachmentRepository.save(attachmentToSave);
-
-        // the file is registered before the upload so that a failing upload is not missed
+        // the file is registered before the upload so that a failing upload is removed too
         uploaded.add(identifier);
         this.storageProvider.save(attachmentToSave, uploadCommand.tempFileLocation());
 
-        return savedAttachment;
+        return attachmentToSave;
     }
 
     /**
-     * Removes from the storage the files already uploaded when a later file fails. The database
-     * records are rolled back with the transaction, but the storage is not transactional: the files
-     * would stay there, with no record that tells they exist.
+     * Removes from the storage the files already uploaded when a later file fails or when the
+     * attachments cannot be saved.
      */
     private void deleteUploadedFiles(List<String> uploaded) {
         for (var identifier : uploaded) {

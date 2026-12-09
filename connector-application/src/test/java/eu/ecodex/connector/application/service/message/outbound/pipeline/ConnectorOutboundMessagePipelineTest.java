@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.linkpartner.ConnectorGatewaySubmissionException;
+import eu.ecodex.connector.application.exception.message.ConnectorMessageNotFoundException;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessagePipeline;
 import eu.ecodex.connector.application.port.api.message.pipeline.ConnectorMessageStep;
 import eu.ecodex.connector.domain.model.message.ConnectorBusinessMessage;
@@ -125,6 +126,22 @@ public class ConnectorOutboundMessagePipelineTest {
             verify(acceptanceStep, never()).execute(outboundMessage);
             verify(confirmationStep, never()).execute(outboundMessage);
             verify(rejectionService).reject(outboundMessage);
+            verify(linkSubmissionStep, never()).execute(any());
+        }
+
+        @Test
+        void should_process_the_message_again_without_rejecting_it_when_it_is_not_stored_yet() {
+            var outboundMessage = BusinessMessageTestFixtures.createOutboundMessage();
+
+            when(validationStep.execute(any())).thenReturn(outboundMessage);
+            doThrow(new ConnectorMessageNotFoundException("not stored yet"))
+                .when(securityStep).execute(any());
+
+            assertThatThrownBy(() -> outboundMessagePipeline.process(outboundMessage))
+                .isInstanceOf(ConnectorMessageNotFoundException.class);
+
+            verify(rejectionService, never()).reject(any());
+            verify(gatewayNameStep, never()).execute(any());
             verify(linkSubmissionStep, never()).execute(any());
         }
 

@@ -14,9 +14,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @SuppressWarnings("DataFlowIssue")
 
@@ -48,6 +51,8 @@ public class ConnectorUploadAttachmentsServiceTest {
     private ConnectorMessageAttachmentRepository attachmentRepository;
     @Mock
     private ConnectorFileStorageProvider storageProvider;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @InjectMocks
     private ConnectorUploadAttachmentsService uploadAttachmentsService;
@@ -112,12 +117,59 @@ public class ConnectorUploadAttachmentsServiceTest {
     }
 
     @Nested
+    @DisplayName("transaction")
+    class Transaction {
+        @Test
+        void should_copy_the_files_before_the_transaction_and_save_the_attachments_in_it()
+            throws IOException {
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+            uploadAttachmentsService.execute(List.of(command("a.txt"), command("b.txt")));
+
+            var order = inOrder(storageProvider, transactionManager, attachmentRepository);
+            order.verify(storageProvider, times(2)).save(any(), (Path) any());
+            order.verify(transactionManager).getTransaction(any());
+            order.verify(attachmentRepository, times(2)).save(any());
+            order.verify(transactionManager).commit(any());
+        }
+
+        @Test
+        void should_not_open_a_transaction_when_a_file_cannot_be_uploaded() throws IOException {
+            doThrow(new IllegalStateException("storage down"))
+                .when(storageProvider).save(any(), (Path) any());
+
+            var commands = List.of(command("a.txt"));
+
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
+                .isInstanceOf(ConnectorMessageAttachmentException.class);
+
+            verifyNoInteractions(transactionManager, attachmentRepository);
+        }
+
+        @Test
+        void should_roll_back_and_remove_the_files_when_the_attachments_cannot_be_saved()
+            throws IOException {
+            when(attachmentRepository.save(any()))
+                .thenThrow(new IllegalStateException("database down"));
+
+            var commands = List.of(command("a.txt"), command("b.txt"));
+
+            assertThatThrownBy(() -> uploadAttachmentsService.execute(commands))
+                .isInstanceOf(ConnectorMessageAttachmentException.class)
+                .hasMessageContaining("database down");
+
+            verify(transactionManager).rollback(any());
+            verify(transactionManager, never()).commit(any());
+            verify(storageProvider, times(2)).deleteByIdentifier(any());
+        }
+    }
+
+    @Nested
     @DisplayName("when the upload fails")
     class WhenUploadFails {
         @Test
         void should_fail_when_the_storage_provider_fails() throws IOException {
-            var savedAttachment = MessageAttachmentTestFixtures.createAttachment();
-            when(attachmentRepository.save(any())).thenReturn(savedAttachment);
             doThrow(RuntimeException.class).when(storageProvider).save(any(), (Path) any());
 
             var tempFile = provideTemporaryPath();
@@ -137,8 +189,6 @@ public class ConnectorUploadAttachmentsServiceTest {
         void should_remove_the_files_already_uploaded_when_a_later_upload_fails()
             throws IOException {
             var uploaded = new ArrayList<String>();
-            when(attachmentRepository.save(any()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
             when(storageProvider.save(any(), (Path) any())).thenAnswer(invocation -> {
                 ConnectorMessageAttachment attachment = invocation.getArgument(0);
                 uploaded.add(attachment.identifier());
@@ -157,13 +207,12 @@ public class ConnectorUploadAttachmentsServiceTest {
             // the two uploaded files and the one whose upload failed
             assertThat(uploaded).hasSize(3);
             uploaded.forEach(identifier -> verify(storageProvider).deleteByIdentifier(identifier));
+            verifyNoInteractions(attachmentRepository);
         }
 
         @Test
         void should_keep_the_failure_when_an_uploaded_file_cannot_be_removed()
             throws IOException {
-            when(attachmentRepository.save(any()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
             when(storageProvider.save(any(), (Path) any()))
                 .thenReturn("saved")
                 .thenThrow(new IllegalStateException("storage down"));

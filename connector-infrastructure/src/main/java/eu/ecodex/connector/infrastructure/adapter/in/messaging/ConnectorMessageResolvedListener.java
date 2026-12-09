@@ -47,7 +47,10 @@ public class ConnectorMessageResolvedListener
     }
 
     @Override
-    @JmsListener(destination = "connector.queues.resolved-message-cleanup-processing-queue")
+    @JmsListener(
+        destination = "connector.queues.resolved-message-cleanup-processing-queue",
+        concurrency = "${connector.jms.concurrency.resolved-cleanup:1-2}"
+    )
     public void handle(@NonNull ConnectorMessageResolvedEvent event) {
         cleanup.execute(event.messageIdentifier());
     }

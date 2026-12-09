@@ -47,7 +47,10 @@ public class ConnectorJmsInboundMessagePipelineListener
 
     @Override
     @Transactional
-    @JmsListener(destination = "${connector.queues.inbound-message-processing-queue}")
+    @JmsListener(
+        destination = "${connector.queues.inbound-message-processing-queue}",
+        concurrency = "${connector.jms.concurrency.inbound-processing:1-20}"
+    )
     public void handle(@NonNull ConnectorBusinessMessage message) {
         log.info("Entering inbound message [{}] processing pipeline ", message.identifier());
         this.inboundMessagePipeline.process(message);

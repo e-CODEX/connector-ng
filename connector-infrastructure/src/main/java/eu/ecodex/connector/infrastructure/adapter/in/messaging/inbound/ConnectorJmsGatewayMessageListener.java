@@ -103,7 +103,10 @@ public class ConnectorJmsGatewayMessageListener {
      *                      message properties or payloads.
      */
     @Transactional
-    @JmsListener(destination = "${connector.queues.gateway-reception-queue}")
+    @JmsListener(
+        destination = "${connector.queues.gateway-reception-queue}",
+        concurrency = "${connector.jms.concurrency.gateway-reception:1-10}"
+    )
     public void handle(@NonNull MapMessage message) throws JMSException {
         log.info("Receiving message from the gateway");
 

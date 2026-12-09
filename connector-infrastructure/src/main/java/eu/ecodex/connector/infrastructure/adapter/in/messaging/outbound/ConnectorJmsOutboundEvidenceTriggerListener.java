@@ -35,7 +35,10 @@ public class ConnectorJmsOutboundEvidenceTriggerListener
 
     @Override
     @Transactional
-    @JmsListener(destination = "${connector.queues.outbound-evidence-trigger-queue}")
+    @JmsListener(
+        destination = "${connector.queues.outbound-evidence-trigger-queue}",
+        concurrency = "${connector.jms.concurrency.outbound-evidence-trigger:1-3}"
+    )
     public void handle(@NonNull ConnectorTriggeredEvidenceMessage message) {
         log.info("Processing evidence trigger message [{}]", message.identifier());
         outboundEvidenceMessageProcessor.execute(message);

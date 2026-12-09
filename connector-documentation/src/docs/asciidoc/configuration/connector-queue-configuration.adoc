@@ -85,6 +85,123 @@ connector.queues.inbound-evidence-trigger-queue=connector.queues.inbound-evidenc
 connector.queues.backend-delivery-queue=connector.queues.backend-delivery-queue
 connector.queues.resolved-message-cleanup-processing-queue=connector.queues.resolved-message-cleanup-processing-queue
 ----
+== Consumers and transactions
+
+Each connector queue is read by a JMS listener, which runs several consumers at once.
+A message goes through several queues one after the other (for example staging, then processing, then delivery), so the listeners which do the heavy work get more consumers than the others.
+
+Every consumer works in a transaction on both the database and the broker.
+The number of consumers, the connection pools and the number of active transactions must therefore be sized together.
+
+=== Number of consumers
+
+The number of consumers of each listener is set with `connector.jms.concurrency.<listener>`, as `<min>-<max>`, for example `1-20`.
+The properties are optional: when a property is not set, its default value is used.
+
+.Consumers of the listeners
+[cols="35,40,10,15"]
+|===
+| Property | Description | Optional | Default
+
+| `connector.jms.concurrency.outbound-processing`
+| Processing of the outbound messages: ASiC-S container, signature and submission to the gateway.
+| Yes
+| `1-20`
+
+| `connector.jms.concurrency.inbound-processing`
+| Processing of the inbound messages: validation of the container and submission to the backend.
+| Yes
+| `1-20`
+
+| `connector.jms.concurrency.backend-delivery`
+| Delivery of the messages to the backends, which wait for the answer of the backend.
+| Yes
+| `1-10`
+
+| `connector.jms.concurrency.outbound-staging`
+| Saving of the outbound messages.
+| Yes
+| `1-5`
+
+| `connector.jms.concurrency.inbound-staging`
+| Saving of the inbound messages.
+| Yes
+| `1-5`
+
+| `connector.jms.concurrency.gateway-reception`
+| Reception of the messages from the gateway.
+| Yes
+| `1-10`
+
+| `connector.jms.concurrency.gateway-reply`
+| Answers of the gateway to the submitted messages.
+| Yes
+| `1-10`
+
+| `connector.jms.concurrency.outbound-evidence-trigger`
+| Evidences triggered by the backends for the outbound messages.
+| Yes
+| `1-3`
+
+| `connector.jms.concurrency.inbound-evidence-trigger`
+| Evidences triggered by the backends for the inbound messages.
+| Yes
+| `1-3`
+
+| `connector.jms.concurrency.resolved-cleanup`
+| Deletion of the attachments of the resolved messages.
+| Yes
+| `1-2`
+|===
+
+The listeners of the table add up to 88 consumers when they all run at their maximum.
+`spring.jms.listener.min-concurrency` and `spring.jms.listener.max-concurrency` (`1` and `10` in the distribution) only apply to a listener which has no setting of its own, which is none of them.
+
+=== Pools and active transactions
+
+.Pools and active transactions
+[cols="35,40,10,15"]
+|===
+| Property | Description | Optional | Default
+
+| `spring.jta.atomikos.datasource.max-pool-size`
+| Maximum number of connections of the database pool. A transaction which finds the pool empty waits for a connection. The database must accept this number of connections for each connector instance (`max_connections`).
+| Yes
+| `100` in the distribution
+
+| `spring.jta.atomikos.connectionfactory.max-pool-size`
+| Maximum number of connections of the broker pool. Each running consumer holds one.
+| Yes
+| `100` in the distribution
+
+| `spring.jta.atomikos.properties.max-actives`
+| Maximum number of transactions active at once. A further transaction fails with `Max number of active transactions reached`.
+| Yes
+| `300` in the distribution (`50` if not set)
+|===
+
+=== Sizing
+
+* `max-actives` must be at least the consumers that can run at once plus the web requests (REST or SOAP) which open a transaction at the same time, for example a backend sending a batch of messages.
+* The broker pool must cover the total of the maximums of the `connector.jms.concurrency.*` settings.
+* The database pool must cover the consumers which work on the database and the web requests (REST or SOAP).
+* More consumers than the pools or the machine can serve add waiting, not throughput: the processing speed is usually limited by the CPU, the database, or the gateway and the backends.
+
+The default values are a starting point, not measured values.
+To raise the capacity, raise the consumers of the listeners that have a growing queue first, then the pools and `max-actives` to match.
+The errors `Max number of active transactions reached` or a connection pool that is exhausted show that these values are too low for the load.
+
+.Configuration Example
+[source,properties]
+----
+connector.jms.concurrency.outbound-processing=1-20
+connector.jms.concurrency.inbound-processing=1-20
+connector.jms.concurrency.backend-delivery=1-10
+spring.jta.atomikos.datasource.max-pool-size=100
+spring.jta.atomikos.connectionfactory.max-pool-size=100
+spring.jta.atomikos.properties.max-actives=300
+----
+
 [#_dead_letter_queues]
 == Dead letter queues and replay
 

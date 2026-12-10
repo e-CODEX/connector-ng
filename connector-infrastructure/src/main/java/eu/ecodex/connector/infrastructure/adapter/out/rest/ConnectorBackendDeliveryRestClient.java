@@ -24,7 +24,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Implementation of Backend message delivery via REST
+ * Implementation of Backend message delivery via REST.
+ *
+ * <p>Pushes a message to the backend of its link partner over REST.
  */
 @Slf4j
 @Component
@@ -37,7 +39,6 @@ public class ConnectorBackendDeliveryRestClient {
         this.linkPartnerProvider = linkPartnerProvider;
         this.restClient = restClient;
     }
-
 
     /**
      * Submit message to the linked partner in the message.
@@ -55,7 +56,6 @@ public class ConnectorBackendDeliveryRestClient {
                     "Link Partner not found by name %s".formatted(linkPartnerName));
             }
             var deliveryEndpoint = partner.pushAddress();
-
             log.debug("Pushing message {} to {}", message.identifier(), deliveryEndpoint);
 
             return restClient.post()
@@ -66,9 +66,14 @@ public class ConnectorBackendDeliveryRestClient {
                 .body(message)
                 .retrieve()
                 .body(ConnectorBackendDeliveryResponse.class);
-
-        } catch (RestClientException | ConnectorLinkPartnerException ex) {
-            throw new ConnectorBackendDeliveryException("Backend unreachable.", ex.getCause());
+        } catch (ConnectorLinkPartnerException ex) {
+            throw new ConnectorBackendDeliveryException("Partner backend configuration error", ex);
+        } catch (RestClientException ex) {
+            throw new ConnectorBackendDeliveryException("Could not deliver message to backend", ex);
+        } catch (Exception ex) {
+            throw new ConnectorBackendDeliveryException(
+                "Unexpected error while delivering message to backend '%s'"
+                    .formatted(message.linkPartnerName()), ex);
         }
     }
 }

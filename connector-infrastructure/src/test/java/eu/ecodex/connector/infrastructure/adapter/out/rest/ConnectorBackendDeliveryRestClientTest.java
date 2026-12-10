@@ -23,6 +23,7 @@ import eu.ecodex.connector.application.exception.message.ConnectorBackendDeliver
 import eu.ecodex.connector.application.port.spi.link.ConnectorLinkPartnerProvider;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartner;
 import eu.ecodex.connector.domain.model.link.partner.ConnectorLinkPartnerName;
+import eu.ecodex.connector.domain.model.message.ConnectorEvidenceMessage;
 import eu.ecodex.connector.message.EvidenceMessageTestFixtures;
 import eu.ecodex.connector.rest.api.dto.ConnectorBackendDeliveryOutcome;
 import eu.ecodex.connector.rest.api.dto.ConnectorBackendDeliveryResponse;
@@ -38,11 +39,11 @@ import org.springframework.web.client.RestClientException;
 @ExtendWith(MockitoExtension.class)
 class ConnectorBackendDeliveryRestClientTest {
     @Mock
-    RestClient restClient;
+    private RestClient restClient;
     @Mock
-    ConnectorLinkPartnerProvider linkPartnerProvider;
+    private ConnectorLinkPartnerProvider linkPartnerProvider;
     @InjectMocks
-    ConnectorBackendDeliveryRestClient backendDeliveryRestClient;
+    private ConnectorBackendDeliveryRestClient backendDeliveryRestClient;
     @Mock
     private RestClient.RequestBodyUriSpec uriSpec;
     @Mock
@@ -71,14 +72,8 @@ class ConnectorBackendDeliveryRestClientTest {
             .resultMessage("error")
             .build();
 
-        when(restClient.post()).thenReturn(uriSpec);
-        when(uriSpec.uri(any(URI.class))).thenReturn(bodySpec);
-        when(bodySpec.header(any(), any())).thenReturn(bodySpec);
-        when(bodySpec.contentType(any())).thenReturn(bodySpec);
-        when(bodySpec.body(message)).thenReturn(bodySpec);
-        when(bodySpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(ConnectorBackendDeliveryResponse.class))
-            .thenReturn(expected);
+        stubRestClientPostCallChain(message);
+        when(responseSpec.body(ConnectorBackendDeliveryResponse.class)).thenReturn(expected);
         when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner);
 
         // When
@@ -105,12 +100,7 @@ class ConnectorBackendDeliveryRestClientTest {
             .pushAddress(URI.create("http://pushEndpoint"))
             .build();
 
-        when(restClient.post()).thenReturn(uriSpec);
-        when(uriSpec.uri(any(URI.class))).thenReturn(bodySpec);
-        when(bodySpec.header(any(), any())).thenReturn(bodySpec);
-        when(bodySpec.contentType(any())).thenReturn(bodySpec);
-        when(bodySpec.body(message)).thenReturn(bodySpec);
-        when(bodySpec.retrieve()).thenReturn(responseSpec);
+        stubRestClientPostCallChain(message);
         when(responseSpec.body(ConnectorBackendDeliveryResponse.class))
             .thenThrow(new RestClientException("Cannot reach backend"));
         when(linkPartnerProvider.findByName(any())).thenReturn(linkPartner);
@@ -124,7 +114,6 @@ class ConnectorBackendDeliveryRestClientTest {
         verify(linkPartnerProvider).findByName(linkPartnerName);
         verifyNoMoreInteractions(linkPartnerProvider);
     }
-
 
     @Test
     void deliver_message_should_fail_when_partner_not_found() {
@@ -145,5 +134,15 @@ class ConnectorBackendDeliveryRestClientTest {
 
         verify(linkPartnerProvider).findByName(linkPartnerName);
         verifyNoInteractions(restClient);
+    }
+
+
+    private void stubRestClientPostCallChain(ConnectorEvidenceMessage message) {
+        when(restClient.post()).thenReturn(uriSpec);
+        when(uriSpec.uri(any(URI.class))).thenReturn(bodySpec);
+        when(bodySpec.header(any(), any())).thenReturn(bodySpec);
+        when(bodySpec.contentType(any())).thenReturn(bodySpec);
+        when(bodySpec.body(message)).thenReturn(bodySpec);
+        when(bodySpec.retrieve()).thenReturn(responseSpec);
     }
 }

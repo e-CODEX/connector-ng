@@ -96,6 +96,10 @@ public class ConnectorJmsGatewayMessageListener {
      * as a domain-specific message representation. The processed message is then published as part
      * of a pipeline event.
      *
+     * <p>The payloads are copied to the storage as they are parsed. The storage is not
+     * transactional, so when the processing fails the files already copied are removed: the
+     * message is redelivered and would otherwise leave them behind, with new identifiers.
+     *
      * @param message the JMS MapMessage received from the gateway. It must not be null and must
      *                contain valid message headers and payloads to be correctly processed.
      *
@@ -108,12 +112,23 @@ public class ConnectorJmsGatewayMessageListener {
         concurrency = "${connector.jms.concurrency.gateway-reception:1-10}"
     )
     public void handle(@NonNull MapMessage message) throws JMSException {
+        var uploaded = new ArrayList<String>();
+
+        try {
+            process(message, uploaded);
+        } catch (JMSException | RuntimeException e) {
+            deleteUploadedFiles(uploaded);
+            throw e;
+        }
+    }
+
+    private void process(MapMessage message, List<String> uploaded) throws JMSException {
         log.info("Receiving message from the gateway");
 
         validateMessageHeader(message);
 
         var as4Properties = parseAS4Properties(message);
-        var payloads = parsePayloads(message);
+        var payloads = parsePayloads(message, uploaded);
 
         if (payloads.transportedEvidences().isEmpty()) {
             throw new IllegalArgumentException(
@@ -219,7 +234,8 @@ public class ConnectorJmsGatewayMessageListener {
                                            .build();
     }
 
-    private ParsedPayloads parsePayloads(MapMessage message) throws JMSException {
+    private ParsedPayloads parsePayloads(MapMessage message, List<String> uploaded)
+        throws JMSException {
         var total = message.getIntProperty("totalNumberOfPayloads");
         var attachments = new ArrayList<ConnectorMessageAttachment>();
         var evidences = new ArrayList<ConnectorMessageEvidence>();
@@ -247,7 +263,8 @@ public class ConnectorJmsGatewayMessageListener {
                     CONTENT_TYPE_XML,
                     "Inbound message business content",
                     ConnectorAttachmentType.BUSINESS_CONTENT,
-                    payload
+                    payload,
+                    uploaded
                 );
                 // Business document is bundled with ASICS payload
                 businessContent = ConnectorMessageBusinessContent.builder()
@@ -260,7 +277,8 @@ public class ConnectorJmsGatewayMessageListener {
                     CONTENT_TYPE_ASICS,
                     "Inbound message ASIC-S component",
                     ConnectorAttachmentType.ASICS,
-                    payload
+                    payload,
+                    uploaded
                 ));
             } else if (XML_TOKEN_DESCRIPTION.equalsIgnoreCase(description)) {
                 attachments.add(saveAndUploadAttachment(
@@ -268,7 +286,8 @@ public class ConnectorJmsGatewayMessageListener {
                     XML_TOKEN_TYPE_XML,
                     "Inbound message XML Trust OK Token",
                     ConnectorAttachmentType.XML_TOKEN,
-                    payload
+                    payload,
+                    uploaded
                 ));
             } else if (EVIDENCE_TYPE_NAMES.contains(description.toUpperCase(Locale.ROOT))) {
                 evidences.add(ConnectorMessageEvidence.builder()
@@ -292,7 +311,8 @@ public class ConnectorJmsGatewayMessageListener {
         String contentType,
         String description,
         ConnectorAttachmentType type,
-        byte[] payload) {
+        byte[] payload,
+        List<String> uploaded) {
         var identifier = UUID.randomUUID() + "_" + name;
         var attachment = ConnectorMessageAttachment.builder()
                                                    .identifier(identifier)
@@ -304,8 +324,25 @@ public class ConnectorJmsGatewayMessageListener {
                                                    .type(type)
                                                    .build();
 
+        // the file is registered before the upload so that a failing upload is removed too
+        uploaded.add(identifier);
         fileStorageProvider.save(attachment, payload);
         return attachmentRepository.save(attachment);
+    }
+
+    /**
+     * Removes from the storage the files already copied when the processing of the message fails.
+     * A file which cannot be removed is only logged, so that the failure which is thrown is the
+     * one of the processing.
+     */
+    private void deleteUploadedFiles(List<String> uploaded) {
+        for (var identifier : uploaded) {
+            try {
+                fileStorageProvider.deleteByIdentifier(identifier);
+            } catch (RuntimeException e) {
+                log.warn("Failed to remove the uploaded file [{}] from the storage", identifier, e);
+            }
+        }
     }
 
     private record ParsedPayloads(

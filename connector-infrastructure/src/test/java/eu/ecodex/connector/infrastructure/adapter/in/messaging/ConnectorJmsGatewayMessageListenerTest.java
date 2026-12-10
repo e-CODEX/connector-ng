@@ -15,6 +15,8 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatNoException
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -30,10 +32,12 @@ import eu.ecodex.connector.application.port.spi.message.ConnectorMessageAttachme
 import eu.ecodex.connector.domain.ConnectorDefaults;
 import eu.ecodex.connector.domain.model.businessdomain.ConnectorBusinessDomain;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
+import eu.ecodex.connector.domain.model.message.attachment.ConnectorMessageAttachment;
 import eu.ecodex.connector.domain.model.message.evidence.ConnectorEvidenceType;
 import eu.ecodex.connector.infrastructure.adapter.in.messaging.inbound.ConnectorJmsGatewayMessageListener;
 import jakarta.jms.JMSException;
 import jakarta.jms.MapMessage;
+import java.util.ArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -311,6 +315,106 @@ public class ConnectorJmsGatewayMessageListenerTest extends BaseJmsMessageTest {
                 inboundMessageReceiver,
                 inboundEvidenceReceiver
             );
+        }
+    }
+
+    @Nested
+    @DisplayName("failure after the files were copied")
+    class FailureAfterTheFilesWereCopied {
+        private void stubBusinessMessage() throws JMSException {
+            stubValidHeader(message, 3);
+            stubAS4Properties(message);
+            when(message.getStringProperty("payload_1_description")).thenReturn("messageContent");
+            when(message.getStringProperty("payload_1_name")).thenReturn("Form_A.xml");
+            when(message.getBytes("payload_1")).thenReturn("<xml/>".getBytes());
+            when(message.getStringProperty("payload_2_description")).thenReturn("ASIC-S");
+            when(message.getStringProperty("payload_2_name")).thenReturn("container.asics");
+            when(message.getBytes("payload_2")).thenReturn(new byte[]{1, 2, 3});
+            // not read when a copy fails before it
+            lenient().when(message.getStringProperty("payload_3_description")).thenReturn(
+                ConnectorEvidenceType.SUBMISSION_ACCEPTANCE.name());
+            lenient().when(message.getStringProperty("payload_3_name")).thenReturn("acceptance.xml");
+            lenient().when(message.getBytes("payload_3")).thenReturn("<evidence/>".getBytes());
+        }
+
+        @Test
+        void should_remove_the_copied_files_when_the_receiver_fails() throws JMSException {
+            stubBusinessMessage();
+            var identifiers = new ArrayList<String>();
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+            when(fileStorageProvider.save(any(), any(byte[].class))).thenAnswer(invocation -> {
+                ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                identifiers.add(attachment.identifier());
+                return attachment.identifier();
+            });
+            doThrow(new IllegalStateException("receiver failed"))
+                .when(inboundMessageReceiver).execute(any());
+
+            assertThatThrownBy(() -> listener.handle(message))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("receiver failed");
+
+            assertThat(identifiers).hasSize(2);
+            identifiers.forEach(
+                identifier -> verify(fileStorageProvider).deleteByIdentifier(identifier)
+            );
+        }
+
+        @Test
+        void should_remove_the_copied_files_and_the_failed_one_when_a_later_copy_fails()
+            throws JMSException {
+            stubBusinessMessage();
+            var identifiers = new ArrayList<String>();
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+            when(fileStorageProvider.save(any(), any(byte[].class))).thenAnswer(invocation -> {
+                ConnectorMessageAttachment attachment = invocation.getArgument(0);
+                identifiers.add(attachment.identifier());
+                if (identifiers.size() == 2) {
+                    throw new IllegalStateException("storage down");
+                }
+                return attachment.identifier();
+            });
+
+            assertThatThrownBy(() -> listener.handle(message))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("storage down");
+
+            assertThat(identifiers).hasSize(2);
+            identifiers.forEach(
+                identifier -> verify(fileStorageProvider).deleteByIdentifier(identifier)
+            );
+            verifyNoInteractions(inboundMessageReceiver);
+        }
+
+        @Test
+        void should_throw_the_failure_of_the_processing_when_a_file_cannot_be_removed()
+            throws JMSException {
+            stubBusinessMessage();
+            when(attachmentRepository.save(any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+            when(fileStorageProvider.save(any(), any(byte[].class))).thenReturn("saved");
+            doThrow(new IllegalStateException("cannot delete"))
+                .when(fileStorageProvider).deleteByIdentifier(anyString());
+            doThrow(new IllegalStateException("receiver failed"))
+                .when(inboundMessageReceiver).execute(any());
+
+            assertThatThrownBy(() -> listener.handle(message))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("receiver failed");
+
+            verify(fileStorageProvider, times(2)).deleteByIdentifier(anyString());
+        }
+
+        @Test
+        void should_not_remove_any_file_when_the_message_is_processed() throws JMSException {
+            stubBusinessMessage();
+            stubAttachmentPersistence();
+
+            assertThatNoException().isThrownBy(() -> listener.handle(message));
+
+            verify(fileStorageProvider, never()).deleteByIdentifier(anyString());
         }
     }
 

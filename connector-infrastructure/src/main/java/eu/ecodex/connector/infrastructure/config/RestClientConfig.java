@@ -25,7 +25,7 @@ public class RestClientConfig {
     //TODO make these properties configurable.
     //TODO should we provide a RestClient per link partner?
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
 
     /**
      * Creates the Rest Client shared by all backend pushes.

@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector;
 
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -25,13 +26,15 @@ public abstract class AbstractBackendPushIntegrationTest extends AbstractJmsInte
     /**
      * The backend which receives what the connector pushes.
      */
-    protected static final ConnectorBffContainer BACKEND = new ConnectorBffContainer();
+    protected static final ConnectorBffContainer BACKEND = new ConnectorBffContainer(
+        ConnectorBackendSubmissionMethod.SOAP);
 
     @DynamicPropertySource
     static void registerBackend(DynamicPropertyRegistry registry) {
         if (!BACKEND.isRunning()) {
             BACKEND.start();
         }
-        registry.add("connector.test.backend-push-address", BACKEND::deliveryAddress);
+        registry.add("connector.test.backend-push-address", BACKEND::getDeliveryAddress);
+        registry.add("connector.test.backend-submission-method", BACKEND::getSubmissionMethod);
     }
 }

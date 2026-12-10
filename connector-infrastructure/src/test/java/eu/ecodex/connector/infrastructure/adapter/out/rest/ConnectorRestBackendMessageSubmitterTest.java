@@ -32,10 +32,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ConnectorRestBackendMessageSubmitterTest {
     @Mock
-    ConnectorBackendDeliveryRestClient backendDeliveryRestClient;
+    private ConnectorBackendDeliveryRestClient backendDeliveryRestClient;
 
     @InjectMocks
-    ConnectorRestBackendMessageSubmitter restBackendMessageSubmitter;
+    private ConnectorRestBackendMessageSubmitter restBackendMessageSubmitter;
 
     @Test
     void method_should_return_REST() {

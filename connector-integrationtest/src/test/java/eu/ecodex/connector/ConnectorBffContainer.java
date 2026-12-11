@@ -10,6 +10,7 @@
 
 package eu.ecodex.connector;
 
+import eu.ecodex.connector.domain.model.link.ConnectorBackendSubmissionMethod;
 import java.time.Duration;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -26,12 +27,14 @@ import org.testcontainers.utility.DockerImageName;
 public final class ConnectorBffContainer extends GenericContainer<ConnectorBffContainer> {
     private static final DockerImageName IMAGE =
         DockerImageName.parse("scm.ecodex.eu/docker-dev-all/connector-bff:edge");
+    // DockerImageName.parse("docker.io/library/connector-ff:edge");
     private static final int PORT = 4000;
+    private final ConnectorBackendSubmissionMethod submissionMethod;
 
     /**
      * Creates the container, which is not started.
      */
-    public ConnectorBffContainer() {
+    public ConnectorBffContainer(ConnectorBackendSubmissionMethod submissionMethod) {
         super(IMAGE);
         withExposedPorts(PORT);
         withEnv("BFF_KEY_ALIAS", "alice");
@@ -39,6 +42,7 @@ public final class ConnectorBffContainer extends GenericContainer<ConnectorBffCo
         withEnv("TEMP_DIR_LOCATION", "/tmp");
         waitingFor(Wait.forLogMessage(".*Started ConnectorFrontServeApplication.*", 1));
         withStartupTimeout(Duration.ofMinutes(2));
+        this.submissionMethod = submissionMethod;
     }
 
     /**
@@ -46,8 +50,16 @@ public final class ConnectorBffContainer extends GenericContainer<ConnectorBffCo
      *
      * @return the address to push the messages to
      */
-    public String deliveryAddress() {
+    public String getDeliveryAddress() {
+        if (ConnectorBackendSubmissionMethod.REST.equals(submissionMethod)) {
+            return "http://%s:%d/api/v1/messages/delivery"
+                .formatted(getHost(), getMappedPort(PORT));
+        }
         return "http://%s:%d/services/domibusConnectorDeliveryWebservice"
             .formatted(getHost(), getMappedPort(PORT));
+    }
+
+    public ConnectorBackendSubmissionMethod getSubmissionMethod() {
+        return submissionMethod;
     }
 }

@@ -31,6 +31,7 @@ dependencies {
     testImplementation(project(":connector-domain"))
     testImplementation(project(":connector-application"))
     testImplementation(project(":connector-soap-api"))
+    testImplementation(project(":connector-rest-api"))
     testImplementation(project(":connector-infrastructure"))
     testImplementation(project(":connector-bootstrapper"))
 

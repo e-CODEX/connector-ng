@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Actuator basic authentication REST")
 public class ActuatorBasicAuthIT extends AbstractIntegrationTest {
     private static final String HEALTH = "/actuator/health";
+    private static final String LIVENESS = "/actuator/health/liveness";
+    private static final String READINESS = "/actuator/health/readiness";
 
     @Test
     void should_reject_actuator_health_without_credentials() {
@@ -55,5 +57,42 @@ public class ActuatorBasicAuthIT extends AbstractIntegrationTest {
                  .exchange()
                  .expectStatus()
                  .isUnauthorized();
+    }
+
+    @Test
+    void should_serve_the_liveness_probe_without_credentials_and_without_details() {
+        apiClient.get()
+                 .uri(LIVENESS)
+                 .exchange()
+                 .expectStatus()
+                 .isOk()
+                 .expectBody()
+                 .jsonPath("$.status").isEqualTo("UP")
+                 .jsonPath("$.components").doesNotExist();
+    }
+
+    @Test
+    void should_serve_the_readiness_probe_without_credentials_and_without_details() {
+        apiClient.get()
+                 .uri(READINESS)
+                 .exchange()
+                 .expectStatus()
+                 .isOk()
+                 .expectBody()
+                 .jsonPath("$.status").isEqualTo("UP")
+                 .jsonPath("$.components").doesNotExist();
+    }
+
+    @Test
+    void should_report_the_storage_and_the_database_pool_with_valid_credentials() {
+        apiClient.get()
+                 .uri(HEALTH)
+                 .headers(headers -> headers.setBasicAuth("swagger", "swagger"))
+                 .exchange()
+                 .expectStatus()
+                 .isOk()
+                 .expectBody()
+                 .jsonPath("$.components.storage.status").isEqualTo("UP")
+                 .jsonPath("$.components.databasePool.status").isEqualTo("UP");
     }
 }

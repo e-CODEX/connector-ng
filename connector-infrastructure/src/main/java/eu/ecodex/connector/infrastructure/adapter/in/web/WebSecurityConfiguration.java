@@ -63,7 +63,8 @@ public class WebSecurityConfiguration {
 
     /**
      * Protects the Swagger UI, the OpenAPI documents and the actuator endpoints with HTTP Basic
-     * authentication.
+     * authentication. The liveness and readiness probes of the actuator are the exception: they
+     * are open, so that an orchestrator can call them without credentials.
      *
      * <p>This chain only matches the documentation and actuator paths and uses its own in-memory
      * user, so it is independent of the JWT authentication of the REST API. CORS is enabled on it
@@ -102,7 +103,11 @@ public class WebSecurityConfiguration {
             .sessionManagement(session ->
                                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .userDetailsService(new InMemoryUserDetailsManager(user))
-            .authorizeHttpRequests(request -> request.anyRequest().hasRole(BASIC_AUTH_ROLE))
+            .authorizeHttpRequests(request -> request
+                // the probes of an orchestrator: they only tell up or down, never the details
+                .requestMatchers("/actuator/health/liveness", "/actuator/health/readiness")
+                .permitAll()
+                .anyRequest().hasRole(BASIC_AUTH_ROLE))
             .httpBasic(Customizer.withDefaults())
             .build();
     }

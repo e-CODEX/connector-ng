@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.micrometer)
     implementation(libs.opencsv)
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+    // the Prometheus scrape endpoint of the actuator
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation(libs.s3)
     implementation(libs.jjwt.api)
     runtimeOnly(libs.jjwt.impl)

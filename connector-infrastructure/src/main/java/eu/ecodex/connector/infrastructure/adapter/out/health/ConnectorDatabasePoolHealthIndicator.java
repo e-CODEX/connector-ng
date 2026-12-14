@@ -55,7 +55,9 @@ public class ConnectorDatabasePoolHealthIndicator extends AbstractHealthIndicato
             .findFirst();
 
         if (metadata.isEmpty()) {
-            builder.unknown().withDetail("reason", "The connection pool exposes no metadata");
+            builder.unknown()
+                   .withDetail("reason", "The connection pool exposes no metadata")
+                   .withDetail("dataSource", dataSource.getClass().getName());
             return;
         }
 

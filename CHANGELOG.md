@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - **Transport steps** — A backend can list the identifiers of its pending transport steps, the messages it can pull, with `GET /api/v1/transport-steps/pending`.
 - **Transport steps** — A backend can acknowledge a transport step it pulled, with `POST /api/v1/transport-steps/{identifier}/acknowledge`: `SUCCESS` with the identifier it assigned to the message, or `FAILURE` with its errors.
 - **Link partners** — A backend link partner can set how the connector submits messages to it, with `connector.link.backend[n].link-partners[m].submission-method` (`SOAP` by default, the only method supported so far). The method is returned as `submissionMethod` by `/api/v1/link-partners` and by the configuration view of the administration API.
+- **Monitoring** — The Actuator exposes the `liveness` and `readiness` probes, the storage and database pool health, and the metrics, also in the Prometheus format (`/actuator/prometheus`), all behind `Basic` authentication.
 
 #### Fixes
 - **Test message** — The Connector-to-Connector test message was never stored: it was created without a status, so its insertion failed and the message was redelivered from the staging queue. It is now created with the status `CREATED`.

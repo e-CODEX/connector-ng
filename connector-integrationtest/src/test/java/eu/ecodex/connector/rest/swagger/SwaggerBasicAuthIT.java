@@ -66,4 +66,24 @@ public class SwaggerBasicAuthIT extends AbstractIntegrationTest {
                  .expectStatus()
                  .isUnauthorized();
     }
+
+    @Test
+    void should_not_document_the_monitoring_endpoints() {
+        apiClient.get()
+                 .uri("/v3/api-docs/monitoring")
+                 .headers(headers -> headers.setBasicAuth("swagger", "swagger"))
+                 .exchange()
+                 .expectStatus()
+                 .isNotFound();
+
+        apiClient.get()
+                 .uri("/v3/api-docs/public")
+                 .headers(headers -> headers.setBasicAuth("swagger", "swagger"))
+                 .exchange()
+                 .expectStatus()
+                 .isOk()
+                 .expectBody(String.class)
+                 .value(body -> org.assertj.core.api.Assertions.assertThat(body)
+                     .doesNotContain("/actuator"));
+    }
 }

@@ -154,10 +154,36 @@ Once running, the following endpoints are available:
 | Root URL | `http://localhost:30000`
 | API Health | `http://localhost:30000/actuator/health`
 | App Info | `http://localhost:30000/actuator/info`
+| Liveness probe | `http://localhost:30000/actuator/health/liveness`
+| Readiness probe | `http://localhost:30000/actuator/health/readiness`
+| Metrics | `http://localhost:30000/actuator/metrics`
+| Prometheus metrics | `http://localhost:30000/actuator/prometheus`
 | Swagger UI | `http://localhost:30000/swagger-ui/index.html`
 |===
 
-The Swagger UI, the `/v3/api-docs` endpoints and the `/actuator` endpoints are protected with HTTP Basic authentication. Sign in with the `connector.basic.username` and `connector.basic.password` credentials.
+The Swagger UI, the `/v3/api-docs` endpoints and every actuator endpoint (`/actuator`), the probes included, are protected with HTTP Basic authentication. Sign in with the `connector.basic.username` and `connector.basic.password` credentials.
+
+The actuator endpoints are under `/actuator`, the base path of Spring Boot, which `management.endpoints.web.base-path` changes: the Basic authentication, the CORS configuration and the Swagger documentation follow it. It must not be `/`.
+The set of endpoints that are available is `management.endpoints.web.exposure.include` (`health,info,metrics,prometheus`): `GET /actuator` lists the ones that are exposed, and an endpoint which is not exposed answers `404`.
+
+The liveness probe tells that the connector runs. The readiness probe tells that it can serve: the database, the broker and the file storage are reachable. Neither gives details.
+Use them as the checks of an orchestrator or a container, with the Basic credentials, for example `curl -f -u <username>:<password> http://localhost:30000/actuator/health/readiness`.
+`/actuator/health` gives the detail of each component, including the `storage` (the S3 bucket) and the `databasePool` (the connections in use), which never makes the connector down.
+
+`/actuator/metrics` lists the metrics of the connector (JVM, database pool, HTTP requests, logging) and `/actuator/metrics/<name>` gives the measurements of one of them, for example `/actuator/metrics/jvm.memory.used`. `/actuator/prometheus` gives them all in the format a Prometheus server scrapes. Each one is tagged `application="connector"`.
+All of them need the Basic credentials, which a Prometheus server sends with its `basic_auth` setting.
+
+[source,yaml]
+----
+scrape_configs:
+  - job_name: connector
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: <connector.basic.username>
+      password: <connector.basic.password>
+    static_configs:
+      - targets: ['localhost:30000']
+----
 
 Sign in to the administration UI with the account configured in `connector.admin.*`. If `connector.admin.password` is empty, read the generated password from the log of the first start (see <<admin-password>>). The password must be changed at the first login.
 

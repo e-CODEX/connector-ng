@@ -17,6 +17,7 @@ import eu.ecodex.connector.infrastructure.config.property.ConnectorBasicAuthProp
 import eu.ecodex.connector.infrastructure.config.property.ConnectorCorsProperties;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -56,15 +57,27 @@ public class WebSecurityConfiguration {
     private static final String BASIC_AUTH_ROLE = "BASIC_AUTH";
 
     private final ConnectorJwtAuthenticationFilter jwtAuthenticationFilter;
+    private final String actuatorPath;
 
-    public WebSecurityConfiguration(ConnectorJwtAuthenticationFilter jwtAuthenticationFilter) {
+    /**
+     * Creates the configuration.
+     *
+     * @param jwtAuthenticationFilter the filter of the JWT authentication of the REST API
+     * @param actuatorBasePath        the base path of the actuator endpoints, which the Basic
+     *                                authentication and the CORS configuration cover
+     */
+    public WebSecurityConfiguration(
+        ConnectorJwtAuthenticationFilter jwtAuthenticationFilter,
+        @Value("${management.endpoints.web.base-path:" + ConnectorActuatorPath.DEFAULT + "}")
+        String actuatorBasePath) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.actuatorPath = ConnectorActuatorPath.normalize(actuatorBasePath);
     }
 
     /**
      * Protects the Swagger UI, the OpenAPI documents and the actuator endpoints with HTTP Basic
-     * authentication. The liveness and readiness probes of the actuator are the exception: they
-     * are open, so that an orchestrator can call them without credentials.
+     * authentication, without exception: the liveness and readiness probes of the actuator need
+     * the credentials too.
      *
      * <p>This chain only matches the documentation and actuator paths and uses its own in-memory
      * user, so it is independent of the JWT authentication of the REST API. CORS is enabled on it
@@ -95,7 +108,7 @@ public class WebSecurityConfiguration {
                 "/swagger-ui.html",
                 "/v3/api-docs/**",
                 "/swagger-resources/**",
-                "/actuator/**"
+                actuatorPath + "/**"
             )
             .csrf(AbstractHttpConfigurer::disable)
             // answers the pre-flight requests of the actuator before the authentication
@@ -103,11 +116,7 @@ public class WebSecurityConfiguration {
             .sessionManagement(session ->
                                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .userDetailsService(new InMemoryUserDetailsManager(user))
-            .authorizeHttpRequests(request -> request
-                // the probes of an orchestrator: they only tell up or down, never the details
-                .requestMatchers("/actuator/health/liveness", "/actuator/health/readiness")
-                .permitAll()
-                .anyRequest().hasRole(BASIC_AUTH_ROLE))
+            .authorizeHttpRequests(request -> request.anyRequest().hasRole(BASIC_AUTH_ROLE))
             .httpBasic(Customizer.withDefaults())
             .build();
     }
@@ -246,10 +255,10 @@ public class WebSecurityConfiguration {
      *
      * <p>The configuration is built from {@link ConnectorCorsProperties} (allowed origins,
      * methods, headers, credentials and pre-flight cache duration) and registered for the REST API
-     * ({@code /api/**}) and the actuator ({@code /actuator/**}) only: the Swagger documentation and
-     * the SOAP services are not meant to be called from a browser application of another origin.
-     * Spring Security picks up this bean automatically when CORS is enabled on the
-     * {@code HttpSecurity} filter chain.
+     * ({@code /api/**}) and the actuator (its base path, {@code /actuator} by default) only: the
+     * Swagger documentation and the SOAP services are not meant to be called from a browser
+     * application of another origin. Spring Security picks up this bean automatically when CORS is
+     * enabled on the {@code HttpSecurity} filter chain.
      *
      * @param corsProperties the externalized CORS settings
      *
@@ -267,7 +276,7 @@ public class WebSecurityConfiguration {
 
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
-        source.registerCorsConfiguration("/actuator/**", configuration);
+        source.registerCorsConfiguration(actuatorPath + "/**", configuration);
 
         return source;
     }

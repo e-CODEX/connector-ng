@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.rest.admin.evidence;
+package eu.ecodex.connector.rest.evidence;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
@@ -23,7 +23,7 @@ import org.springframework.test.context.jdbc.Sql;
 @DisplayName("ConnectorRetrieveEvidenceIT REST")
 @WithoutDefaultBusinessDomain
 public class ConnectorEvidenceDownloadIT extends AbstractIntegrationTest {
-    private static final String URL = "/api/v1/admin/evidences/{uuid}/download";
+    private static final String URL = "/api/v1/evidences/{uuid}/download";
 
     @Test
     @Sql({
@@ -49,6 +49,51 @@ public class ConnectorEvidenceDownloadIT extends AbstractIntegrationTest {
                                .getResponseBody();
 
         assertThat(body).isNotNull().isNotEmpty();
+    }
+
+    @Test
+    @Sql({
+        "classpath:sql/business-domain.sql",
+        "classpath:sql/processing-mode.sql",
+        "classpath:sql/processing-mode-party.sql",
+        "classpath:sql/processing-mode-service.sql",
+        "classpath:sql/processing-mode-action.sql",
+        "classpath:sql/message.sql",
+        "classpath:sql/message-as4-properties.sql",
+        "classpath:sql/evidence.sql"
+    })
+    void should_let_a_backend_download_the_evidence_of_its_own_message() {
+        byte[] body = apiClient.get()
+                               .uri(URL, "f6cb9e83-4283-4255-8bbf-9cb0920fc1ef")
+                               .headers(asBackend())
+                               .exchange()
+                               .expectStatus().isOk()
+                               .expectHeader().contentType(MediaType.APPLICATION_XML)
+                               .expectBody(byte[].class)
+                               .returnResult()
+                               .getResponseBody();
+
+        assertThat(body).isNotNull().isNotEmpty();
+    }
+
+    @Test
+    void should_reject_a_backend_with_an_unknown_api_key() {
+        apiClient.get()
+                 .uri(URL, "f6cb9e83-4283-4255-8bbf-9cb0920fc1ef")
+                 .headers(asBackend("unknown-api-key"))
+                 .exchange()
+                 .expectStatus()
+                 .isUnauthorized();
+    }
+
+    @Test
+    void should_return_404_to_a_backend_when_evidence_does_not_exist() {
+        apiClient.get()
+                 .uri(URL, "unknown-evidence")
+                 .headers(asBackend())
+                 .exchange()
+                 .expectStatus()
+                 .isNotFound();
     }
 
     @Test

@@ -74,6 +74,7 @@ public class OpenApiConfigTest {
     @ParameterizedTest
     @ValueSource(strings = {
         "/api/v1/attachments/upload",
+        "/api/v1/evidences/{uuid}/download",
         "/api/v1/processing-modes/{identifier}/services",
         "/api/v1/processing-modes/{identifier}/actions",
         "/api/v1/processing-modes/{identifier}/parties",

@@ -22,4 +22,8 @@ import org.springframework.stereotype.Repository;
 public interface ConnectorEvidenceJpaRepository extends
     JpaRepository<ConnectorMessageEvidenceEntity, Long> {
     ConnectorMessageEvidenceEntity findByUuid(String uuid);
+
+    ConnectorMessageEvidenceEntity findByUuidAndMessageBackendName(
+        String uuid,
+        String backendName);
 }

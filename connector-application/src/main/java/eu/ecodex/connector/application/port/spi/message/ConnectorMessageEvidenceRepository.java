@@ -44,6 +44,19 @@ public interface ConnectorMessageEvidenceRepository {
     ConnectorMessageEvidence findByUuid(@Nonnull String uuid);
 
     /**
+     * Retrieves an evidence by its UUID, only if its message belongs to the given backend.
+     *
+     * @param uuid        the unique identifier of the evidence to retrieve (must not be null)
+     * @param backendName the name of the backend that must own the message of the evidence
+     *
+     * @return the {@link ConnectorMessageEvidence} matching the UUID and the backend, or
+     *     {@code null} if there is none
+     */
+    ConnectorMessageEvidence findByUuidAndBackendName(
+        @Nonnull String uuid,
+        @Nonnull String backendName);
+
+    /**
      * Records that the evidence identified by the given UUID has been delivered to the link
      * partner, by setting its delivery timestamp.
      *

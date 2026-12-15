@@ -23,6 +23,7 @@ dependencies {
     jaxbTool(libs.jakarta.xml.bind.api)
     implementation(project(":connector-domain"))
     implementation(project(":connector-soap-api"))
+    implementation(project(":connector-rest-api"))
     implementation(project(":connector-application"))
     // apache
     // Apache CXF

@@ -54,6 +54,28 @@ public class ConnectorRetrieveEvidenceServiceTest {
     }
 
     @Nested
+    @DisplayName("when retrieving for a backend")
+    class WhenRetrievingForABackend {
+        @Test
+        void should_retrieve_the_evidence_of_the_backend() {
+            when(evidenceRepository.findByUuidAndBackendName(EVIDENCE_UUID, "backend_alice"))
+                .thenReturn(EvidenceTestFixtures.createSubmissionAcceptanceEvidence());
+
+            var evidence = evidenceService.execute(EVIDENCE_UUID, "backend_alice");
+
+            assertThat(evidence).isNotNull();
+        }
+
+        @Test
+        void should_report_the_evidence_of_another_backend_as_not_found() {
+            when(evidenceRepository.findByUuidAndBackendName(any(), any())).thenReturn(null);
+
+            assertThatThrownBy(() -> evidenceService.execute(EVIDENCE_UUID, "backend_bob"))
+                .isInstanceOf(ConnectorEvidenceNotFoundException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("when retrieval fails")
     class WhenRetrievalFails {
         @Test

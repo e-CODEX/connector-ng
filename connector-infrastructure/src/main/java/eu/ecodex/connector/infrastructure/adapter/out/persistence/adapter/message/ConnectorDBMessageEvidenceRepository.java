@@ -88,6 +88,15 @@ public class ConnectorDBMessageEvidenceRepository implements ConnectorMessageEvi
     }
 
     @Override
+    public ConnectorMessageEvidence findByUuidAndBackendName(
+        @NonNull String uuid,
+        @NonNull String backendName) {
+        return toDomain(
+            this.evidenceJpaRepository.findByUuidAndMessageBackendName(uuid, backendName)
+        );
+    }
+
+    @Override
     public void setDeliveredToLinkPartnerAt(@NonNull String uuid) {
         var evidence = evidenceJpaRepository.findByUuid(uuid);
 

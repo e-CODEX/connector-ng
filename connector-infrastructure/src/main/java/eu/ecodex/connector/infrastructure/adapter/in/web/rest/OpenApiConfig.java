@@ -68,6 +68,7 @@ public class OpenApiConfig {
      */
     private static final Set<String> API_KEY_OR_JWT_PATHS = Set.of(
         "/api/v1/attachments/upload",
+        "/api/v1/evidences/{uuid}/download",
         "/api/v1/processing-modes/{identifier}/services",
         "/api/v1/processing-modes/{identifier}/actions",
         "/api/v1/processing-modes/{identifier}/parties",
@@ -120,11 +121,13 @@ public class OpenApiConfig {
     @Bean
     public GroupedOpenApi adminApi(
         OpenApiCustomizer injectErrorResponseSchema,
+        OpenApiCustomizer backendSecurityCustomizer,
         OperationCustomizer globalResponseCustomizer) {
         return GroupedOpenApi.builder()
                              .group("admin")
                              .pathsToMatch("/api/v?/admin/**")
                              .addOpenApiCustomizer(injectErrorResponseSchema)
+                             .addOpenApiCustomizer(backendSecurityCustomizer)
                              .addOperationCustomizer(globalResponseCustomizer)
                              .addOpenApiCustomizer(
                                  openApi ->

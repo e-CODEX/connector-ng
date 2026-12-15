@@ -154,6 +154,35 @@ public class ConnectorDBMessageEvidenceRepositoryTest extends AbstractRepository
     }
 
     @Nested
+    @DisplayName("find by uuid and backend name")
+    class FindByUuidAndBackendName {
+        @Test
+        @WithMessage
+        void should_find_the_evidence_of_the_backend() {
+            var saved = repository.save(
+                EvidenceTestFixtures.createSubmissionAcceptanceEvidence(), MESSAGE_ID);
+            flushAndClear();
+
+            var found = repository.findByUuidAndBackendName(saved.uuid(), "backend_alice");
+
+            assertThat(found).isNotNull();
+            assertThat(found.uuid()).isEqualTo(saved.uuid());
+        }
+
+        @Test
+        @WithMessage
+        void should_not_find_the_evidence_of_another_backend() {
+            var saved = repository.save(
+                EvidenceTestFixtures.createSubmissionAcceptanceEvidence(), MESSAGE_ID);
+            flushAndClear();
+
+            var found = repository.findByUuidAndBackendName(saved.uuid(), "backend_bob");
+
+            assertThat(found).isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("set delivered to link partner at")
     class SetDeliveredToLinkPartnerAt {
         @Test

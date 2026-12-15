@@ -15,6 +15,9 @@ endif::header[]
 * *Transport steps* -- A backend can list its pending steps (`GET /api/v1/transport-steps/pending`) and acknowledge one (`POST /api/v1/transport-steps/{identifier}/acknowledge`).
 * *Link partners* -- Add `submission-method` (`SOAP` by default), returned as `submissionMethod` by the REST API.
 
+==== Changes
+* *Evidences* -- The evidence download moved from `/api/v1/admin/evidences/{uuid}/download` to `GET /api/v1/evidences/{uuid}/download`: an administrator (JWT) or a backend (API key) can use it, a backend only for its own messages.
+
 ==== Fixes
 * *Test message* -- Store the C2C test message, recognise it by its service and action, and always trigger its `DELIVERY` evidence.
 * *Inbound messages* -- Reject a business message without `SUBMISSION_ACCEPTANCE` evidence.
@@ -33,7 +36,6 @@ endif::header[]
 * *Access control* -- The backend endpoints require the link partner's API key in `X-Api-Key` (SHA-256 hash in `connector.link.backend[n].link-partners[m].properties.api-key-sha256[k]`); the reference data accept a key or a JWT.
 * *CORS* -- No origin is allowed by default: set `connector.cors.allowed-origins`.
 * *Configuration API* -- The evidence and business domain configuration views no longer return passwords.
-* *Evidences* -- Downloading is restricted to `ADMIN`, and a backend can only trigger evidences for its own messages.
 * *Evidences* -- Hand the backend the message's own `backendMessageId` and `ebmsMessageId`, as in 6.x.
 * *Backend messages* -- Hand the trust tokens to the backend as `tokenPDF` and `tokenXML`, as in 6.x.
 * *Backend messages* -- A message acknowledged by a backend is now `DELIVERED`, not `SUBMITTED`, and is never moved back by a late acknowledgement.

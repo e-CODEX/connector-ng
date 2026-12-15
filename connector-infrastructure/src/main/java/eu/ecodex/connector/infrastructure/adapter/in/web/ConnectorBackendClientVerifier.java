@@ -11,6 +11,7 @@
 package eu.ecodex.connector.infrastructure.adapter.in.web;
 
 import eu.ecodex.connector.application.port.api.link.ConnectorFindLinkPartner;
+import java.util.Optional;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -63,16 +64,30 @@ public class ConnectorBackendClientVerifier {
      *                                                    backend
      */
     public String getAuthenticatedBackendClient() {
+        return findAuthenticatedBackendClient().orElseThrow(
+            () -> new AuthenticationCredentialsNotFoundException(
+                "The request is not authenticated as a backend"
+            )
+        );
+    }
+
+    /**
+     * Returns the name of the backend authenticated on the current request with its API key, if
+     * any: a request authenticated otherwise, for instance with a JWT, has none.
+     *
+     * @return the name of the backend link partner, or empty
+     */
+    public Optional<String> findAuthenticatedBackendClient() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication != null
             && authentication.isAuthenticated()
-            && authentication.getPrincipal() instanceof ConnectorBackendClientPrincipal principal) {
-            return principal.name();
+            && authentication.getPrincipal() instanceof ConnectorBackendClientPrincipal(
+            String name
+        )) {
+            return Optional.of(name);
         }
 
-        throw new AuthenticationCredentialsNotFoundException(
-            "The request is not authenticated as a backend"
-        );
+        return Optional.empty();
     }
 }

@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.evidence;
+package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.evidence;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -25,16 +25,17 @@ import org.springframework.web.bind.annotation.ResponseStatus;
  * Defines the REST API for managing connector messages evidence.
  */
 @Tag(
-    name = "EvidenceAdmin",
-    description = "API for managing message evidence for administrative purposes."
+    name = "Evidence",
+    description = "API for retrieving message evidence."
 )
-@RequestMapping("/api/v1/admin/evidences")
-public interface ConnectorEvidenceAdminApi {
+@RequestMapping("/api/v1/evidences")
+public interface ConnectorEvidenceApi {
     @ResponseStatus(HttpStatus.CREATED)
     @GetMapping(value = "/{uuid}/download")
     @Operation(
         summary = "Download a message evidence by its uuid",
-        description = "Restricted to administrators."
+        description = "Restricted to administrators and to the backends, with their API key. "
+            + "A backend can only download the evidence of its own messages."
     )
     @ApiResponse(responseCode = "401", description = "Unauthorized")
     @ApiResponse(responseCode = "403", description = "Forbidden")

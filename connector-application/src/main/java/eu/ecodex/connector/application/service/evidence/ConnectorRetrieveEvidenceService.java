@@ -30,8 +30,15 @@ public class ConnectorRetrieveEvidenceService implements ConnectorRetrieveEviden
 
     @Override
     public ConnectorMessageEvidence execute(@NonNull String uuid) {
-        var evidence = this.evidenceRepository.findByUuid(uuid);
+        return found(this.evidenceRepository.findByUuid(uuid));
+    }
 
+    @Override
+    public ConnectorMessageEvidence execute(@NonNull String uuid, @NonNull String backendName) {
+        return found(this.evidenceRepository.findByUuidAndBackendName(uuid, backendName));
+    }
+
+    private static ConnectorMessageEvidence found(ConnectorMessageEvidence evidence) {
         if (evidence == null) {
             throw new ConnectorEvidenceNotFoundException("Evidence not found");
         }

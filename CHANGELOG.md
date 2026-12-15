@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - **Link partners** — Add `submission-method` (`SOAP` by default), returned as `submissionMethod` by the REST API.
 
 #### Changes
+- **Attachments** — A backend can download an attachment of its own messages with its API key (`GET /api/v1/attachments/{identifier}/download`).
 - **Evidences** — The evidence download moved from `/api/v1/admin/evidences/{uuid}/download` to `GET /api/v1/evidences/{uuid}/download`: an administrator (JWT) or a backend (API key) can use it, a backend only for its own messages.
 
 #### Fixes

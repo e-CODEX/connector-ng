@@ -110,6 +110,36 @@ public class ConnectorDBMessageAttachmentRepositoryTest extends AbstractReposito
     }
 
     @Nested
+    @DisplayName("find by identifier and backend name")
+    class FindByIdentifierAndBackendName {
+        private static final String ATTACHED = "6aeef356-d580-4b94-a569-250435ac3ec5_fake_file";
+        private static final String ORPHAN = "d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file";
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_find_the_attachment_of_the_backend() {
+            var found = repository.findByIdentifierAndBackendName(ATTACHED, "backend_alice");
+
+            assertThat(found).isNotNull();
+            assertThat(found.identifier()).isEqualTo(ATTACHED);
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_not_find_the_attachment_of_another_backend() {
+            assertThat(repository.findByIdentifierAndBackendName(ATTACHED, "backend_bob"))
+                .isNull();
+        }
+
+        @Test
+        @WithMessageAndAttachmentData
+        void should_not_find_an_attachment_not_linked_to_a_message() {
+            assertThat(repository.findByIdentifierAndBackendName(ORPHAN, "backend_alice"))
+                .isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("find all active by message identifier")
     class FindAllActiveByMessageIdentifier {
         private static final String ORPHAN_IDENTIFIER =

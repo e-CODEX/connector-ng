@@ -96,6 +96,18 @@ public class ConnectorDBMessageAttachmentRepository implements
     }
 
     @Override
+    public ConnectorMessageAttachment findByIdentifierAndBackendName(
+        @NonNull String identifier,
+        @NonNull String backendName) {
+        var attachment = this.attachmentJpaRepository.findByIdentifierAndMessageBackendName(
+            identifier,
+            backendName
+        );
+
+        return toDomain(attachment);
+    }
+
+    @Override
     public boolean existsByIdentifier(@NonNull String identifier) {
         return this.attachmentJpaRepository.existsByIdentifier(identifier);
     }
@@ -119,9 +131,9 @@ public class ConnectorDBMessageAttachmentRepository implements
         );
 
         return attachmentJpaRepository.findAll(specification)
-            .stream()
-            .map(ConnectorDBMessageAttachmentRepository::toDomain)
-            .toList();
+                                      .stream()
+                                      .map(ConnectorDBMessageAttachmentRepository::toDomain)
+                                      .toList();
     }
 
     @Override
@@ -141,9 +153,9 @@ public class ConnectorDBMessageAttachmentRepository implements
     @Override
     public List<ConnectorMessageAttachment> findAllOrphaned(@NonNull Instant threshold) {
         return attachmentJpaRepository.findOrphansToDelete(threshold)
-            .stream()
-            .map(ConnectorDBMessageAttachmentRepository::toDomain)
-            .toList();
+                                      .stream()
+                                      .map(ConnectorDBMessageAttachmentRepository::toDomain)
+                                      .toList();
     }
 
     @Override

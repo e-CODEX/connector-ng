@@ -31,8 +31,20 @@ public class ConnectorRetrieveAttachmentService implements ConnectorRetrieveAtta
 
     @Override
     public ConnectorMessageAttachment execute(@NonNull String identifier) {
-        var attachment = this.attachmentRepository.findByIdentifier(identifier);
+        return found(this.attachmentRepository.findByIdentifier(identifier));
+    }
 
+    @Override
+    public ConnectorMessageAttachment execute(
+        @NonNull String identifier,
+        @NonNull String backendName) {
+        return found(this.attachmentRepository.findByIdentifierAndBackendName(
+            identifier,
+            backendName
+        ));
+    }
+
+    private static ConnectorMessageAttachment found(ConnectorMessageAttachment attachment) {
         if (attachment == null) {
             throw new ConnectorMessageAttachmentNotFoundException("Attachment not found");
         }

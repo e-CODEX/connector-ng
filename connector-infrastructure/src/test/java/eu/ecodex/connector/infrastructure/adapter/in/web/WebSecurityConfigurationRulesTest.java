@@ -90,6 +90,8 @@ class WebSecurityConfigurationRulesTest {
             "POST, /api/v1/admin/jms/queues/dlq/messages/ID-1/replay,    ADMIN, 200",
             "DELETE, /api/v1/admin/jms/queues/dlq/messages/ID-1,         USER,  403",
             "DELETE, /api/v1/admin/jms/queues/dlq/messages/ID-1,         ADMIN, 200",
+            "GET,  /api/v1/attachments/ID-1/download,              USER,  403",
+            "GET,  /api/v1/attachments/ID-1/download,              ADMIN, 200",
             "GET,  /api/v1/evidences/uuid-1/download,              USER,  403",
             "GET,  /api/v1/evidences/uuid-1/download,              ADMIN, 200"
         })
@@ -130,6 +132,7 @@ class WebSecurityConfigurationRulesTest {
         @CsvSource({
             "/api/v1/attachments/upload",
             "/api/v1/evidences/ID-1/download",
+            "/api/v1/attachments/ID-1/download",
             "/api/v1/messages/outbound",
             "/api/v1/messages/evidence-trigger",
             "/api/v1/processing-modes/ID-1/services",
@@ -146,6 +149,7 @@ class WebSecurityConfigurationRulesTest {
         @CsvSource({
             "/api/v1/attachments/upload",
             "/api/v1/evidences/ID-1/download",
+            "/api/v1/attachments/ID-1/download",
             "/api/v1/messages/outbound",
             "/api/v1/messages/evidence-trigger"
         })
@@ -272,6 +276,7 @@ class WebSecurityConfigurationRulesTest {
         @RequestMapping({
             "/api/v1/attachments/upload",
             "/api/v1/evidences/{uuid}/download",
+            "/api/v1/attachments/{identifier}/download",
             "/api/v1/messages/outbound",
             "/api/v1/messages/evidence-trigger",
             "/api/v1/processing-modes/{identifier}/services",

@@ -65,4 +65,26 @@ class ConnectorRetrieveAttachmentServiceTest {
                 .hasMessage("Attachment not found");
         }
     }
+
+    @Nested
+    @DisplayName("execute for a backend")
+    class ExecuteForABackend {
+        @Test
+        void should_return_the_attachment_of_the_backend() {
+            var attachment = anAttachment();
+            when(attachmentRepository.findByIdentifierAndBackendName(IDENTIFIER, "backend_alice"))
+                .thenReturn(attachment);
+
+            assertThat(service.execute(IDENTIFIER, "backend_alice")).isSameAs(attachment);
+        }
+
+        @Test
+        void should_report_the_attachment_of_another_backend_as_not_found() {
+            when(attachmentRepository.findByIdentifierAndBackendName(IDENTIFIER, "backend_bob"))
+                .thenReturn(null);
+
+            assertThatThrownBy(() -> service.execute(IDENTIFIER, "backend_bob"))
+                .isInstanceOf(ConnectorMessageAttachmentNotFoundException.class);
+        }
+    }
 }

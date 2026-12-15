@@ -28,4 +28,18 @@ public interface ConnectorRetrieveAttachment {
      * @throws ConnectorMessageAttachmentNotFoundException if the attachment does not exist
      */
     ConnectorMessageAttachment execute(@Nonnull String identifier);
+
+    /**
+     * Retrieves the attachment identified by the given identifier, only if its message belongs to
+     * the given backend: the attachment of another backend, or one not linked to a message, is
+     * reported as not found.
+     *
+     * @param identifier  unique identifier of the attachment to retrieve (must not be null)
+     * @param backendName name of the backend that must own the message of the attachment
+     *
+     * @return the {@link ConnectorMessageAttachment} associated with the given identifier
+     *
+     * @throws ConnectorMessageAttachmentNotFoundException if the backend has no such attachment
+     */
+    ConnectorMessageAttachment execute(@Nonnull String identifier, @Nonnull String backendName);
 }

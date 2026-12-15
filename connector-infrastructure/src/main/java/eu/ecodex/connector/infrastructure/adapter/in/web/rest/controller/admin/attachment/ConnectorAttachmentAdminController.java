@@ -10,9 +10,7 @@
 
 package eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.admin.attachment;
 
-import eu.ecodex.connector.application.port.api.attachment.ConnectorDownloadAttachment;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorListAttachments;
-import eu.ecodex.connector.application.port.api.attachment.ConnectorRetrieveAttachment;
 import eu.ecodex.connector.application.port.query.filter.ConnectorAttachmentsListFilter;
 import eu.ecodex.connector.application.port.query.filter.ConnectorDateRangeFilter;
 import eu.ecodex.connector.application.port.query.paging.ConnectorPageRequest;
@@ -21,11 +19,8 @@ import eu.ecodex.connector.application.port.query.paging.ConnectorSortDirection;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentStorage;
 import eu.ecodex.connector.domain.model.message.attachment.ConnectorAttachmentType;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttachmentDto;
-import eu.ecodex.connector.infrastructure.helper.ConnectorDownloadHeaders;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -34,23 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ConnectorAttachmentAdminController implements ConnectorAttachmentAdminApi {
     private final ConnectorListAttachments listAttachments;
-    private final ConnectorDownloadAttachment downloadAttachment;
-    private final ConnectorRetrieveAttachment retrieveAttachment;
 
     /**
      * Constructs a new instance of the {@code ConnectorAttachmentAdminController}.
      *
-     * @param listAttachments    the service responsible for listing message attachments
-     * @param downloadAttachment the service used for downloading message attachments
-     * @param retrieveAttachment the service used for retrieving metadata of a specific attachment
+     * @param listAttachments the service responsible for listing message attachments
      */
-    public ConnectorAttachmentAdminController(
-        ConnectorListAttachments listAttachments,
-        ConnectorDownloadAttachment downloadAttachment,
-        ConnectorRetrieveAttachment retrieveAttachment) {
+    public ConnectorAttachmentAdminController(ConnectorListAttachments listAttachments) {
         this.listAttachments = listAttachments;
-        this.downloadAttachment = downloadAttachment;
-        this.retrieveAttachment = retrieveAttachment;
     }
 
     @Override
@@ -86,21 +72,5 @@ public class ConnectorAttachmentAdminController implements ConnectorAttachmentAd
             attachments.totalElements(),
             attachments.totalPages()
         );
-    }
-
-    @Override
-    public ResponseEntity<byte[]> download(String identifier) {
-        var attachment = retrieveAttachment.execute(identifier);
-        var document = downloadAttachment.execute(identifier);
-        return ResponseEntity.ok()
-                             .contentType(ConnectorDownloadHeaders.mediaType(
-                                 attachment.contentType()
-                             ))
-                             .contentLength(document.length)
-                             .header(
-                                 HttpHeaders.CONTENT_DISPOSITION,
-                                 ConnectorDownloadHeaders.attachment(attachment.name())
-                             )
-                             .body(document);
     }
 }

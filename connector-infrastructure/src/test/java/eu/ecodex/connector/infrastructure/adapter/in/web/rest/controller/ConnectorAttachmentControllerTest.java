@@ -16,6 +16,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,7 +26,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import eu.ecodex.connector.FileTestFixtures;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentDeletedException;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentException;
+import eu.ecodex.connector.application.exception.attachment.ConnectorMessageAttachmentNotFoundException;
+import eu.ecodex.connector.application.port.api.attachment.ConnectorDownloadAttachment;
+import eu.ecodex.connector.application.port.api.attachment.ConnectorRetrieveAttachment;
 import eu.ecodex.connector.application.port.api.attachment.ConnectorUploadAttachments;
+import eu.ecodex.connector.infrastructure.adapter.in.web.ConnectorBackendClientVerifier;
 import eu.ecodex.connector.infrastructure.adapter.in.web.rest.controller.attachment.ConnectorAttachmentController;
 import eu.ecodex.connector.infrastructure.helper.ConnectorTempFilesHelper;
 import eu.ecodex.connector.message.MessageAttachmentTestFixtures;
@@ -34,10 +41,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -46,11 +56,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @DisplayName("ConnectorAttachmentController")
 public class ConnectorAttachmentControllerTest extends AbstractWebMvcTest {
     private static final String URL = "/api/v1/attachments/upload";
+    private static final String IDENTIFIER =
+        "c12f879b-3c9a-4d26-b36c-b6d67a84f0ed_test_attachment";
 
     @MockitoBean
     private ConnectorUploadAttachments uploadAttachments;
     @MockitoBean
     private ConnectorTempFilesHelper tempFilesHelper;
+    @MockitoBean
+    private ConnectorDownloadAttachment downloadAttachment;
+    @MockitoBean
+    private ConnectorRetrieveAttachment retrieveAttachment;
+    @MockitoBean
+    private ConnectorBackendClientVerifier backendClientVerifier;
 
     @Test
     void should_return_201_when_uploading_attachments() throws Exception {
@@ -112,5 +130,92 @@ public class ConnectorAttachmentControllerTest extends AbstractWebMvcTest {
             MediaType.APPLICATION_XML_VALUE,
             FileTestFixtures.readAsBytes(resourcePath)
         );
+    }
+
+    @Test
+    void should_return_200_when_downloading_the_attachment() {
+        when(retrieveAttachment.execute(any()))
+            .thenReturn(MessageAttachmentTestFixtures.createAttachment());
+        when(downloadAttachment.execute(any())).thenReturn(new byte[1]);
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/%s/download".formatted(IDENTIFIER))
+                 .exchange()
+                 .expectStatus().isOk();
+    }
+
+    @Test
+    void should_only_download_the_attachment_of_the_authenticated_backend() {
+        when(backendClientVerifier.findAuthenticatedBackendClient())
+            .thenReturn(Optional.of("backend_alice"));
+        when(retrieveAttachment.execute(any(), any()))
+            .thenReturn(MessageAttachmentTestFixtures.createAttachment());
+        when(downloadAttachment.execute(any())).thenReturn(new byte[1]);
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/%s/download".formatted(IDENTIFIER))
+                 .exchange()
+                 .expectStatus().isOk();
+
+        verify(retrieveAttachment).execute(IDENTIFIER, "backend_alice");
+    }
+
+    @Test
+    void should_quote_the_filename_and_fall_back_when_the_content_type_is_invalid() {
+        var attachment = MessageAttachmentTestFixtures.createAttachment().toBuilder()
+                                                      .name("report; filename=evil.exe")
+                                                      .contentType("not a media type")
+                                                      .build();
+        when(retrieveAttachment.execute(any())).thenReturn(attachment);
+        when(downloadAttachment.execute(any())).thenReturn(new byte[1]);
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/%s/download".formatted(IDENTIFIER))
+                 .exchange()
+                 .expectStatus().isOk()
+                 .expectHeader().contentType(MediaType.APPLICATION_OCTET_STREAM)
+                 .expectHeader().value(
+                     HttpHeaders.CONTENT_DISPOSITION,
+                     disposition -> assertThat(disposition)
+                         .doesNotContain("filename=evil.exe;")
+                 );
+    }
+
+    @Test
+    void should_return_404_when_attachment_not_found() {
+        doThrow(ConnectorMessageAttachmentNotFoundException.class).when(
+            retrieveAttachment).execute(any());
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/unknown-id/download")
+                 .exchange()
+                 .expectStatus().isNotFound()
+                 .expectHeader().contentType(MediaType.APPLICATION_JSON);
+    }
+
+    @Test
+    void should_return_409_when_attachment_is_deleted_from_storage() {
+        doThrow(ConnectorMessageAttachmentDeletedException.class)
+            .when(retrieveAttachment).execute(any());
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/%s/download".formatted(IDENTIFIER))
+                 .exchange()
+                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                 .expectHeader().contentType(MediaType.APPLICATION_JSON);
+    }
+
+    @Test
+    void should_return_409_when_attachment_is_no_longer_available_in_the_storage() {
+        when(retrieveAttachment.execute(any()))
+            .thenReturn(MessageAttachmentTestFixtures.createAttachment());
+        doThrow(ConnectorMessageAttachmentException.class).when(retrieveAttachment)
+                                                          .execute(any());
+
+        apiClient.get()
+                 .uri("/api/v1/attachments/%s/download".formatted(IDENTIFIER))
+                 .exchange()
+                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                 .expectHeader().contentType(MediaType.APPLICATION_JSON);
     }
 }

@@ -127,9 +127,9 @@ public class WebSecurityConfiguration {
      * <p>A backend authenticates with the API key of its link partner, sent in the
      * {@code X-Api-Key} header. Submitting a message and triggering an evidence require the
      * {@code BACKEND_CLIENT} role, which only an API key grants; uploading an attachment and
-     * downloading an evidence need it too, or an administrator (JWT). The reference data
-     * endpoints (processing mode services, actions and parties, and link partners) are open to a
-     * backend and to an authenticated user of the administration UI.
+     * downloading an evidence or an attachment need it too, or an administrator (JWT). The
+     * reference data endpoints (processing mode services, actions and parties, and link partners)
+     * are open to a backend and to an authenticated user of the administration UI.
      *
      * @param http            the {@code HttpSecurity} object used to configure the security
      *                        settings
@@ -146,6 +146,7 @@ public class WebSecurityConfiguration {
             .securityMatcher(
                 "/api/v1/attachments/upload",
                 "/api/v1/evidences/{uuid}/download",
+                "/api/v1/attachments/{identifier}/download",
                 "/api/v1/messages/outbound",
                 "/api/v1/messages/evidence-trigger",
                 "/api/v1/processing-modes/{identifier}/services",
@@ -162,10 +163,11 @@ public class WebSecurityConfiguration {
                 // internal ERROR dispatch, see the main chain
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 // an administrator can upload an attachment, for instance to send a test message,
-                // and download an evidence
+                // and download an evidence or an attachment
                 .requestMatchers(
                     "/api/v1/attachments/upload",
-                    "/api/v1/evidences/{uuid}/download"
+                    "/api/v1/evidences/{uuid}/download",
+                    "/api/v1/attachments/{identifier}/download"
                 )
                 .hasAnyRole(
                     ConnectorBackendClientPrincipal.ROLE,

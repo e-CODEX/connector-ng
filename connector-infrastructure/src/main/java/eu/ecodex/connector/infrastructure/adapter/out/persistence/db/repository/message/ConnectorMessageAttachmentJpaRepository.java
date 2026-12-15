@@ -33,6 +33,11 @@ public interface ConnectorMessageAttachmentJpaRepository extends
     @EntityGraph(attributePaths = {"message"})
     ConnectorMessageAttachmentEntity findByIdentifier(String identifier);
 
+    @EntityGraph(attributePaths = {"message"})
+    ConnectorMessageAttachmentEntity findByIdentifierAndMessageBackendName(
+        String identifier,
+        String backendName);
+
     @Query("""
         SELECT cma
         FROM ConnectorMessageAttachmentEntity cma

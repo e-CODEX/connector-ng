@@ -17,12 +17,9 @@ import eu.ecodex.connector.infrastructure.adapter.in.web.rest.dto.ConnectorAttac
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -52,11 +49,4 @@ public interface ConnectorAttachmentAdminApi {
         @RequestParam(name = "from", required = false) Instant from,
         @RequestParam(name = "to", required = false) Instant to
     );
-
-    @GetMapping("/{identifier}/download")
-    @Operation(summary = "Get a message attachment by identifier.")
-    @ApiResponse(responseCode = "401", description = "Unauthorized")
-    @ApiResponse(responseCode = "404", description = "Not Found")
-    @ApiResponse(responseCode = "409", description = "Conflict")
-    ResponseEntity<byte[]> download(@PathVariable String identifier) throws IOException;
 }

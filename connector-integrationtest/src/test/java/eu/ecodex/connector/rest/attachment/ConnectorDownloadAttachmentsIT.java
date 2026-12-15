@@ -8,7 +8,7 @@
  * You may obtain a copy at: https://joinup.ec.europa.eu/software/page/eupl
  */
 
-package eu.ecodex.connector.rest.admin.attachment;
+package eu.ecodex.connector.rest.attachment;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,7 +38,7 @@ public class ConnectorDownloadAttachmentsIT extends AbstractIntegrationTest {
 
         var body = apiClient.get()
             .uri(
-                "/api/v1/admin/attachments/d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file/download")
+                "/api/v1/attachments/d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file/download")
             .headers(asAdmin())
             .exchange()
             .expectStatus().isOk()
@@ -51,10 +51,48 @@ public class ConnectorDownloadAttachmentsIT extends AbstractIntegrationTest {
 
     @Test
     @WithMessageAttachments
+    void should_let_a_backend_download_the_attachment_of_its_own_message() {
+        when(fileStorageProvider.findByIdentifier(any())).thenReturn(new byte[] {1, 2, 3});
+
+        var body = apiClient.get()
+            .uri(
+                "/api/v1/attachments/6aeef356-d580-4b94-a569-250435ac3ec5_fake_file/download")
+            .headers(asBackend())
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(byte[].class)
+            .returnResult()
+            .getResponseBody();
+
+        assertThat(body).isNotNull().isNotEmpty();
+    }
+
+    @Test
+    @WithMessageAttachments
+    void should_return_404_to_a_backend_for_an_attachment_not_linked_to_a_message() {
+        apiClient.get()
+            .uri(
+                "/api/v1/attachments/d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file/download")
+            .headers(asBackend())
+            .exchange()
+            .expectStatus().isNotFound();
+    }
+
+    @Test
+    void should_reject_a_backend_with_an_unknown_api_key() {
+        apiClient.get()
+            .uri("/api/v1/attachments/any/download")
+            .headers(asBackend("unknown-api-key"))
+            .exchange()
+            .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @WithMessageAttachments
     @WithUsers
     void should_failed_when_attachment_is_not_found() {
         apiClient.get()
-            .uri("/api/v1/admin/attachments/unknown-id/download")
+            .uri("/api/v1/attachments/unknown-id/download")
             .headers(asAdmin())
             .exchange()
             .expectStatus().is4xxClientError()
@@ -70,7 +108,7 @@ public class ConnectorDownloadAttachmentsIT extends AbstractIntegrationTest {
     @WithUsers
     void should_failed_when_is_deleted_from_the_storage() {
         apiClient.get()
-                 .uri("/api/v1/admin/attachments/f07d1bfd-685a-4fee-b70d-a582cd0711c7_test_attachment/download")
+                 .uri("/api/v1/attachments/f07d1bfd-685a-4fee-b70d-a582cd0711c7_test_attachment/download")
                  .headers(asAdmin())
                  .exchange()
                  .expectStatus().is4xxClientError()
@@ -89,7 +127,7 @@ public class ConnectorDownloadAttachmentsIT extends AbstractIntegrationTest {
 
         apiClient.get()
             .uri(
-                "/api/v1/admin/attachments/d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file/download")
+                "/api/v1/attachments/d98a621a-4d14-4cfb-be00-0feae9f9b277_fake_file/download")
             .headers(asAdmin())
             .exchange()
             .expectStatus().is4xxClientError()

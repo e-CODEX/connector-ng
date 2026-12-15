@@ -53,6 +53,19 @@ public interface ConnectorMessageAttachmentRepository {
     ConnectorMessageAttachment findByIdentifier(@Nonnull String identifier);
 
     /**
+     * Finds an attachment by its identifier, only if its message belongs to the given backend.
+     *
+     * @param identifier  the unique identifier of the attachment
+     * @param backendName the name of the backend that must own the message of the attachment
+     *
+     * @return the matching {@link ConnectorMessageAttachment}, or {@code null} if there is none,
+     *     for instance when the attachment is not linked to a message yet
+     */
+    ConnectorMessageAttachment findByIdentifierAndBackendName(
+        @Nonnull String identifier,
+        @Nonnull String backendName);
+
+    /**
      * Verifies if any attachment exists and matched by its identifier.
      *
      * @param identifier the unique identifier to check

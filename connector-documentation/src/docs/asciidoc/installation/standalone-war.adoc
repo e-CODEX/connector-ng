@@ -1,0 +1,96 @@
+ifndef::header[]
+include::{basepath}/header.adoc[]
+endif::header[]
+
+[[war-install]]
+= Standalone Deployment — WAR on Apache Tomcat
+
+Use this installation option when the connector must run in an existing Apache Tomcat server instead of
+as a standalone application. The configuration, the database, the broker and the file storage are
+the same as for the <<jar-install,JAR execution>>: read that page for the values to set.
+
+== Prerequisites
+
+[cols="1,1,3", options="header"]
+|===
+| Software | Version | Notes
+| Apache Tomcat | 11.0 or later | Tomcat 9 and 10.x are not supported: the connector needs Servlet 6.1 (Jakarta EE 11).
+| Java (JRE) | 21 or later | The one running Tomcat.
+| Database, Apache ActiveMQ Classic, S3 or MinIO / Silo file storage | | As for the <<jar-install,JAR execution>>.
+| Local directory for temporary files | | A dedicated directory owned by the user running Tomcat, with mode `700`.
+|===
+
+== Steps
+
+=== Step 1 — Obtain the Distribution
+
+The distribution package (see <<jar-install>>) contains a `tomcat` directory laid out like a Tomcat `CATALINA_BASE`:
+
+----
+tomcat/
+├── bin/
+│   ├── setenv.sh
+│   └── setenv.bat
+├── connector/
+│   └── config/
+│       ├── application.properties
+│       ├── log4j2.xml
+│       ├── banner.txt
+│       └── keystores/
+├── lib/
+│   └── (JDBC drivers)
+└── webapps/
+    └── connector-ng.war
+----
+
+When building from source, it is generated in `connector-distribution/build/connector-distribution/tomcat`.
+
+=== Step 2 — Copy it into Tomcat
+
+Copy the content of the `tomcat` directory into the `CATALINA_BASE` of the Tomcat server (its `CATALINA_HOME` when there is no separate base).
+
+* `webapps/connector-ng.war` is the connector.
+* `lib/` holds the JDBC drivers. Keep only the one of your database, as Tomcat shares them with every application.
+* `bin/setenv.sh` (`setenv.bat` on Windows) is read by Tomcat at startup. It sets `connector.home`, which is the `connector` directory of the `CATALINA_BASE` unless the `CONNECTOR_HOME` environment variable says otherwise, and tells the connector to read its configuration from `<connector.home>/config/`. If the server already has a `setenv` file, add its lines to it.
+* `connector/config/` is the configuration of the connector, the same files as the `config` directory of the JAR execution. In it, the files and the folders the configuration refers to (`config/pmode`, `config/keystores`) and the `data` folder (the JTA transaction log and the DSS cache, created at startup) are relative to `connector.home` and no longer to the working directory.
+
+Create the directory of the temporary upload files with mode `700`, as described in the <<jar-install,JAR execution>>, and make the variables of the configuration (`TEMP_DIR_LOCATION`, `DB_URL`, ...) known to the Tomcat process, for example in `setenv.sh` or in the service definition of Tomcat.
+
+=== Step 3 — Configure the Tomcat Connector
+
+The `server.*` properties of `application.properties` (`server.port`, `server.address`, `server.tomcat.*`) are ignored in a WAR: they belong to the embedded server. Configure the HTTP connector of Tomcat (`conf/server.xml`) instead. The attachments can be large, and Tomcat limits the parts of a multipart request and the size of the request body it swallows when it refuses a request:
+
+[source,xml]
+----
+<Connector port="8080" protocol="HTTP/1.1"
+           maxSwallowSize="-1"
+           maxPartCount="50" />
+----
+
+The limits of the uploads themselves are set with `spring.servlet.multipart.*` in `application.properties`, as for the JAR execution.
+
+=== Step 4 — Start Tomcat
+
+Start Tomcat as a dedicated, non-root user, with `bin/catalina.sh run` or `bin/startup.sh`. The connector deploys at startup, which takes some seconds. A missing or invalid configuration value stops the deployment with an error naming the property, in `logs/catalina.out`.
+
+=== Step 5 — Verify Runtime Status
+
+The connector is served under the context path of the WAR, `/connector-ng`. Every URL of the other installation pages gets this prefix:
+
+[cols="2,3", options="header"]
+|===
+| Endpoint | URL
+| API Health | `http://localhost:8080/connector-ng/actuator/health`
+| Readiness probe | `http://localhost:8080/connector-ng/actuator/health/readiness`
+| Swagger UI | `http://localhost:8080/connector-ng/swagger-ui/index.html`
+| SOAP backend service | `http://localhost:8080/connector-ng/services/backend`
+|===
+
+The Swagger UI and the actuator keep their HTTP Basic authentication. To serve the connector at the root of the server, name the file `ROOT.war`.
+
+NOTE: Update the addresses the backends and the administration UI use to reach the connector (SOAP service, REST API, CORS origins) with the context path.
+
+== Operation notes
+
+* Stop and start Tomcat to upgrade the connector, rather than redeploying the WAR on a running server: the transaction manager and the JMS and database connection pools do not always survive a hot redeploy.
+* The log of the connector is written with its `log4j2.xml`, to the console of Tomcat (`logs/catalina.out`) by default.

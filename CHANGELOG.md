@@ -61,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - **Signature validation** — Cache the keystore, truststore and certificate verifier for 10 minutes, and parse the `constraints-xml` policy once.
 - **Architecture** — Move the paging and filter models to `application.port.query`.
 - **Monitoring** — The Actuator exposes the probes, the storage and database pool health, and the metrics, also as Prometheus (`/actuator/prometheus`), behind `Basic` authentication.
+- **Distribution** — A WAR for Apache Tomcat 11 is added to the distribution package, with its configuration and `setenv` scripts.
 
 ## [7.1.0] - 2026-11-12
 
